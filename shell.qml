@@ -19,6 +19,7 @@ import qs.modules.areapicker
 import qs.modules.background
 import qs.modules.drawers
 import qs.modules.lock
+import qs.modules.radial
 import qs.modules.shimeji
 import qs.services
 import qs.utils
@@ -36,6 +37,7 @@ ShellRoot {
         Players;
         Brightness;
         HyprSunset;
+        Radial;
         ScreenTime;
         Updates;
 
@@ -66,6 +68,7 @@ ShellRoot {
 
     Drawers {}
     AreaPicker {}
+    RadialMenu {}
     Lock {
         id: lock
     }

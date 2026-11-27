@@ -222,6 +222,13 @@ PageBase {
             onClicked: root.nState.openSubPage(6)
         }
 
+        NavRow {
+            icon: "adjust"
+            text: Tr.tr("Radial menu")
+            subtext: Tr.tr("Items, radius, position")
+            onClicked: root.nState.openSubPage(7)
+        }
+
 
         SelectRow {
             Layout.fillWidth: true

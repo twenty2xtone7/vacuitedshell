@@ -289,6 +289,9 @@ QtObject {
                 Component {
                     QuickSharePage {}
                 }
+                Component {
+                    RadialMenuPage {}
+                }
             }
         },
         Component {
