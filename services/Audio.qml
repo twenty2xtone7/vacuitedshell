@@ -9,6 +9,7 @@ import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
 import Caelestia.Services
+import qs.components.misc
 
 Singleton {
     id: root
@@ -64,6 +65,8 @@ Singleton {
 
     function setAudioSink(newSink: PwNode): void {
         Pipewire.preferredDefaultAudioSink = newSink;
+        if (newSink?.name)
+            Quickshell.execDetached(["sh", "-c", 'for i in $(pactl list short sink-inputs 2>/dev/null | cut -f1); do pactl move-sink-input "$i" "$1" >/dev/null 2>&1; done', "move-sinks", newSink.name]);
     }
 
     function setAudioSource(newSource: PwNode): void {
@@ -74,7 +77,13 @@ Singleton {
         if (sinks.length === 0)
             return;
 
-        const currentIndex = sinks.findIndex(s => s === sink);
+        let currentIndex = -1;
+        for (let i = 0; i < sinks.length; i++) {
+            if (sinks[i]?.id === sink?.id) {
+                currentIndex = i;
+                break;
+            }
+        }
         const nextIndex = (currentIndex + 1) % sinks.length;
         setAudioSink(sinks[nextIndex]);
     }
@@ -269,6 +278,14 @@ Singleton {
             root.cycleNextAudioOutput();
         }
 
+        function volumeUp(): void {
+            root.incrementVolume();
+        }
+
+        function volumeDown(): void {
+            root.decrementVolume();
+        }
+
         target: "audio"
     }
 
@@ -347,5 +364,21 @@ Singleton {
 
         source: Qt.resolvedUrl("../assets/sounds/notifications/" + GlobalConfig.focus.breakEndSound)
         volume: GlobalConfig.audio.sounds.notificationVolume
+    }
+
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "volumeUp"
+        description: "Increase volume"
+        onPressed: root.incrementVolume()
+    }
+
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "volumeDown"
+        description: "Decrease volume"
+        onPressed: root.decrementVolume()
     }
 }
