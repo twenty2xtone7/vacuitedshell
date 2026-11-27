@@ -52,21 +52,24 @@ StyledListView {
             return M3Variants.query(text);
         case "emoji": {
             const prefix = GlobalConfig.launcher.actionPrefix;
-            const queryText = text.slice((prefix + "emoji ").length).toLowerCase();
-            if (!queryText)
-                return Emojis.getSortedItems();
-            return Emojis.items.filter(function (item) {
-                return item.name.toLowerCase().includes(queryText);
-            });
+            const queryText = text.slice((prefix + "emoji ").length);
+            return Emojis.query(queryText);
         }
         case "clipboard": {
             const prefix = GlobalConfig.launcher.actionPrefix;
-            const queryText = text.slice((prefix + "clipboard ").length).toLowerCase();
+            const queryText = text.slice((prefix + "clipboard ").length).toLowerCase().trim();
+            const list = Clipboard.getSortedItems();
             if (!queryText)
-                return Clipboard.getSortedItems();
-            return Clipboard.items.filter(function (item) {
-                return item.preview.toLowerCase().includes(queryText);
-            });
+                return list.slice(0, 100);
+            const results = [];
+            for (let i = 0; i < list.length; i++) {
+                if (list[i].preview.toLowerCase().includes(queryText)) {
+                    results.push(list[i]);
+                    if (results.length >= 100)
+                        break;
+                }
+            }
+            return results;
         }
         case "windows":
             return Windows.items;
