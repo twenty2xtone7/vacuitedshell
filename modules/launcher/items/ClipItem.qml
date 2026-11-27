@@ -14,6 +14,8 @@ Item {
     required property var modelData
     required property var list
 
+    property int imageRevision: Clipboard.imageVersion(root.modelData?.id ?? 0)
+
     function clicked() {
         if (!root.modelData)
             return;
@@ -26,6 +28,15 @@ Item {
     Component.onCompleted: {
         if (root.modelData?.isImage) {
             Clipboard.ensureImageCached(root.modelData.id);
+        }
+    }
+
+    Connections {
+        target: Clipboard
+
+        function onImageReady(clipId: int): void {
+            if (String(clipId) === String(root.modelData?.id ?? ""))
+                root.imageRevision = Clipboard.imageVersion(clipId);
         }
     }
 
@@ -58,7 +69,7 @@ Item {
         Item {
             id: imagePreview
 
-            property string imagePath: (root.modelData?.isImage ?? false) ? "/tmp/caelestia-clipboard/" + (root.modelData?.id ?? "") + ".png" : ""
+            property string imagePath: (root.modelData?.isImage ?? false) ? Clipboard.imageSource(root.modelData?.id ?? 0) + "&r=" + root.imageRevision : ""
 
             width: (root.modelData?.isImage ?? false) ? 120 : 0
             height: (root.modelData?.isImage ?? false) ? 80 : 0
@@ -70,8 +81,9 @@ Item {
             Image {
                 anchors.fill: parent
                 asynchronous: true
+                cache: false
                 fillMode: Image.PreserveAspectCrop
-                source: imagePreview.imagePath.length > 0 ? "file://" + imagePreview.imagePath : ""
+                source: imagePreview.imagePath.length > 0 ? imagePreview.imagePath : ""
             }
         }
 
