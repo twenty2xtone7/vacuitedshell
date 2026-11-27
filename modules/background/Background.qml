@@ -152,6 +152,19 @@ Variants {
                     wallpaper: wallpaper
                 }
             }
+
+            Loader {
+                id: snowfallLoader
+
+                asynchronous: true
+                anchors.fill: parent
+                active: Snow.enabled && Snow.count > 0
+                z: 3
+
+                sourceComponent: Snowfall {
+                    screen: win.modelData
+                }
+            }
         }
 
         Item {

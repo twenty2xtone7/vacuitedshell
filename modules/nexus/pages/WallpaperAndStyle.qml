@@ -361,10 +361,20 @@ PageBase {
         ToggleRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             Layout.fillWidth: true
-            last: true
             text: Tr.tr("Dark theme")
             checked: !Colours.light
             onToggled: Colours.setMode(checked ? "dark" : "light")
+        }
+
+        NavRow {
+            Layout.topMargin: Tokens.spacing.large - parent.spacing
+            Layout.fillWidth: true
+            first: true
+            last: true
+            icon: "ac_unit"
+            text: Tr.tr("Snow")
+            subtext: Snow.enabled ? Tr.tr("%1 flakes on the desktop").arg(Snow.count) : Tr.tr("Falling snow on the desktop")
+            onClicked: root.nState.openSubPage(6)
         }
     }
 }

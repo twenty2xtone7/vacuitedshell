@@ -46,6 +46,9 @@ QtObject {
                 Component {
                     WallpaperEnginePage {}
                 }
+                Component {
+                    SnowPage {}
+                }
             }
         },
         Component {

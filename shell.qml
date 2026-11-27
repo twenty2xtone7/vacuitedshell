@@ -40,6 +40,7 @@ ShellRoot {
         HyprSunset;
         Radial;
         FanCtl;
+        Snow;
         ScreenTime;
         Updates;
 
