@@ -19,6 +19,16 @@ Singleton {
     property list<NotifData> list: []
     readonly property list<NotifData> notClosed: list.filter(n => !n.closed)
     readonly property list<NotifData> popups: list.filter(n => n.popup)
+    readonly property var byApp: {
+        const grouped = Object.create(null);
+        for (const notification of list) {
+            const name = notification.appName;
+            if (!grouped[name])
+                grouped[name] = [];
+            grouped[name].push(notification);
+        }
+        return grouped;
+    }
 
     property bool loaded
 
