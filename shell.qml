@@ -18,6 +18,7 @@ import qs.modules
 import qs.modules.areapicker
 import qs.modules.background
 import qs.modules.drawers
+import qs.modules.launcher.services
 import qs.modules.lock
 import qs.modules.radial
 import qs.modules.shimeji
@@ -38,6 +39,7 @@ ShellRoot {
         Brightness;
         HyprSunset;
         Radial;
+        FanCtl;
         ScreenTime;
         Updates;
 

@@ -24,7 +24,18 @@ Searcher {
 
         model: {
             const enableDangerous = GlobalConfig.launcher.enableDangerousActions;
-            return GlobalConfig.launcher.actions.values.filter(a => a.enabled && (enableDangerous || !a.dangerous));
+            const items = GlobalConfig.launcher.actions.values.filter(a => a.enabled && (enableDangerous || !a.dangerous));
+            if (FanCtl.available) {
+                items.push({
+                    name: "Fan",
+                    description: "Control cooling fan and monitoring",
+                    icon: "mode_fan",
+                    command: ["autocomplete", "fan"],
+                    enabled: true,
+                    dangerous: false
+                });
+            }
+            return items;
         }
 
         Action {}

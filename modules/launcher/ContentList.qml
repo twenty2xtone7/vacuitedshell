@@ -9,6 +9,7 @@ import qs.components
 import qs.components.controls
 import qs.services
 import qs.utils
+import qs.modules.launcher.services
 
 Item {
     id: root
@@ -36,7 +37,8 @@ Item {
     readonly property bool showWindowSwitcher: search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}windows `) || search.text === `${GlobalConfig.launcher.actionPrefix}windows`
     readonly property bool showKeybinds: search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}keybinds `) || search.text === `${GlobalConfig.launcher.actionPrefix}keybinds`
     readonly property bool showAnimations: search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}animations `) || search.text === `${GlobalConfig.launcher.actionPrefix}animations`
-    readonly property var currentList: showWallpapers ? wallpaperList.item : (showWindowSwitcher ? windowSwitcherList.item : (showAnimations ? animationsList.item : (showKeybinds ? keybindsList.item : appList.item)))
+    readonly property bool showFan: FanCtl.available && (search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}fan `) || search.text === `${GlobalConfig.launcher.actionPrefix}fan`)
+    readonly property var currentList: showWallpapers ? wallpaperList.item : (showWindowSwitcher ? windowSwitcherList.item : (showAnimations ? animationsList.item : (showKeybinds ? keybindsList.item : (showFan ? fanViewLoader.item : appList.item))))
 
     property string currentWallpaperTab: "Main"
 
@@ -47,7 +49,7 @@ Item {
         }
         return res;
     }
-    property string animState: showAnimations ? "animations" : (showWindowSwitcher ? "windowSwitcher" : (showKeybinds ? "keybinds" : (showWallpapers ? "wallpapers" : "apps")))
+    property string animState: showAnimations ? "animations" : (showWindowSwitcher ? "windowSwitcher" : (showKeybinds ? "keybinds" : (showWallpapers ? "wallpapers" : (showFan ? "fan" : "apps"))))
 
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.bottom: parent.bottom
@@ -159,6 +161,19 @@ Item {
                 active: true
             }
 
+        },
+        State {
+            name: "fan"
+
+            PropertyChanges {
+                target: root
+                implicitWidth: root.Tokens.sizes.launcher.itemWidth * 1.2
+                implicitHeight: fanViewLoader.item?.implicitHeight ?? 180
+            }
+            PropertyChanges {
+                target: fanViewLoader
+                active: true
+            }
         }
     ]
 
@@ -374,6 +389,20 @@ Item {
         anchors.fill: parent
 
         sourceComponent: AnimationsList {
+            search: root.search
+            screenState: root.screenState
+        }
+    }
+
+    Loader {
+        id: fanViewLoader
+
+        active: false
+        visible: active
+
+        anchors.centerIn: parent
+
+        sourceComponent: FanView {
             search: root.search
             screenState: root.screenState
         }
