@@ -30,6 +30,17 @@ Item {
     property bool initialized: false
     Component.onCompleted: Qt.callLater(() => root.initialized = true)
 
+    // The panel used to be created on every open and destroyed on every close, so the
+    // first frame of the opening animation paid full construction on the GUI thread.
+    // Warm it once after startup instead: boot stays fast, opens become free.
+    property bool warmed: false
+
+    Timer {
+        interval: 2500
+        running: !root.warmed
+        onTriggered: root.warmed = true
+    }
+
     readonly property real nonAnimHeight: (content.item as Content)?.nonAnimHeight ?? 0
     readonly property bool shouldBeActive: screenState.dashboard && Config.dashboard.enabled
     property real offsetScale: shouldBeActive ? 0 : 1
@@ -45,25 +56,13 @@ Item {
         Anim {}
     }
 
-    Timer {
-        id: gcTimer
-
-        interval: 600
-        repeat: false
-        onTriggered: gc()
-    }
-
     Loader {
         id: content
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
 
-        active: root.shouldBeActive || root.visible
-        onActiveChanged: {
-            if (!active)
-                gcTimer.restart();
-        }
+        active: root.warmed || root.shouldBeActive || root.visible
 
         sourceComponent: Content {
             screenState: root.screenState

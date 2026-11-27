@@ -15,6 +15,16 @@ Item {
     readonly property Props props: Props {}
 
     readonly property bool shouldBeActive: screenState.sidebar && Config.sidebar.enabled
+
+    // Same warm-up as the dashboard: build once after startup so the opening animation
+    // does not pay component construction on the GUI thread.
+    property bool warmed: false
+
+    Timer {
+        interval: 2500
+        running: !root.warmed
+        onTriggered: root.warmed = true
+    }
     property real offsetScale: shouldBeActive ? 0 : 1
 
     readonly property bool isAiTab: root.visible
@@ -40,14 +50,6 @@ Item {
 
     property bool isStreaming: false
 
-    Timer {
-        id: gcTimer
-
-        interval: 600
-        repeat: false
-        onTriggered: gc()
-    }
-
     Loader {
         id: content
 
@@ -58,11 +60,7 @@ Item {
         anchors.margins: CUtils.clamp(anchors.leftMargin - Config.border.thickness, 0, anchors.leftMargin)
         anchors.bottomMargin: 0
 
-        active: root.shouldBeActive || root.visible || root.isStreaming
-        onActiveChanged: {
-            if (!active)
-                gcTimer.restart();
-        }
+        active: root.warmed || root.shouldBeActive || root.visible || root.isStreaming
 
         sourceComponent: Content {
             implicitWidth: root.implicitWidth - content.anchors.leftMargin - content.anchors.margins
