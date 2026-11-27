@@ -45,7 +45,6 @@ QtObject {
                 }
 
                 root.items = result;
-                preloadImages();
             }
         }
     }
@@ -53,13 +52,6 @@ QtObject {
     function reload(): void {
         if (!fetcher.running)
             fetcher.running = true;
-    }
-
-    function preloadImages(): void {
-        for (const item of items) {
-            if (item.isImage && item.id)
-                ensureImageCached(item.id);
-        }
     }
 
     function getSortedItems(): var {
