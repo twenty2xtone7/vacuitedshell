@@ -83,12 +83,16 @@ MouseArea {
     function save(): void {
         const isSearch = root.loader.searchMode;
         root.loader.searchMode = false;
+        const isOcr = root.loader.ocrMode;
+        root.loader.ocrMode = false;
         const tmpfile = isSearch
             ? Qt.resolvedUrl("/tmp/caelestia-search.png")
             : Qt.resolvedUrl(`/tmp/caelestia-picker-${Quickshell.processId}-${Date.now()}.png`);
         CUtils.saveItem(screencopy, tmpfile, Qt.rect(Math.ceil(rsx), Math.ceil(rsy), Math.floor(sw), Math.floor(sh)), path => {
             if (isSearch) {
                 Quickshell.execDetached(["touch", "/tmp/caelestia-search.done"]);
+            } else if (isOcr) {
+                Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/ocr.sh`, path]);
             } else if (root.loader.clipboardOnly) {
                 Quickshell.execDetached(["caelestia", "screenshot", "--copy", "--file", path]);
             } else {

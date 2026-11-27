@@ -15,6 +15,7 @@ Scope {
         property bool closing
         property bool clipboardOnly
         property bool searchMode
+        property bool ocrMode
 
         Variants {
             model: Screens.screens
@@ -54,6 +55,7 @@ Scope {
             root.closing = false;
             root.clipboardOnly = false;
             root.searchMode = false;
+            root.ocrMode = false;
             root.activeAsync = true;
         }
 
@@ -62,6 +64,7 @@ Scope {
             root.closing = false;
             root.clipboardOnly = false;
             root.searchMode = false;
+            root.ocrMode = false;
             root.activeAsync = true;
         }
 
@@ -70,6 +73,7 @@ Scope {
             root.closing = false;
             root.clipboardOnly = true;
             root.searchMode = false;
+            root.ocrMode = false;
             root.activeAsync = true;
         }
 
@@ -78,11 +82,22 @@ Scope {
             root.closing = false;
             root.clipboardOnly = true;
             root.searchMode = false;
+            root.ocrMode = false;
             root.activeAsync = true;
         }
 
         function openSearch(): void {
             root.searchMode = true;
+            root.ocrMode = false;
+            root.freeze = false;
+            root.closing = false;
+            root.clipboardOnly = false;
+            root.activeAsync = true;
+        }
+
+        function openOcr(): void {
+            root.ocrMode = true;
+            root.searchMode = false;
             root.freeze = false;
             root.closing = false;
             root.clipboardOnly = false;
@@ -144,6 +159,22 @@ Scope {
             root.closing = false;
             root.clipboardOnly = true;
             root.searchMode = false;
+            root.ocrMode = false;
+            root.activeAsync = true;
+        }
+    }
+
+    // qmllint disable unresolved-type
+    CustomShortcut {
+        // qmllint enable unresolved-type
+        name: "ocr"
+        description: "Capture area and OCR to clipboard"
+        onPressed: {
+            root.ocrMode = true;
+            root.searchMode = false;
+            root.freeze = false;
+            root.closing = false;
+            root.clipboardOnly = false;
             root.activeAsync = true;
         }
     }
