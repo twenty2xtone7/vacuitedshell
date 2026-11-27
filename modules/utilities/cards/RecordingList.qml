@@ -3,7 +3,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Widgets
+import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
 import Caelestia.Models
@@ -20,6 +22,59 @@ ColumnLayout {
     required property ScreenState screenState
 
     spacing: 0
+
+    property var thumbnailUrls: ({})
+    property var thumbnailRequests: []
+    property var requestedPaths: ({})
+    property string generatingPath: ""
+
+    function djb2(value: string): string {
+        let h = 5381;
+        for (let i = 0; i < value.length; i++)
+            h = (h * 33 + value.charCodeAt(i)) | 0;
+        return (h >>> 0).toString(10);
+    }
+
+    function cacheFile(path: string): string {
+        return `${Paths.cache}/recthumbs/${djb2(String(path))}.jpg`;
+    }
+
+    function requestThumbnail(path: string): void {
+        // The helper writes to a predictable path, so an existing file needs no process at all.
+        if (requestedPaths[path] || CUtils.fileExists(cacheFile(path)))
+            return;
+        requestedPaths[path] = true;
+        thumbnailRequests.push(path);
+        startNextThumbnail();
+    }
+
+    function startNextThumbnail(): void {
+        if (thumbnailProcess.running || !visible || thumbnailRequests.length === 0)
+            return;
+        generatingPath = thumbnailRequests.shift();
+        thumbnailProcess.running = true;
+    }
+
+    Process {
+        id: thumbnailProcess
+
+        command: ["python3", Paths.toLocalFile(Qt.resolvedUrl("../../../assets/scripts/recording_thumbnail.py")), root.generatingPath, `${Paths.cache}/recthumbs`]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const urls = Object.assign({}, root.thumbnailUrls);
+                urls[root.generatingPath] = text.trim();
+                root.thumbnailUrls = urls;
+            }
+        }
+        onExited: exitCode => {
+            if (exitCode !== 0) {
+                const urls = Object.assign({}, root.thumbnailUrls);
+                urls[root.generatingPath] = "";
+                root.thumbnailUrls = urls;
+            }
+            Qt.callLater(root.startNextThumbnail);
+        }
+    }
 
     WrapperMouseArea {
         Layout.fillWidth: true
@@ -63,7 +118,10 @@ ColumnLayout {
 
         Layout.fillWidth: true
         Layout.rightMargin: -Tokens.spacing.small
-        implicitHeight: (Tokens.font.body.large.pointSize + Tokens.padding.small) * (root.props.recordingListExpanded ? 10 : 3)
+        implicitHeight: root.props.recordingListExpanded
+            ? (45 + Tokens.spacing.small) * 5
+            : (45 + Tokens.spacing.small) * 3
+        spacing: Tokens.spacing.small
         clip: true
 
         StyledScrollBar.vertical: StyledScrollBar {
@@ -75,13 +133,55 @@ ColumnLayout {
 
             required property FileSystemEntry modelData
             property string baseName
+            readonly property bool expanded: root.props.recordingListExpanded
+            readonly property bool previewVisible: root.visible && y + height >= list.contentY && y <= list.contentY + list.height
+            readonly property bool thumbnailCached: CUtils.fileExists(root.cacheFile(modelData.path))
+            readonly property string thumbnailUrl: root.thumbnailUrls[modelData.path] ?? (thumbnailCached ? "file://" + root.cacheFile(modelData.path) : "")
+            readonly property bool thumbnailFailed: root.thumbnailUrls[modelData.path] === ""
 
             anchors.left: list.contentItem.left
             anchors.right: list.contentItem.right
             anchors.rightMargin: Tokens.spacing.small
             spacing: Tokens.spacing.extraSmall
 
-            Component.onCompleted: baseName = modelData.baseName
+            Component.onCompleted: {
+                baseName = modelData.baseName;
+            }
+
+            Timer {
+                interval: 100
+                running: recording.previewVisible
+                onTriggered: {
+                    root.requestThumbnail(recording.modelData.path);
+                    root.startNextThumbnail();
+                }
+            }
+
+            ClippingRectangle {
+                Layout.preferredWidth: 45
+                Layout.preferredHeight: 45
+                Layout.alignment: Qt.AlignVCenter
+                radius: Tokens.rounding.small
+                color: Colours.palette.m3surfaceContainerHighest
+
+                Image {
+                    id: preview
+
+                    anchors.fill: parent
+                    source: recording.thumbnailUrl
+                    sourceSize.width: 135
+                    sourceSize.height: 135
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                }
+
+                MaterialIcon {
+                    anchors.centerIn: parent
+                    visible: preview.status !== Image.Ready
+                    text: recording.thumbnailFailed || preview.status === Image.Error ? "videocam_off" : "movie"
+                    color: Colours.palette.m3onSurfaceVariant
+                }
+            }
 
             StyledText {
                 Layout.fillWidth: true
@@ -120,6 +220,12 @@ ColumnLayout {
                     root.screenState.sidebar = false;
                     Quickshell.execDetached([...GlobalConfig.general.apps.explorer, recording.modelData.path]);
                 }
+            }
+
+            IconButton {
+                icon: "content_copy"
+                type: IconButton.Text
+                onClicked: Quickshell.execDetached(["wl-copy", "--type", "text/uri-list", "file://" + recording.modelData.path])
             }
 
             IconButton {
