@@ -25,13 +25,12 @@ void main() {
     }
 
     float f = clamp(ubuf.feather, 0.02, 0.35);
-    float p = clamp(ubuf.progress, 0.0, 1.0);
-    float edge = mix(-f, 1.0 + f, p);
+    float edge = mix(-f, 1.0 + f, ubuf.progress);
     float fill = 1.0 - smoothstep(edge - f, edge + f, qt_TexCoord0.x);
 
     // Subtle leading-edge shimmer right across the active sweep frontier
     float distToEdge = abs(qt_TexCoord0.x - edge);
-    float leadGlow = exp(-pow(distToEdge / max(f * 1.15, 0.04), 2.0)) * ubuf.glowBoost * sin(p * 3.14159265);
+    float leadGlow = exp(-pow(distToEdge / max(f * 1.15, 0.04), 2.0)) * ubuf.glowBoost;
 
     vec4 baseCol = mix(ubuf.unsungColor, ubuf.activeColor, fill);
     vec3 rgb = clamp(baseCol.rgb + ubuf.glowColor.rgb * leadGlow * 0.45, 0.0, 1.0);

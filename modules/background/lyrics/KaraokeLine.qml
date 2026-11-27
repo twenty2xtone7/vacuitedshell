@@ -110,9 +110,8 @@ Item {
     }
     readonly property bool lineShaderActive: !isWordSynced && isActive && lineSyncedSweep && !GameMode.enabled && lineSweepProgress > 0.002 && lineSweepProgress < 0.998
 
-    readonly property var wrappedMainRows: isWordSynced
-        ? computeWrappedRows(groups, wordMetrics, mainGapPx, maxWidth, fontFamily, activePointSize, fontWeight)
-        : []
+    // ponytail: main words already segmented by DesktopLyrics.buildDisplayLines; no internal wrapping needed
+    readonly property var wrappedMainRows: isWordSynced && groups && groups.length > 0 ? [groups] : []
 
     readonly property var wrappedBgRows: bgIsWordSynced
         ? computeWrappedRows(bgGroups, bgMetrics, bgGapPx, maxWidth, fontFamily, bgPointSize, fontWeight)
@@ -145,7 +144,7 @@ Item {
                 continue;
             const advW = metrics.advanceWidth(txt);
             const rectW = metrics.boundingRect(txt).width;
-            const w = Math.ceil(Math.max(advW, rectW) * 1.05) + 4;
+            const w = Math.ceil(Math.max(advW, rectW)) + 2;
             const gap = Boolean(g?.trailingSpace) ? gapPx : 0;
 
             if (curRow.length > 0 && curWidth + w > avail) {
@@ -336,7 +335,16 @@ Item {
                                     required property var modelData
                                     required property int index
 
+                                    readonly property var rowList: mainRowSlot.modelData
+                                    readonly property var prevWord: index > 0 ? rowList[index - 1] : null
+                                    readonly property var nextWord: index + 1 < rowList.length ? rowList[index + 1] : null
+
                                     groupData: modelData
+                                    prevEnd: prevWord ? Number(prevWord.end ?? prevWord.start ?? 0) : Number(modelData?.start ?? 0)
+                                    nextStart: nextWord ? Number(nextWord.start ?? 0) : Number(modelData?.end ?? 0)
+                                    isFirstWord: index === 0
+                                    isLastWord: index === rowList.length - 1
+
                                     currentTime: root.currentTime
                                     isLineActive: root.isActive
                                     isLinePast: root.isPast
@@ -349,7 +357,7 @@ Item {
                                     glowBoost: root.glowStrength
                                     wordLiftEnabled: root.wordLift
                                     lyricsScale: root.lyricsScale
-                                    trailingGapPx: index < mainRowSlot.modelData.length - 1 ? root.mainGapPx : 0
+                                    trailingGapPx: index < rowList.length - 1 ? root.mainGapPx : 0
                                     isBackground: false
                                 }
                             }
@@ -399,7 +407,7 @@ Item {
                         property var source: null
                         property real progress: root.lineSweepProgress
                         property real feather: Math.max(0.03, Math.min(0.18, 18.0 / Math.max(40.0, lineFallbackText.width)))
-                        property real glowBoost: root.glowStrength * 0.75
+                        property real glowBoost: root.glowStrength * 0.75 * Math.sin(Math.max(0.0, Math.min(1.0, root.lineSweepProgress)) * Math.PI)
                         property color activeColor: contentLayer.blendedActiveColor
                         property color unsungColor: contentLayer.blendedUnsungColor
                         property color glowColor: root.glowColor
@@ -456,7 +464,16 @@ Item {
                                     required property var modelData
                                     required property int index
 
+                                    readonly property var rowList: bgRowSlot.modelData
+                                    readonly property var prevWord: index > 0 ? rowList[index - 1] : null
+                                    readonly property var nextWord: index + 1 < rowList.length ? rowList[index + 1] : null
+
                                     groupData: modelData
+                                    prevEnd: prevWord ? Number(prevWord.end ?? prevWord.start ?? 0) : Number(modelData?.start ?? 0)
+                                    nextStart: nextWord ? Number(nextWord.start ?? 0) : Number(modelData?.end ?? 0)
+                                    isFirstWord: index === 0
+                                    isLastWord: index === rowList.length - 1
+
                                     currentTime: root.currentTime
                                     isLineActive: root.isActive
                                     isLinePast: root.isPast
@@ -469,7 +486,7 @@ Item {
                                     glowBoost: root.glowStrength * 0.5
                                     wordLiftEnabled: false
                                     lyricsScale: root.lyricsScale
-                                    trailingGapPx: index < bgRowSlot.modelData.length - 1 ? root.bgGapPx : 0
+                                    trailingGapPx: index < rowList.length - 1 ? root.bgGapPx : 0
                                     isBackground: true
                                 }
                             }

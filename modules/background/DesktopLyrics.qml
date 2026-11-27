@@ -260,8 +260,19 @@ Item {
         }
     ]
 
+    FontMetrics {
+        id: lineFontMetrics
+
+        font.family: root.resolvedFontFamily
+        font.pointSize: root.activePointSize
+        font.weight: root.resolvedFontWeight
+    }
+
+    readonly property real availableLineWidth: Math.max(120, lyricsFlick.width > 0 ? lyricsFlick.width : (root.width > 0 ? (root.width - root.padH * 2) : (root.customWidth - root.padH * 2)))
+    readonly property real wordGapPx: Math.max(3, lineFontMetrics.advanceWidth(" "))
+
     readonly property var sourceLines: showingPreview ? sampleRichLines : (Lyrics.hasLyrics ? Lyrics.richLines : [])
-    readonly property var displayLines: buildDisplayLines(sourceLines, showInstrumentalDots)
+    readonly property var displayLines: buildDisplayLines(sourceLines, showInstrumentalDots, availableLineWidth, lineFontMetrics, wordGapPx, lyricsScale)
     readonly property bool hasDisplayContent: displayLines.length > 0
     readonly property int activeDisplayIndex: findIndexForTime(displayLines, effectiveTime)
 
@@ -291,10 +302,44 @@ Item {
         }
     }
 
-    function buildDisplayLines(rich: var, includeDots: bool): var {
+    function buildDisplayLines(rich: var, includeDots: bool, availWidth: real, metrics: FontMetrics, gapPx: real, scale: real): var {
         const out = [];
         if (!rich || rich.length === 0)
             return out;
+
+        const maxLineWidth = Math.max(60, availWidth - Math.round(10 * scale));
+
+        function segmentWordGroups(groups: var): var {
+            if (!groups || groups.length === 0)
+                return [];
+            const rows = [];
+            let curRow = [];
+            let curWidth = 0;
+
+            for (let i = 0; i < groups.length; i++) {
+                const g = groups[i];
+                const txt = String(g?.text ?? "");
+                if (txt === "")
+                    continue;
+                const advW = metrics ? metrics.advanceWidth(txt) : (txt.length * 9);
+                const rectW = metrics ? metrics.boundingRect(txt).width : advW;
+                const w = Math.ceil(Math.max(advW, rectW)) + 2;
+                const hasSpace = Boolean(g?.trailingSpace);
+                const spaceW = hasSpace ? gapPx : 0;
+
+                if (curRow.length > 0 && curWidth + w > maxLineWidth) {
+                    rows.push(curRow);
+                    curRow = [g];
+                    curWidth = w + spaceW;
+                } else {
+                    curRow.push(g);
+                    curWidth += w + spaceW;
+                }
+            }
+            if (curRow.length > 0)
+                rows.push(curRow);
+            return rows;
+        }
 
         const firstItem = rich[0];
         const firstStart = (Boolean(firstItem?.isWordSynced) && (firstItem?.groups?.length ?? 0) > 0 && Number(firstItem.groups[0]?.start) > 0)
@@ -363,20 +408,79 @@ Item {
             prevLineStart = effStart;
             const effEnd = Math.max(curEnd, isFinite(lastWordEnd) ? lastWordEnd : curEnd);
 
-            out.push({
-                isInstrumental: false,
-                time: effStart,
-                endTime: effEnd,
-                text: String(cur?.text ?? ""),
-                bgText: String(cur?.bgText ?? ""),
-                groups: cur?.groups ?? [],
-                bgGroups: cur?.bgGroups ?? [],
-                isWordSynced: Boolean(cur?.isWordSynced ?? false),
-                translation: String(cur?.translation ?? ""),
-                romanization: String(cur?.romanization ?? ""),
-                agent: String(cur?.agent ?? ""),
-                oppositeTurn: Boolean(cur?.oppositeTurn ?? false)
-            });
+            if (isWord) {
+                const segRows = segmentWordGroups(cur.groups);
+                if (segRows.length <= 1) {
+                    out.push({
+                        isInstrumental: false,
+                        time: effStart,
+                        endTime: effEnd,
+                        text: String(cur?.text ?? ""),
+                        bgText: String(cur?.bgText ?? ""),
+                        groups: cur?.groups ?? [],
+                        bgGroups: cur?.bgGroups ?? [],
+                        isWordSynced: true,
+                        translation: String(cur?.translation ?? ""),
+                        romanization: String(cur?.romanization ?? ""),
+                        agent: String(cur?.agent ?? ""),
+                        oppositeTurn: Boolean(cur?.oppositeTurn ?? false)
+                    });
+                } else {
+                    for (let s = 0; s < segRows.length; s++) {
+                        const rowWords = segRows[s];
+                        const isFirstSeg = s === 0;
+                        const isLastSeg = s === segRows.length - 1;
+
+                        const sStart = isFirstSeg
+                            ? effStart
+                            : Number(rowWords[0]?.start ?? effStart);
+
+                        const rowLastWordEnd = Number(rowWords[rowWords.length - 1]?.end ?? sStart);
+                        let sEnd = effEnd;
+                        if (!isLastSeg) {
+                            const nextRowStart = Number(segRows[s + 1][0]?.start ?? 0);
+                            sEnd = (nextRowStart > 0 && nextRowStart >= rowLastWordEnd) ? nextRowStart : rowLastWordEnd;
+                        }
+
+                        const rowText = rowWords.map(w => String(w?.text ?? "") + (w?.trailingSpace ? " " : "")).join("").trim();
+
+                        const segBgGroups = (cur?.bgGroups ?? []).filter(bg => {
+                            const bgS = Number(bg?.start ?? 0);
+                            return bgS >= sStart - 0.05 && (isLastSeg || bgS < sEnd);
+                        });
+
+                        out.push({
+                            isInstrumental: false,
+                            time: sStart,
+                            endTime: Math.max(sStart + 0.1, sEnd),
+                            text: rowText,
+                            bgText: isLastSeg ? String(cur?.bgText ?? "") : (segBgGroups.length > 0 ? segBgGroups.map(b => b.text).join(" ") : ""),
+                            groups: rowWords,
+                            bgGroups: segBgGroups,
+                            isWordSynced: true,
+                            translation: isLastSeg ? String(cur?.translation ?? "") : "",
+                            romanization: isLastSeg ? String(cur?.romanization ?? "") : "",
+                            agent: String(cur?.agent ?? ""),
+                            oppositeTurn: Boolean(cur?.oppositeTurn ?? false)
+                        });
+                    }
+                }
+            } else {
+                out.push({
+                    isInstrumental: false,
+                    time: effStart,
+                    endTime: effEnd,
+                    text: String(cur?.text ?? ""),
+                    bgText: String(cur?.bgText ?? ""),
+                    groups: [],
+                    bgGroups: [],
+                    isWordSynced: false,
+                    translation: String(cur?.translation ?? ""),
+                    romanization: String(cur?.romanization ?? ""),
+                    agent: String(cur?.agent ?? ""),
+                    oppositeTurn: Boolean(cur?.oppositeTurn ?? false)
+                });
+            }
 
             if (includeDots && nxt) {
                 if (effEnd > effStart && nxtStart > effEnd) {
