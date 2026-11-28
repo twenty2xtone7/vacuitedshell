@@ -245,7 +245,8 @@ Item {
 
                 StyledText {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("Run this command?")
+                    text: shellPermissionCard.request && shellPermissionCard.request.title
+                        ? shellPermissionCard.request.title : qsTr("Run this command?")
                     color: Colours.palette.m3onSurface
                     font: Tokens.font.label.medium
                 }
@@ -267,6 +268,15 @@ Item {
                     font: Tokens.font.mono.small
                     wrapMode: Text.WrapAnywhere
                 }
+            }
+
+            StyledText {
+                width: parent.width
+                visible: !!(shellPermissionCard.request && shellPermissionCard.request.description)
+                text: shellPermissionCard.request ? shellPermissionCard.request.description : ""
+                color: Colours.palette.m3onSurfaceVariant
+                font: Tokens.font.body.small
+                wrapMode: Text.WordWrap
             }
 
             Row {

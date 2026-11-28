@@ -34,6 +34,15 @@ FAKE_WORKER = textwrap.dedent(
             data += chunk
         return data
 
+    def read_ipc_exact(count):
+        data = b""
+        while len(data) < count:
+            chunk = os.read(fd, count - len(data))
+            if not chunk:
+                return None
+            data += chunk
+        return data
+
     print("fake worker stdout noise", flush=True)
     emit({"v": 1, "type": "ready", "id": "", "pid": os.getpid()})
     while True:
@@ -55,7 +64,18 @@ FAKE_WORKER = textwrap.dedent(
             message = req.get("message") or ""
             if message == "CRASH":
                 os._exit(70)
-            answer = "echo:" + message
+            if message == "APPROVAL":
+                emit({"v": 1, "type": "approval_request", "id": req_id,
+                      "approval_id": "approval-1", "command": "sudo systemctl restart demo",
+                      "description": "service restart", "title": "Allow restart?",
+                      "timeout_seconds": 10})
+                header = read_ipc_exact(9)
+                response = json.loads(read_ipc_exact(int(header[:8], 16)))
+                assert response["type"] == "approval_result"
+                assert response["approval_id"] == "approval-1"
+                answer = "approval:" + response["choice"]
+            else:
+                answer = "echo:" + message
             conv = req.get("conversation_id") or "default"
             emit({"v": 1, "type": "delta", "id": req_id, "text": answer})
             messages = list(history.get(conv) or req.get("history") or [])
@@ -182,6 +202,30 @@ class HermesBridge(unittest.TestCase):
 
         pong, _ = self.exchange({"type": "ping", "id": "after-crash"})
         self.assertEqual((pong["type"], pong["ok"]), ("pong", True))
+
+    def test_approval_request_round_trip_on_same_socket(self):
+        self.send({"type": "chat", "id": "approval-chat", "message": "APPROVAL"})
+        approval = self.receive()
+        self.assertEqual(approval["type"], "approval_request")
+        self.assertEqual(approval["command"], "sudo systemctl restart demo")
+        self.assertEqual(approval["title"], "Allow restart?")
+
+        self.send({
+            "type": "approval_result", "id": "approval-answer",
+            "approval_id": approval["approval_id"], "choice": "once",
+        })
+        ack = self.receive()
+        self.assertEqual(ack["type"], "approval_result_ack")
+        self.assertTrue(ack["resolved"])
+
+        frames = []
+        while True:
+            response = self.receive()
+            frames.append(response)
+            if response.get("type") == "done":
+                break
+        self.assertEqual([frame["type"] for frame in frames], ["delta", "done"])
+        self.assertEqual(frames[-1]["text"], "approval:once")
 
 
 if __name__ == "__main__":

@@ -124,6 +124,7 @@ class Worker:
         self.process = None
         self.writer = None
         self.reader = None
+        self.ipc_writer = None
         self.ipc_socket = None
         self.next_id = 1
         self.lock = threading.Lock()
@@ -138,6 +139,7 @@ class Worker:
         child_env = os.environ.copy()
         child_env.update({
             "HERMES_IPC_FD": str(child_fd),
+            "HERMES_INTERACTIVE": "1",
             "PYTHONPATH": self.env["HERMES_PYTHONPATH"],
             "PYTHONUNBUFFERED": "1",
         })
@@ -163,6 +165,7 @@ class Worker:
         log_file.close()
         self.ipc_socket = parent_socket
         self.reader = parent_socket.makefile("rb", buffering=0)
+        self.ipc_writer = parent_socket.makefile("wb", buffering=0)
         self.writer = self.process.stdin
         log("worker started pid=%d" % self.process.pid)
 
@@ -171,6 +174,7 @@ class Worker:
         self.process = None
         self.writer = None
         reader, self.reader = self.reader, None
+        ipc_writer, self.ipc_writer = self.ipc_writer, None
         ipc_socket, self.ipc_socket = self.ipc_socket, None
         if process is not None and process.poll() is None:
             try:
@@ -187,6 +191,8 @@ class Worker:
                     pass
         if reader is not None:
             reader.close()
+        if ipc_writer is not None:
+            ipc_writer.close()
         if ipc_socket is not None:
             ipc_socket.close()
         if process is not None and process.stdin is not None:
@@ -195,7 +201,7 @@ class Worker:
             except OSError:
                 pass
 
-    def request(self, kind, extra, on_delta):
+    def request(self, kind, extra, on_delta, on_approval=None):
         with self.lock:
             if self.process is None or self.process.poll() is not None:
                 self._stop(force=True)
@@ -224,6 +230,20 @@ class Worker:
                     continue
                 if frame_type == "delta":
                     on_delta(frame)
+                    continue
+                if frame_type == "approval_request":
+                    try:
+                        choice = on_approval(frame) if on_approval else "deny"
+                    except Exception:
+                        log("approval request could not reach the desktop client")
+                        choice = "deny"
+                    write_frame(self.ipc_writer, {
+                        "v": 1,
+                        "type": "approval_result",
+                        "id": request_id,
+                        "approval_id": frame.get("approval_id", ""),
+                        "choice": choice if choice in ("once", "deny", "timeout") else "deny",
+                    })
                     continue
                 if frame_type == "error":
                     raise RuntimeError(frame.get("error", "worker error"))
@@ -278,6 +298,49 @@ def bridge_env():
 class Bridge:
     def __init__(self, env):
         self.worker = Worker(env)
+        self._approval_lock = threading.Lock()
+        self._pending_approvals = {}
+
+    def request_approval(self, frame, request_id, stream):
+        approval_id = frame.get("approval_id") or ""
+        if not approval_id:
+            return "deny"
+        pending = {"event": threading.Event(), "choice": "timeout"}
+        with self._approval_lock:
+            self._pending_approvals[approval_id] = pending
+        try:
+            write_line(stream, {
+                "type": "approval_request",
+                "id": request_id,
+                "approval_id": approval_id,
+                "command": frame.get("command", ""),
+                "description": frame.get("description", ""),
+                "title": frame.get("title", "Run this command?"),
+                "allow_permanent": False,
+            })
+            timeout = frame.get("timeout_seconds", 300)
+            try:
+                timeout = max(1, float(timeout))
+            except (TypeError, ValueError):
+                timeout = 300
+            pending["event"].wait(timeout)
+            return pending["choice"]
+        finally:
+            with self._approval_lock:
+                self._pending_approvals.pop(approval_id, None)
+
+    def resolve_approval(self, request):
+        approval_id = request.get("approval_id") or ""
+        choice = request.get("choice")
+        if choice not in ("once", "deny"):
+            choice = "deny"
+        with self._approval_lock:
+            pending = self._pending_approvals.get(approval_id)
+            if pending is None:
+                return False
+            pending["choice"] = choice
+            pending["event"].set()
+            return True
 
     def dispatch(self, request, stream):
         request_id = request.get("id")
@@ -285,6 +348,11 @@ class Bridge:
         try:
             if kind == "ping":
                 result = self.worker.request("ping", {}, lambda _frame: None)
+            elif kind == "approval_result":
+                result = {
+                    "type": "approval_result_ack",
+                    "resolved": self.resolve_approval(request),
+                }
             elif kind == "chat":
                 extra = {
                     "conversation_id": request.get("conversation_id") or "default",
@@ -302,7 +370,12 @@ class Bridge:
                         deltas.append(delta)
                     write_line(stream, {"type": "delta", "id": request_id, "text": delta})
 
-                result = self.worker.request("chat", extra, on_delta)
+                result = self.worker.request(
+                    "chat",
+                    extra,
+                    on_delta,
+                    lambda frame: self.request_approval(frame, request_id, stream),
+                )
                 result["deltas"] = deltas
             elif kind == "reset":
                 result = self.worker.request(
@@ -327,15 +400,28 @@ class Bridge:
         self.worker.shutdown()
 
 
+class LockedClient:
+    """Serialize newline JSON writes from chat and approval-response handlers."""
+
+    def __init__(self, client):
+        self.client = client
+        self.write_lock = threading.Lock()
+
+    def sendall(self, data):
+        with self.write_lock:
+            self.client.sendall(data)
+
+
 def handle_client(bridge, client):
     reader = client.makefile("rb")
+    writer = LockedClient(client)
     try:
         while True:
             line = reader.readline(MAX_FRAME + 1)
             if not line:
                 return
             if len(line) > MAX_FRAME:
-                write_line(client, {"ok": False, "error": "request line too large"})
+                write_line(writer, {"ok": False, "error": "request line too large"})
                 return
             if not line.strip():
                 continue
@@ -344,9 +430,16 @@ def handle_client(bridge, client):
                 if not isinstance(request, dict):
                     raise ValueError("request must be a JSON object")
             except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as error:
-                write_line(client, {"ok": False, "error": str(error)})
+                write_line(writer, {"ok": False, "error": str(error)})
                 continue
-            bridge.dispatch(request, client)
+            if request.get("type") == "chat":
+                threading.Thread(
+                    target=bridge.dispatch,
+                    args=(request, writer),
+                    daemon=True,
+                ).start()
+            else:
+                bridge.dispatch(request, writer)
     except (BrokenPipeError, ConnectionResetError, OSError):
         pass
     finally:

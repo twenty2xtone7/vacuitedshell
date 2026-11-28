@@ -457,18 +457,87 @@ Singleton {
         if (root.pendingShellApproval) {
             root._shellApprovalQueue = root._shellApprovalQueue.concat([entry]);
         } else {
-            root.pendingShellApproval = entry;
-            root.currentActionText = "Waiting for your approval...";
+            activateShellApproval(entry);
         }
+    }
+
+    function activateShellApproval(entry) {
+        root.pendingShellApproval = entry;
+        root.currentActionText = "Waiting for your approval...";
+        if (entry.hermesApproval) {
+            hermesApprovalTimer.interval = Math.max(1000, Number(entry.timeoutSeconds || 300) * 1000);
+            hermesApprovalTimer.approvalId = entry.approvalId;
+            hermesApprovalTimer.restart();
+        }
+    }
+
+    function advanceShellApproval() {
+        if (root.pendingShellApproval && root.pendingShellApproval.hermesApproval)
+            hermesApprovalTimer.stop();
+        var queue = root._shellApprovalQueue.slice();
+        var next = queue.length > 0 ? queue.shift() : null;
+        root._shellApprovalQueue = queue;
+        root.pendingShellApproval = null;
+        if (next)
+            activateShellApproval(next);
+    }
+
+    function requestHermesApproval(msg) {
+        var entry = {
+            "name": msg.tool_name || "terminal",
+            "command": msg.command || "",
+            "description": msg.description || "",
+            "title": msg.title || "Run this command?",
+            "hermesApproval": true,
+            "approvalId": msg.approval_id || "",
+            "timeoutSeconds": msg.timeout_seconds || 300
+        };
+        if (!entry.approvalId) {
+            hermesResolveApproval("", "deny");
+            return;
+        }
+        if (root.pendingShellApproval)
+            root._shellApprovalQueue = root._shellApprovalQueue.concat([entry]);
+        else
+            activateShellApproval(entry);
+    }
+
+    function hermesResolveApproval(approvalId, choice) {
+        if (!approvalId)
+            return;
+        var line = JSON.stringify({
+            "type": "approval_result",
+            "id": "ha" + Date.now(),
+            "approval_id": approvalId,
+            "choice": choice === "once" ? "once" : "deny"
+        });
+        if (hermesSocket.connected) {
+            hermesSocket.write(line + "\n");
+            hermesSocket.flush();
+        } else {
+            root._hermesPendingLine = line;
+            hermesSocket.connected = true;
+        }
+    }
+
+    function expireHermesApproval(approvalId) {
+        var entry = root.pendingShellApproval;
+        if (!entry || !entry.hermesApproval || entry.approvalId !== approvalId)
+            return;
+        advanceShellApproval();
+        root.currentActionText = root.pendingShellApproval
+            ? "Waiting for your approval..." : "Command approval timed out.";
     }
 
     function approveShellApproval() {
         var entry = root.pendingShellApproval;
         if (!entry)
             return;
-        var queue = root._shellApprovalQueue.slice();
-        root.pendingShellApproval = queue.length > 0 ? queue.shift() : null;
-        root._shellApprovalQueue = queue;
+        advanceShellApproval();
+        if (entry.hermesApproval) {
+            hermesResolveApproval(entry.approvalId, "once");
+            return;
+        }
         root.currentActionText = "Running command...";
         root.runShellCommand(entry.name, entry.command);
     }
@@ -477,9 +546,11 @@ Singleton {
         var entry = root.pendingShellApproval;
         if (!entry)
             return;
-        var queue = root._shellApprovalQueue.slice();
-        root.pendingShellApproval = queue.length > 0 ? queue.shift() : null;
-        root._shellApprovalQueue = queue;
+        advanceShellApproval();
+        if (entry.hermesApproval) {
+            hermesResolveApproval(entry.approvalId, "deny");
+            return;
+        }
         root.recordToolResult(entry.name, "User denied this command. Do not retry it; explain the blocker and propose an alternative.");
         root.runningToolsCount--;
         root.checkToolsFinished();
@@ -1206,6 +1277,10 @@ Singleton {
         try { msg = JSON.parse(raw); } catch (e) { return; }
         if (!msg) return;
         var type = msg.type || "";
+        if (type === "approval_request") {
+            requestHermesApproval(msg);
+            return;
+        }
         if (type === "delta") {
             appendHermesDelta(msg.text || "");
             return;
@@ -1223,6 +1298,11 @@ Singleton {
         isTyping = false;
         isThinking = false;
         isStreaming = false;
+        if (pendingShellApproval && pendingShellApproval.hermesApproval) {
+            hermesApprovalTimer.stop();
+            pendingShellApproval = null;
+        }
+        _shellApprovalQueue = _shellApprovalQueue.filter(entry => !entry.hermesApproval);
         if (Array.isArray(messages))
             _hermesMessages = messages;
         var shown = ok ? (replyText || "") : ("Hermes error: " + (errorText || "bridge failed"));
@@ -1298,6 +1378,13 @@ Singleton {
             if (hermesSocket.connected)
                 stop();
         }
+    }
+
+    Timer {
+        id: hermesApprovalTimer
+        property string approvalId: ""
+        repeat: false
+        onTriggered: root.expireHermesApproval(approvalId)
     }
 
     Socket {
