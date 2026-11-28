@@ -974,7 +974,7 @@ if [ "$QML_ONLY" -eq 0 ]; then
         -DVERSION="$VERSION" \
         -DGIT_REVISION="$GIT_REV" \
         -DDISTRIBUTOR=vacuited
-    run cmake --build "$BUILD_DIR" -j "$(nproc)"
+    run cmake --build "$BUILD_DIR" -j 3
 
     remove_conflicting_shell_pkgs
 
