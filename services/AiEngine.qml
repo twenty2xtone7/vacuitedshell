@@ -57,9 +57,24 @@ Singleton {
     property bool isInitializing: true
     property var allChatSessions: []
     readonly property string storePath: `${Quickshell.env("HOME")}/.config/caelestia/ai_chats.json`
+    readonly property string hermesStorePath: `${Quickshell.env("HOME")}/.config/caelestia/ai_chats_hermes.json`
     readonly property string memoryPath: `${Quickshell.env("HOME")}/.config/caelestia/ai_memory.json`
     property var savedMemories: []
     property bool _forceToolsActive: false
+
+    // Hermes is a second backend. Native chats live in allChatSessions.
+    // Hermes chats live in hermesChatSessions. The visible list is whichever mode is on.
+    property bool hermesMode: false
+    property var hermesChatSessions: []
+    property string hermesLastChatId: ""
+    property var _hermesMessages: []
+    property bool _hermesSwitchQueued: false
+    property bool _hermesSwitchTarget: false
+    readonly property string hermesBridgeBin: Quickshell.env("HOME") + "/shell/services/hermes-bridge/target/debug/hermes-bridge"
+    readonly property string hermesSockPath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/hermes-bridge.sock"
+    property string _hermesPendingLine: ""
+    property string _hermesActiveId: ""
+    property bool _hermesAwaiting: false
 
     // Agentic shell command approval: commands wait here until the user allows or denies them
     property var pendingShellApproval: null
@@ -246,6 +261,25 @@ Singleton {
             } else {
                 root.applyStoreData([]);
             }
+        }
+    }
+
+    FileView {
+        id: hermesStore
+        path: root.hermesStorePath
+        printErrors: false
+        onLoaded: {
+            var raw = text();
+            var data = null;
+            if (raw && raw.trim().length > 0) {
+                try { data = JSON.parse(raw); } catch (e) { data = null; }
+            }
+            var chats = (data && Array.isArray(data.chats)) ? data.chats : [];
+            root.hermesChatSessions = chats.filter(s => s && s.id);
+            root.hermesLastChatId = (data && data.lastChatId) ? String(data.lastChatId) : "";
+        }
+        onLoadFailed: {
+            root.hermesChatSessions = [];
         }
     }
 
@@ -538,6 +572,13 @@ Singleton {
             chatHistory.setProperty(chatHistory.count - 1, "isFinished", true);
             saveHistory(true);
         }
+        if (hermesSocket.connected)
+            hermesSocket.write(JSON.stringify({"type": "kill", "id": "abort"}) + "\n");
+        if (_hermesSwitchQueued) {
+            var target = _hermesSwitchTarget;
+            _hermesSwitchQueued = false;
+            setHermesMode(target);
+        }
     }
 
     function createNewChat() {
@@ -648,13 +689,17 @@ Singleton {
         currentTurnToolMessages = [];
         currentTurnAttachedImage = "";
         currentChatId = id;
-        lastChatId = id;
+        if (hermesMode)
+            hermesLastChatId = id;
+        else
+            lastChatId = id;
         chatHistory.clear();
         var found = false;
         var targetSess = null;
-        for (var i = 0; i < allChatSessions.length; i++) {
-            if (allChatSessions[i].id === id) {
-                targetSess = allChatSessions[i];
+        var sessions = activeSessions();
+        for (var i = 0; i < sessions.length; i++) {
+            if (sessions[i].id === id) {
+                targetSess = sessions[i];
                 var msgs = targetSess.messages || [];
                 for (var j = 0; j < msgs.length; j++) {
                     chatHistory.append({
@@ -696,8 +741,9 @@ Singleton {
 
     function syncHistoryModel() {
         historySessionsModel.clear();
-        for (var i = 0; i < allChatSessions.length; i++) {
-            var s = allChatSessions[i];
+        var sessions = activeSessions();
+        for (var i = 0; i < sessions.length; i++) {
+            var s = sessions[i];
             var msgs = Array.isArray(s.messages) ? s.messages : [];
             var preview = "";
             for (var m = msgs.length - 1; m >= 0; m--) {
@@ -796,9 +842,21 @@ Singleton {
         }
     }
 
+    function activeSessions() {
+        return hermesMode ? hermesChatSessions : allChatSessions;
+    }
+
     function flushHistory() {
         historySaveTimer.stop();
         if (!storeReady) return;
+        if (hermesMode) {
+            hermesStore.setText(JSON.stringify({
+                "version": 1,
+                "lastChatId": currentChatId || hermesLastChatId,
+                "chats": hermesChatSessions
+            }, null, 2));
+            return;
+        }
         var payload = {
             "version": 2,
             "lastChatId": currentChatId || lastChatId,
@@ -827,20 +885,21 @@ Singleton {
             currentChatId = "chat_" + now;
         }
 
+        var sessions = activeSessions();
         var found = false;
-        for (var j = 0; j < allChatSessions.length; j++) {
-            if (allChatSessions[j].id === currentChatId) {
-                var sess = allChatSessions[j];
+        for (var j = 0; j < sessions.length; j++) {
+            if (sessions[j].id === currentChatId) {
+                var sess = sessions[j];
                 sess.messages = msgs;
                 sess.updatedAt = now;
                 sess.provider = activeProvider;
                 sess.model = currentModel;
                 if (!sess.createdAt) sess.createdAt = now;
 
-                allChatSessions.splice(j, 1);
-                allChatSessions.unshift(sess);
+                sessions.splice(j, 1);
+                sessions.unshift(sess);
 
-                if (!root.isStreaming && !root.isTyping && msgs.length > 1 && !sess.titleGenerating && (sess.title === "Legacy Chat" || sess.title === "New Chat" || sess.title.indexOf("New Chat") === 0 || !sess.title)) {
+                if (!hermesMode && !root.isStreaming && !root.isTyping && msgs.length > 1 && !sess.titleGenerating && (sess.title === "Legacy Chat" || sess.title === "New Chat" || sess.title.indexOf("New Chat") === 0 || !sess.title)) {
                     var firstUser = null;
                     for (var k = 0; k < msgs.length; k++) {
                         if (msgs[k].isUser) { firstUser = msgs[k]; break; }
@@ -872,17 +931,21 @@ Singleton {
                 "titleGenerating": false
             };
 
-            if (firstUserMsg && !root.isStreaming && !root.isTyping) {
+            if (!hermesMode && firstUserMsg && !root.isStreaming && !root.isTyping) {
                 newSess.titleGenerating = true;
                 generateChatTitleAsync(currentChatId, firstUserMsg.text);
             }
 
-            allChatSessions.unshift(newSess);
+            if (hermesMode)
+                hermesChatSessions.unshift(newSess);
+            else
+                allChatSessions.unshift(newSess);
         }
 
-        while (allChatSessions.length > 100) {
-            if (allChatSessions[allChatSessions.length - 1].id === currentChatId) break;
-            allChatSessions.pop();
+        var capList = activeSessions();
+        while (capList.length > 100) {
+            if (capList[capList.length - 1].id === currentChatId) break;
+            capList.pop();
         }
 
         syncHistoryModel();
@@ -894,23 +957,24 @@ Singleton {
     }
 
     function deleteChat(id) {
+        var sessions = activeSessions();
         var idx = -1;
-        for (var i = 0; i < allChatSessions.length; i++) {
-            if (allChatSessions[i].id === id) {
+        for (var i = 0; i < sessions.length; i++) {
+            if (sessions[i].id === id) {
                 idx = i;
                 break;
             }
         }
         if (idx === -1) return;
 
-        allChatSessions.splice(idx, 1);
+        sessions.splice(idx, 1);
         syncHistoryModel();
         flushHistory();
 
         if (currentChatId === id) {
             chatHistory.clear();
-            if (allChatSessions.length > 0) {
-                loadChat(allChatSessions[0].id);
+            if (sessions.length > 0) {
+                loadChat(sessions[0].id);
             } else {
                 createNewChat();
             }
@@ -918,7 +982,10 @@ Singleton {
     }
 
     function clearAllHistory() {
-        allChatSessions = [];
+        if (hermesMode)
+            hermesChatSessions = [];
+        else
+            allChatSessions = [];
         syncHistoryModel();
         flushHistory();
         createNewChat();
@@ -1032,8 +1099,196 @@ Singleton {
         sendPrompt(learnPrompt, false, "", chipText, true);
     }
 
+    // Hermes mode. One turn per request. History stays in hermesChatSessions.
+    // Official library has no streaming API. stream_callback exists in this checkout
+    // and the bridge returns those deltas with the final text.
+    function sendHermesPrompt(promptText, displayText) {
+        if (isTyping) return;
+        var text = (promptText || "").trim();
+        if (!text) return;
+        if (!currentChatId)
+            currentChatId = "hermes_" + Date.now();
+
+        var bubble = displayText && displayText.length > 0 ? displayText : text;
+        chatHistory.append({
+            "isUser": true,
+            "text": bubble,
+            "isFinished": true,
+            "thoughtText": "",
+            "toolCallsJson": "[]"
+        });
+        chatHistory.append({
+            "isUser": false,
+            "text": "",
+            "isFinished": false,
+            "thoughtText": "",
+            "toolCallsJson": "[]"
+        });
+        scrollToBottomRequested();
+        isTyping = true;
+        isThinking = true;
+        isStreaming = true;
+        currentActionText = "Hermes...";
+
+        var req = {
+            "type": "chat",
+            "id": "h" + Date.now(),
+            "conversation_id": currentChatId,
+            "message": text,
+            // Empty = let Hermes resolve its own model. Native's model stays Native's.
+            "model": "",
+            "history": _hermesMessages || []
+        };
+        _hermesActiveId = req.id;
+        hermesSend(JSON.stringify(req));
+    }
+
+    function hermesSend(line) {
+        _hermesAwaiting = true;
+        if (hermesSocket.connected) {
+            _hermesPendingLine = "";
+            hermesSocket.write(line + "\n");
+            hermesSocket.flush();
+            return;
+        }
+        // Bridge comes up with the shell; if it is still starting, hold the line.
+        _hermesPendingLine = line;
+        hermesSocket.connected = true;
+    }
+
+    function appendHermesDelta(text) {
+        if (!text || chatHistory.count === 0) return;
+        var last = chatHistory.count - 1;
+        var current = chatHistory.get(last).text || "";
+        chatHistory.setProperty(last, "text", current + text);
+        scrollToBottomRequested();
+    }
+
+    function handleHermesLine(line) {
+        var raw = (line || "").trim();
+        if (!raw) return;
+        var msg = null;
+        try { msg = JSON.parse(raw); } catch (e) { return; }
+        if (!msg) return;
+        var type = msg.type || "";
+        if (type === "delta") {
+            appendHermesDelta(msg.text || "");
+            return;
+        }
+        if (msg.ok !== true) {
+            finishHermes(false, "", null, msg.error || "bridge failed");
+            return;
+        }
+        if (type === "done")
+            finishHermes(true, msg.text || "", msg.messages || [], "");
+    }
+
+    function finishHermes(ok, replyText, messages, errorText) {
+        _hermesAwaiting = false;
+        isTyping = false;
+        isThinking = false;
+        isStreaming = false;
+        if (Array.isArray(messages))
+            _hermesMessages = messages;
+        var shown = ok ? (replyText || "") : ("Hermes error: " + (errorText || "bridge failed"));
+        if (chatHistory.count > 0) {
+            var last = chatHistory.count - 1;
+            // Deltas already drew the answer; only correct it when they disagree.
+            if (!ok || chatHistory.get(last).text !== shown)
+                chatHistory.setProperty(last, "text", shown);
+            chatHistory.setProperty(last, "isFinished", true);
+        }
+        saveHistory(true);
+        scrollToBottomRequested();
+        if (_hermesSwitchQueued)
+            setHermesMode(_hermesSwitchTarget);
+    }
+
+    function setHermesMode(on) {
+        if (on === hermesMode && !_hermesSwitchQueued) return;
+        if (isTyping || currentRequest) {
+            _hermesSwitchQueued = true;
+            _hermesSwitchTarget = on;
+            abortGeneration();
+            return;
+        }
+        _hermesSwitchQueued = false;
+        if (storeReady && chatHistory.count > 0)
+            saveHistory(true);
+        hermesMode = on;
+        chatHistory.clear();
+        _hermesMessages = [];
+        currentChatId = "";
+        syncHistoryModel();
+        var list = on ? hermesChatSessions : allChatSessions;
+        var want = on ? hermesLastChatId : lastChatId;
+        var found = "";
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].id === want) { found = want; break; }
+        }
+        if (!found && list.length > 0)
+            found = list[0].id;
+        if (found)
+            loadChat(found);
+        else
+            createNewChat();
+        flushHistory();
+    }
+
+    // Persistent bridge. It owns the Python worker; the socket carries turns.
+    Process {
+        id: hermesBridgeProc
+        running: true
+        command: [root.hermesBridgeBin, "--socket", root.hermesSockPath]
+        stderr: SplitParser {
+            onRead: line => console.warn("hermes-bridge:", line)
+        }
+        onExited: code => {
+            if (root._hermesAwaiting)
+                root.finishHermes(false, "", null, "hermes bridge exited " + code);
+            hermesSocket.connected = false;
+            hermesRestartTimer.restart();
+        }
+    }
+
+    Timer {
+        id: hermesRestartTimer
+        interval: 1500
+        repeat: true
+        onTriggered: {
+            if (!hermesBridgeProc.running)
+                hermesBridgeProc.running = true;
+            if (!hermesSocket.connected)
+                hermesSocket.connected = true;
+            if (hermesSocket.connected)
+                stop();
+        }
+    }
+
+    Socket {
+        id: hermesSocket
+        path: root.hermesSockPath
+        parser: SplitParser {
+            onRead: line => root.handleHermesLine(line)
+        }
+        onConnectionStateChanged: {
+            if (connected && root._hermesPendingLine !== "") {
+                var line = root._hermesPendingLine;
+                root._hermesPendingLine = "";
+                hermesSocket.write(line + "\n");
+                hermesSocket.flush();
+            } else if (!connected && root._hermesAwaiting) {
+                root.finishHermes(false, "", null, "hermes bridge disconnected");
+            }
+        }
+    }
+
     // --- Streaming & Tool Loop Execution ---
     function sendPrompt(promptText, isSystemToolResult = false, toolName = "", displayText = "", forceEnableTools = false) {
+        if (hermesMode && !isSystemToolResult) {
+            sendHermesPrompt(promptText, displayText);
+            return;
+        }
         if (!promptText.trim() && !attachedImageBase64) return;
         retryTimer.stop();
         _retryCallback = null;

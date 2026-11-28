@@ -19,6 +19,7 @@ ColumnLayout {
     readonly property bool hasText: inputArea.text.trim().length > 0 || AiEngine.attachedImageBase64.length > 0
     readonly property bool toolsEnabled: GlobalConfig.ai.enableCelestialMode !== false
     readonly property bool agenticEnabled: GlobalConfig.ai.agenticMode === true
+    readonly property bool hermesEnabled: AiEngine.hermesMode === true
 
     spacing: Tokens.spacing.small
 
@@ -169,6 +170,10 @@ ColumnLayout {
                     id: modelChip
                     implicitWidth: Math.min(modelChipRow.implicitWidth + 20, 240)
                     implicitHeight: 26
+                    // Give up width first so every toggle chip stays reachable.
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 110
+                    Layout.maximumWidth: 240
                     radius: 13
                     color: AiEngine.selectorOpen
                         ? Colours.palette.m3secondaryContainer
@@ -299,6 +304,48 @@ ColumnLayout {
                             text: qsTr("Agentic")
                             font: Tokens.font.label.small
                             color: root.agenticEnabled ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
+                            Behavior on color { CAnim {} }
+                        }
+                    }
+                }
+
+                // Hermes Mode Toggle Chip. Separate backend. Native chats stay put.
+                StyledRect {
+                    id: hermesChip
+                    implicitWidth: hermesChipRow.implicitWidth + 18
+                    implicitHeight: 26
+                    radius: 13
+                    color: root.hermesEnabled
+                        ? Qt.rgba(Colours.palette.m3tertiary.r, Colours.palette.m3tertiary.g, Colours.palette.m3tertiary.b, 0.16)
+                        : Colours.tPalette.m3surfaceContainerHigh
+
+                    Behavior on color { CAnim {} }
+
+                    StateLayer {
+                        radius: 13
+                        color: root.hermesEnabled ? Colours.palette.m3tertiary : Colours.palette.m3onSurface
+                        onClicked: AiEngine.setHermesMode(!root.hermesEnabled)
+                    }
+
+                    Row {
+                        id: hermesChipRow
+                        anchors.centerIn: parent
+                        spacing: 4
+
+                        MaterialIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "neurology"
+                            fontStyle: Tokens.font.icon.small
+                            fill: root.hermesEnabled ? 1 : 0
+                            color: root.hermesEnabled ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
+                            Behavior on color { CAnim {} }
+                        }
+
+                        StyledText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Hermes")
+                            font: Tokens.font.label.small
+                            color: root.hermesEnabled ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
                             Behavior on color { CAnim {} }
                         }
                     }
