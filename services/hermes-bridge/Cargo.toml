@@ -1,0 +1,16 @@
+[package]
+name = "hermes-bridge"
+version = "0.1.0"
+edition = "2021"
+description = "Owns the persistent Hermes Python worker for vacuited shell"
+
+[lib]
+name = "hermes_bridge"
+path = "src/lib.rs"
+
+[[bin]]
+name = "hermes-bridge"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"

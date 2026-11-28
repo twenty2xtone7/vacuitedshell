@@ -1,0 +1,240 @@
+#!/usr/bin/env python3
+"""Persistent Hermes worker. One request at a time. One AIAgent per conversation.
+
+IPC is a framed JSON stream on HERMES_IPC_FD (default 3). stdout/stderr stay logs.
+Official page documents chat() and run_conversation() only. This checkout also
+accepts stream_callback on both; deltas are emitted when that callback fires.
+See HERMES_INTEGRATION.md. Not a documented streaming API.
+"""
+
+import json
+import os
+import sys
+import threading
+import traceback
+
+_ipc_fd = int(os.environ.get("HERMES_IPC_FD", "3"))
+_write_lock = threading.Lock()
+_agent_lock = threading.Lock()
+_agents = {}  # conversation_id -> (AIAgent, messages)
+TURN_TIMEOUT = float(os.environ.get("HERMES_TURN_TIMEOUT", "150"))
+MODEL = os.environ.get("HERMES_MODEL", "")
+BASE_URL = os.environ.get("HERMES_BASE_URL", "")
+API_KEY = os.environ.get("HERMES_API_KEY", "")
+
+
+def _raw_write(obj):
+    data = (json.dumps(obj, ensure_ascii=False) + "\n").encode("utf-8")
+    header = f"{len(data):08x}\n".encode("ascii")
+    with _write_lock:
+        os.write(_ipc_fd, header + data)
+
+
+def emit(msg_type, req_id, **fields):
+    payload = {"v": 1, "type": msg_type, "id": req_id}
+    payload.update(fields)
+    _raw_write(payload)
+
+
+def log(text):
+    sys.stderr.write(text.rstrip() + "\n")
+    sys.stderr.flush()
+
+
+_AIAgent = None
+
+
+def _preload():
+    """Import Hermes before the first frame is read.
+
+    `import run_agent` re-execs this process once (venv_sync marks the child with
+    sys._hermes_relaunched). If that happens after a request was consumed, the
+    child starts with an empty pipe and the turn is lost, so warm it up first.
+    """
+    global _AIAgent
+    try:
+        from run_agent import AIAgent
+
+        _AIAgent = AIAgent
+    except Exception:
+        log(traceback.format_exc())
+
+
+def _agent_for(conversation_id, model):
+    # Official constraint: never share one AIAgent across concurrent calls.
+    # The worker is single-flight, and each conversation gets its own instance.
+    with _agent_lock:
+        slot = _agents.get(conversation_id)
+        if slot is not None and slot[0] is not None:
+            return slot
+        log("pid=%d importing run_agent" % os.getpid())
+        if _AIAgent is None:
+            _preload()
+        AIAgent = _AIAgent
+        if AIAgent is None:
+            raise RuntimeError("run_agent import failed; see worker log")
+        log("imported run_agent")
+
+        kwargs = {
+            "model": model or MODEL or "",
+            "quiet_mode": True,
+            "skip_memory": True,
+            "skip_context_files": True,
+            "max_iterations": 16,
+            "enabled_toolsets": [],
+        }
+        # Only override the provider when the app supplies one. Otherwise the
+        # agent resolves it from the Hermes config, which stays the source of truth.
+        if BASE_URL:
+            kwargs["base_url"] = BASE_URL
+        if API_KEY:
+            kwargs["api_key"] = API_KEY
+        agent = AIAgent(**kwargs)
+        log("constructed agent")
+        _agents[conversation_id] = (agent, [])
+        return _agents[conversation_id]
+
+
+def _close_conversation(conversation_id):
+    with _agent_lock:
+        slot = _agents.pop(conversation_id, None)
+    if slot and slot[0] is not None and hasattr(slot[0], "close"):
+        try:
+            slot[0].close()
+        except Exception:
+            log(traceback.format_exc())
+
+
+def _abort_turn(req_id, conversation_id):
+    try:
+        emit(
+            "error",
+            req_id,
+            error="turn timed out after %ds (conversation %s)" % (int(TURN_TIMEOUT), conversation_id),
+        )
+    finally:
+        sys.stderr.write("hermes_worker: turn timeout, exiting\n")
+        sys.stderr.flush()
+        os._exit(70)
+
+
+def handle(req):
+    req_id = req.get("id") or ""
+    kind = req.get("type")
+    if kind == "ping":
+        emit("pong", req_id)
+        return
+    if kind == "shutdown":
+        emit("shutdown_ack", req_id)
+        raise SystemExit(0)
+    if kind == "reset":
+        _close_conversation(req.get("conversation_id") or "default")
+        emit("reset_ok", req_id)
+        return
+    if kind != "chat":
+        emit("error", req_id, error="unknown type: %s" % kind)
+        return
+
+    conversation_id = req.get("conversation_id") or "default"
+    user_message = req.get("message") or ""
+    model = req.get("model") or ""
+    system_message = req.get("system_message")
+    history = req.get("history")
+    log("turn start conv=%s chars=%d" % (conversation_id, len(user_message)))
+
+    agent, stored = _agent_for(conversation_id, model)
+    log("agent ready conv=%s" % conversation_id)
+    conversation_history = history if isinstance(history, list) else stored
+
+    def on_delta(text):
+        if text:
+            emit("delta", req_id, text=text)
+
+    # Hermes has no request timeout of its own. A dead upstream would hang the
+    # turn forever, so the worker bounds it and dies; the bridge respawns.
+    watchdog = threading.Timer(TURN_TIMEOUT, _abort_turn, args=(req_id, conversation_id))
+    watchdog.daemon = True
+    watchdog.start()
+    try:
+        result = agent.run_conversation(
+            user_message=user_message,
+            system_message=system_message,
+            conversation_history=conversation_history,
+            stream_callback=on_delta,
+        )
+    finally:
+        watchdog.cancel()
+    log("turn done conv=%s" % conversation_id)
+    messages = result.get("messages") if isinstance(result, dict) else None
+    if not isinstance(messages, list):
+        messages = list(conversation_history) + [
+            {"role": "user", "content": user_message},
+            {"role": "assistant", "content": (result or {}).get("final_response", "")},
+        ]
+    final = ""
+    if isinstance(result, dict):
+        final = result.get("final_response") or ""
+    with _agent_lock:
+        current = _agents.get(conversation_id)
+        if current is not None and current[0] is agent:
+            _agents[conversation_id] = (agent, messages)
+    emit("done", req_id, text=final, messages=messages)
+
+
+def read_exact(stream, n):
+    buf = bytearray()
+    while len(buf) < n:
+        chunk = stream.read(n - len(buf))
+        if not chunk:
+            return None
+        buf += chunk
+    return bytes(buf)
+
+
+def serve(stream):
+    emit("ready", "", pid=os.getpid())
+    while True:
+        header = read_exact(stream, 9)
+        if header is None:
+            return
+        if len(header) != 9 or header[8:9] != b"\n":
+            emit("error", "", error="bad frame header")
+            return
+        try:
+            length = int(header[:8].decode("ascii"), 16)
+        except ValueError:
+            emit("error", "", error="bad frame length")
+            return
+        if length < 2 or length > 8 * 1024 * 1024:
+            emit("error", "", error="frame length out of range")
+            return
+        body = read_exact(stream, length)
+        if body is None:
+            return
+        try:
+            req = json.loads(body.decode("utf-8"))
+        except json.JSONDecodeError as exc:
+            emit("error", "", error="bad json: %s" % exc)
+            continue
+        try:
+            handle(req)
+        except SystemExit:
+            raise
+        except Exception as exc:
+            log(traceback.format_exc())
+            emit("error", req.get("id") or "", error="%s: %s" % (type(exc).__name__, exc))
+
+
+def main():
+    _preload()
+    serve(sys.stdin.buffer)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except SystemExit:
+        raise
+    except Exception:
+        log(traceback.format_exc())
+        sys.exit(1)
