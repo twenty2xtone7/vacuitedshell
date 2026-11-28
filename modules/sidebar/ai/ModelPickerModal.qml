@@ -84,7 +84,7 @@ Item {
     onDisplayedModelsChanged: {
         var activeIdx = 0;
         for (var i = 0; i < displayedModels.length; i++) {
-            if (displayedModels[i].name === AiEngine.currentModel && displayedModels[i].providerId === AiEngine.activeProvider) {
+            if (displayedModels[i].name === AiEngine.selectedModel) {
                 activeIdx = i;
                 break;
             }
@@ -137,7 +137,7 @@ Item {
                 root.selectedTabId = AiEngine.activeProvider || (AiEngine.orderedSections.length > 0 ? AiEngine.orderedSections[0].id : "");
                 var activeIdx = 0;
                 for (var i = 0; i < root.displayedModels.length; i++) {
-                    if (root.displayedModels[i].name === AiEngine.currentModel && root.displayedModels[i].providerId === AiEngine.activeProvider) {
+                    if (root.displayedModels[i].name === AiEngine.selectedModel) {
                         activeIdx = i;
                         break;
                     }
@@ -399,7 +399,7 @@ Item {
 
                             required property var modelData
                             required property int index
-                            readonly property bool optionActive: modelData.name === AiEngine.currentModel && modelData.providerId === AiEngine.activeProvider
+                            readonly property bool optionActive: modelData.name === AiEngine.selectedModel
                             readonly property bool isHighlighted: index === root.highlightedIndex
 
                             width: modelsCol.width

@@ -4,7 +4,7 @@
 IPC is a framed JSON stream on HERMES_IPC_FD (default 3). stdout/stderr stay logs.
 Official page documents chat() and run_conversation() only. This checkout also
 accepts stream_callback on both; deltas are emitted when that callback fires.
-See HERMES_INTEGRATION.md. Not a documented streaming API.
+The Python bridge supervises this worker and exposes the shell's Unix socket API.
 """
 
 import json
@@ -12,15 +12,20 @@ import os
 import sys
 import threading
 import traceback
+import uuid
 
 _ipc_fd = int(os.environ.get("HERMES_IPC_FD", "3"))
 _write_lock = threading.Lock()
 _agent_lock = threading.Lock()
-_agents = {}  # conversation_id -> (AIAgent, messages)
-TURN_TIMEOUT = float(os.environ.get("HERMES_TURN_TIMEOUT", "150"))
+_approval_request_lock = threading.Lock()
+_agents = {}  # conversation_id -> (AIAgent, messages, model)
+TURN_TIMEOUT = float(os.environ.get("HERMES_TURN_TIMEOUT", "240"))
 MODEL = os.environ.get("HERMES_MODEL", "")
 BASE_URL = os.environ.get("HERMES_BASE_URL", "")
 API_KEY = os.environ.get("HERMES_API_KEY", "")
+_active_request_id = ""
+_active_watchdog = None
+_watchdog_lock = threading.Lock()
 
 
 def _raw_write(obj):
@@ -65,13 +70,130 @@ def _preload():
         log(traceback.format_exc())
 
 
+def _fd_read_exact(size):
+    data = bytearray()
+    while len(data) < size:
+        chunk = os.read(_ipc_fd, size - len(data))
+        if not chunk:
+            raise EOFError("desktop bridge closed tool IPC")
+        data.extend(chunk)
+    return bytes(data)
+
+
+def _read_approval_result(approval_id):
+    while True:
+        header = _fd_read_exact(9)
+        if (header[8:9] != b"\n"
+                or any(c not in b"0123456789abcdefABCDEF" for c in header[:8])):
+            raise ValueError("bad tool response frame header")
+        length = int(header[:8], 16)
+        if length < 2 or length > 8 * 1024 * 1024:
+            raise ValueError("tool response frame length out of range")
+        response = json.loads(_fd_read_exact(length).decode("utf-8"))
+        if (isinstance(response, dict) and response.get("type") == "approval_result"
+                and response.get("approval_id") == approval_id):
+            choice = response.get("choice")
+            return choice if choice in ("once", "deny", "timeout") else "deny"
+
+
+def _approval_callback(command, description, **kwargs):
+    """Bridge Hermes's native command approval prompt to Quickshell's Allow/Deny card."""
+    approval_id = uuid.uuid4().hex
+    try:
+        from tools.approval_context import _get_approval_timeout
+        timeout_seconds = _get_approval_timeout()
+    except Exception:
+        timeout_seconds = 300
+
+    with _approval_request_lock:
+        _pause_turn_watchdog()
+        try:
+            emit(
+                "approval_request",
+                _active_request_id,
+                approval_id=approval_id,
+                tool_name=kwargs.get("tool_name") or "",
+                command=command,
+                description=description,
+                title=kwargs.get("title") or "Run this command?",
+                timeout_seconds=timeout_seconds,
+                allow_permanent=False,
+            )
+            return _read_approval_result(approval_id)
+        except Exception as exc:
+            log("desktop command approval failed: %s" % exc)
+            return "deny"
+        finally:
+            _resume_turn_watchdog()
+
+
+def _pause_turn_watchdog():
+    with _watchdog_lock:
+        if _active_watchdog is not None and _active_watchdog["timer"] is not None:
+            _active_watchdog["timer"].cancel()
+            _active_watchdog["timer"] = None
+            _active_watchdog["paused"] = True
+
+
+def _resume_turn_watchdog():
+    with _watchdog_lock:
+        state = _active_watchdog
+        if state is None or not state["paused"]:
+            return
+        timer = threading.Timer(
+            TURN_TIMEOUT,
+            _abort_turn,
+            args=(state["req_id"], state["conversation_id"]),
+        )
+        timer.daemon = True
+        state["timer"] = timer
+        state["paused"] = False
+        timer.start()
+
+
+def _start_turn_watchdog(req_id, conversation_id):
+    global _active_watchdog
+    state = {"req_id": req_id, "conversation_id": conversation_id, "timer": None, "paused": False}
+    timer = threading.Timer(TURN_TIMEOUT, _abort_turn, args=(req_id, conversation_id))
+    timer.daemon = True
+    state["timer"] = timer
+    with _watchdog_lock:
+        _active_watchdog = state
+        timer.start()
+    return state
+
+
+def _stop_turn_watchdog(state):
+    global _active_watchdog
+    with _watchdog_lock:
+        if _active_watchdog is state:
+            _active_watchdog = None
+        timer = state.get("timer")
+        state["timer"] = None
+        if timer is not None:
+            timer.cancel()
+
+
 def _agent_for(conversation_id, model):
     # Official constraint: never share one AIAgent across concurrent calls.
     # The worker is single-flight, and each conversation gets its own instance.
     with _agent_lock:
+        wanted = model or MODEL or ""
         slot = _agents.get(conversation_id)
-        if slot is not None and slot[0] is not None:
+        if slot is not None and slot[0] is not None and slot[2] == wanted:
             return slot
+        kept = []
+        if slot is not None:
+            # AIAgent binds its model at construction, so a new selection needs a
+            # new agent. The transcript survives the swap.
+            kept = slot[1] or []
+            log("model changed conv=%s %s -> %s" % (conversation_id, slot[2], wanted))
+            _agents.pop(conversation_id, None)
+            if slot[0] is not None and hasattr(slot[0], "close"):
+                try:
+                    slot[0].close()
+                except Exception:
+                    log(traceback.format_exc())
         log("pid=%d importing run_agent" % os.getpid())
         if _AIAgent is None:
             _preload()
@@ -81,12 +203,13 @@ def _agent_for(conversation_id, model):
         log("imported run_agent")
 
         kwargs = {
-            "model": model or MODEL or "",
+            "model": wanted,
             "quiet_mode": True,
             "skip_memory": True,
             "skip_context_files": True,
             "max_iterations": 16,
-            "enabled_toolsets": [],
+            # None = Hermes's full toolset, resolved from its own registry.
+            "enabled_toolsets": None,
         }
         # Only override the provider when the app supplies one. Otherwise the
         # agent resolves it from the Hermes config, which stays the source of truth.
@@ -96,7 +219,7 @@ def _agent_for(conversation_id, model):
             kwargs["api_key"] = API_KEY
         agent = AIAgent(**kwargs)
         log("constructed agent")
-        _agents[conversation_id] = (agent, [])
+        _agents[conversation_id] = (agent, kept, wanted)
         return _agents[conversation_id]
 
 
@@ -147,7 +270,7 @@ def handle(req):
     history = req.get("history")
     log("turn start conv=%s chars=%d" % (conversation_id, len(user_message)))
 
-    agent, stored = _agent_for(conversation_id, model)
+    agent, stored, _ = _agent_for(conversation_id, model)
     log("agent ready conv=%s" % conversation_id)
     conversation_history = history if isinstance(history, list) else stored
 
@@ -156,10 +279,18 @@ def handle(req):
             emit("delta", req_id, text=text)
 
     # Hermes has no request timeout of its own. A dead upstream would hang the
-    # turn forever, so the worker bounds it and dies; the bridge respawns.
-    watchdog = threading.Timer(TURN_TIMEOUT, _abort_turn, args=(req_id, conversation_id))
-    watchdog.daemon = True
-    watchdog.start()
+    # turn forever, so the worker bounds it and exits; the Python bridge respawns.
+    global _active_request_id
+    _active_request_id = req_id
+    watchdog = _start_turn_watchdog(req_id, conversation_id)
+    set_approval_callback = None
+    try:
+        from tools.terminal_tool import set_approval_callback
+
+        set_approval_callback(_approval_callback)
+    except Exception:
+        log("no Hermes approval callback available: %s" % traceback.format_exc())
+        set_approval_callback = None
     try:
         result = agent.run_conversation(
             user_message=user_message,
@@ -168,7 +299,10 @@ def handle(req):
             stream_callback=on_delta,
         )
     finally:
-        watchdog.cancel()
+        if set_approval_callback is not None:
+            set_approval_callback(None)
+        _active_request_id = ""
+        _stop_turn_watchdog(watchdog)
     log("turn done conv=%s" % conversation_id)
     messages = result.get("messages") if isinstance(result, dict) else None
     if not isinstance(messages, list):
@@ -182,7 +316,7 @@ def handle(req):
     with _agent_lock:
         current = _agents.get(conversation_id)
         if current is not None and current[0] is agent:
-            _agents[conversation_id] = (agent, messages)
+            _agents[conversation_id] = (agent, messages, current[2])
     emit("done", req_id, text=final, messages=messages)
 
 

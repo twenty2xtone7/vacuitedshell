@@ -70,8 +70,12 @@ Singleton {
     property var _hermesMessages: []
     property bool _hermesSwitchQueued: false
     property bool _hermesSwitchTarget: false
-    readonly property string hermesBridgeBin: Quickshell.env("HOME") + "/shell/services/hermes-bridge/target/debug/hermes-bridge"
+    readonly property string hermesBridgeScript: Quickshell.env("HOME") + "/shell/services/hermes_bridge.py"
+    readonly property string hermesPython: Quickshell.env("PYTHON") || "python3"
     readonly property string hermesSockPath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/hermes-bridge.sock"
+    readonly property string hermesConfPath: `${Quickshell.env("HOME")}/.config/caelestia/hermes.conf.json`
+    property string hermesModel: ""
+    property var _hermesConf: ({})
     property string _hermesPendingLine: ""
     property string _hermesActiveId: ""
     property bool _hermesAwaiting: false
@@ -83,6 +87,8 @@ Singleton {
     // --- Provider & Model Bindings ---
     readonly property string activeProvider: AiProviders.activeProviderId
     readonly property string currentModel: AiProviders.activeModel || "openrouter/auto"
+    // Whichever backend is on owns the selection. The picker and the chip read this.
+    readonly property string selectedModel: hermesMode ? (hermesModel || currentModel) : currentModel
     readonly property string providerLabel: AiProviders.activeProvider ? AiProviders.activeProvider.name : "AI"
     readonly property var providerList: AiProviders.providers
     readonly property string activeProviderIcon: "auto_awesome"
@@ -115,7 +121,7 @@ Singleton {
                m.indexOf("gpt-4-turbo") !== -1;
     }
 
-    readonly property bool isCurrentModelVisionCapable: isVisionCapable(currentModel)
+    readonly property bool isCurrentModelVisionCapable: isVisionCapable(selectedModel)
 
     readonly property bool modelsLoading: {
         for (var key in AiProviders.modelFetchState) {
@@ -220,7 +226,19 @@ Singleton {
 
     function setActiveModel(providerId, model) {
         if (!model) return;
+        if (hermesMode) {
+            setHermesModel(model);
+            return;
+        }
         AiProviders.selectModel(providerId, model);
+    }
+
+    function setHermesModel(model) {
+        if (!model || model === hermesModel) return;
+        hermesModel = model;
+        var conf = Object.assign({}, _hermesConf, { "model": model });
+        _hermesConf = conf;
+        hermesConfStore.setText(JSON.stringify(conf, null, 2));
     }
 
     function fetchModels() {
@@ -281,6 +299,23 @@ Singleton {
         onLoadFailed: {
             root.hermesChatSessions = [];
         }
+    }
+
+    // The bridge reads this file when it spawns a worker, so keep it in step
+    // with the in-chat selection.
+    FileView {
+        id: hermesConfStore
+        path: root.hermesConfPath
+        printErrors: false
+        onLoaded: {
+            var raw = text();
+            var data = {};
+            try { data = raw && raw.trim().length > 0 ? JSON.parse(raw) : {}; } catch (e) { data = {}; }
+            root._hermesConf = data || {};
+            if (!root.hermesModel && data && data.model)
+                root.hermesModel = String(data.model);
+        }
+        onLoadFailed: root._hermesConf = {}
     }
 
     FileView {
@@ -422,18 +457,87 @@ Singleton {
         if (root.pendingShellApproval) {
             root._shellApprovalQueue = root._shellApprovalQueue.concat([entry]);
         } else {
-            root.pendingShellApproval = entry;
-            root.currentActionText = "Waiting for your approval...";
+            activateShellApproval(entry);
         }
+    }
+
+    function activateShellApproval(entry) {
+        root.pendingShellApproval = entry;
+        root.currentActionText = "Waiting for your approval...";
+        if (entry.hermesApproval) {
+            hermesApprovalTimer.interval = Math.max(1000, Number(entry.timeoutSeconds || 300) * 1000);
+            hermesApprovalTimer.approvalId = entry.approvalId;
+            hermesApprovalTimer.restart();
+        }
+    }
+
+    function advanceShellApproval() {
+        if (root.pendingShellApproval && root.pendingShellApproval.hermesApproval)
+            hermesApprovalTimer.stop();
+        var queue = root._shellApprovalQueue.slice();
+        var next = queue.length > 0 ? queue.shift() : null;
+        root._shellApprovalQueue = queue;
+        root.pendingShellApproval = null;
+        if (next)
+            activateShellApproval(next);
+    }
+
+    function requestHermesApproval(msg) {
+        var entry = {
+            "name": msg.tool_name || "terminal",
+            "command": msg.command || "",
+            "description": msg.description || "",
+            "title": msg.title || "Run this command?",
+            "hermesApproval": true,
+            "approvalId": msg.approval_id || "",
+            "timeoutSeconds": msg.timeout_seconds || 300
+        };
+        if (!entry.approvalId) {
+            hermesResolveApproval("", "deny");
+            return;
+        }
+        if (root.pendingShellApproval)
+            root._shellApprovalQueue = root._shellApprovalQueue.concat([entry]);
+        else
+            activateShellApproval(entry);
+    }
+
+    function hermesResolveApproval(approvalId, choice) {
+        if (!approvalId)
+            return;
+        var line = JSON.stringify({
+            "type": "approval_result",
+            "id": "ha" + Date.now(),
+            "approval_id": approvalId,
+            "choice": choice === "once" ? "once" : "deny"
+        });
+        if (hermesSocket.connected) {
+            hermesSocket.write(line + "\n");
+            hermesSocket.flush();
+        } else {
+            root._hermesPendingLine = line;
+            hermesSocket.connected = true;
+        }
+    }
+
+    function expireHermesApproval(approvalId) {
+        var entry = root.pendingShellApproval;
+        if (!entry || !entry.hermesApproval || entry.approvalId !== approvalId)
+            return;
+        advanceShellApproval();
+        root.currentActionText = root.pendingShellApproval
+            ? "Waiting for your approval..." : "Command approval timed out.";
     }
 
     function approveShellApproval() {
         var entry = root.pendingShellApproval;
         if (!entry)
             return;
-        var queue = root._shellApprovalQueue.slice();
-        root.pendingShellApproval = queue.length > 0 ? queue.shift() : null;
-        root._shellApprovalQueue = queue;
+        advanceShellApproval();
+        if (entry.hermesApproval) {
+            hermesResolveApproval(entry.approvalId, "once");
+            return;
+        }
         root.currentActionText = "Running command...";
         root.runShellCommand(entry.name, entry.command);
     }
@@ -442,9 +546,11 @@ Singleton {
         var entry = root.pendingShellApproval;
         if (!entry)
             return;
-        var queue = root._shellApprovalQueue.slice();
-        root.pendingShellApproval = queue.length > 0 ? queue.shift() : null;
-        root._shellApprovalQueue = queue;
+        advanceShellApproval();
+        if (entry.hermesApproval) {
+            hermesResolveApproval(entry.approvalId, "deny");
+            return;
+        }
         root.recordToolResult(entry.name, "User denied this command. Do not retry it; explain the blocker and propose an alternative.");
         root.runningToolsCount--;
         root.checkToolsFinished();
@@ -1136,7 +1242,7 @@ Singleton {
             "conversation_id": currentChatId,
             "message": text,
             // Empty = let Hermes resolve its own model. Native's model stays Native's.
-            "model": "",
+            "model": hermesModel,
             "history": _hermesMessages || []
         };
         _hermesActiveId = req.id;
@@ -1171,6 +1277,10 @@ Singleton {
         try { msg = JSON.parse(raw); } catch (e) { return; }
         if (!msg) return;
         var type = msg.type || "";
+        if (type === "approval_request") {
+            requestHermesApproval(msg);
+            return;
+        }
         if (type === "delta") {
             appendHermesDelta(msg.text || "");
             return;
@@ -1188,6 +1298,11 @@ Singleton {
         isTyping = false;
         isThinking = false;
         isStreaming = false;
+        if (pendingShellApproval && pendingShellApproval.hermesApproval) {
+            hermesApprovalTimer.stop();
+            pendingShellApproval = null;
+        }
+        _shellApprovalQueue = _shellApprovalQueue.filter(entry => !entry.hermesApproval);
         if (Array.isArray(messages))
             _hermesMessages = messages;
         var shown = ok ? (replyText || "") : ("Hermes error: " + (errorText || "bridge failed"));
@@ -1235,13 +1350,13 @@ Singleton {
         flushHistory();
     }
 
-    // Persistent bridge. It owns the Python worker; the socket carries turns.
+    // Persistent Python bridge. It owns the worker; the socket carries turns.
     Process {
         id: hermesBridgeProc
         running: true
-        command: [root.hermesBridgeBin, "--socket", root.hermesSockPath]
+        command: [root.hermesPython, root.hermesBridgeScript, "--socket", root.hermesSockPath]
         stderr: SplitParser {
-            onRead: line => console.warn("hermes-bridge:", line)
+            onRead: line => console.warn("hermes-python-bridge:", line)
         }
         onExited: code => {
             if (root._hermesAwaiting)
@@ -1263,6 +1378,13 @@ Singleton {
             if (hermesSocket.connected)
                 stop();
         }
+    }
+
+    Timer {
+        id: hermesApprovalTimer
+        property string approvalId: ""
+        repeat: false
+        onTriggered: root.expireHermesApproval(approvalId)
     }
 
     Socket {
