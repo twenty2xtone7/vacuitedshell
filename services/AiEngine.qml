@@ -369,6 +369,17 @@ Singleton {
         attachedImagePreviewPath = "";
     }
 
+    // Hard safety net: even if the model marks a command as safe, force approval for
+    // obviously destructive / privileged patterns.
+    function needsShellApproval(cmd) {
+        return /\brm\s+-[a-z]*[rf]|\bdd\s+|\bmkfs|\bsudo\b|\bdoas\b|\bpacman\s+-[RU]|\byay\s+-[SR]|\bgit\s+(reset\s+--hard|clean\s+-[fdx]+|push\s+--force)|\bsystemctl\s+(start|stop|restart|disable|mask|enable)|\bkill(all)?\b|\bpkill\b|\bchmod\b|\bchown\b|>\s*\/etc|\btruncate\b|\bshred\b|\bwipefs|\bparted\b|\bfdisk\b|\bmount\b|\bumount\b/i.test(cmd);
+    }
+
+    function runShellCommand(toolName, cmd) {
+        var quoted = "'" + cmd.replace(/'/g, "'\\''") + "'";
+        root.runAgentCommand("timeout 180 sh -c " + quoted, "exec_" + toolName);
+    }
+
     function requestShellApproval(toolName, cmd) {
         var entry = {
             "name": toolName,
@@ -390,8 +401,7 @@ Singleton {
         root.pendingShellApproval = queue.length > 0 ? queue.shift() : null;
         root._shellApprovalQueue = queue;
         root.currentActionText = "Running command...";
-        var quoted = "'" + entry.command.replace(/'/g, "'\\''") + "'";
-        root.runAgentCommand("timeout 180 sh -c " + quoted, "exec_" + entry.name);
+        root.runShellCommand(entry.name, entry.command);
     }
 
     function denyShellApproval() {
@@ -1118,9 +1128,10 @@ Singleton {
             "- State the step you are about to take in one line, then take it. Do not narrate feelings or personality.\n" +
             "- Completed, verified work matters more than tone.\n\n" +
             "SYSTEM ACCESS:\n" +
-            "- run_shell executes arbitrary shell commands on the user's machine. Every command is shown to the user and requires their approval before it runs.\n" +
-            "- Batch related work into one command per step so the user approves as few times as possible. Prefer non-interactive flags (-y, --noconfirm, -q, batch modes).\n" +
-            "- Before anything destructive or irreversible (rm -rf, dd, mkfs, package removal, git reset --hard, editing system config), state the exact risk in your message and offer a reversible alternative first.\n" +
+            "- run_shell runs safe commands immediately, no user prompt. Use it freely for inspection, reads, queries, builds, tests, and status checks.\n" +
+            "- run_shell_approved parks the command in front of the user for Allow/Deny. Use it only for real risk: deleting, installing or removing packages, sudo or privileged writes, editing system config, starting/stopping services, force git operations, or anything you would not want to run unattended.\n" +
+            "- Decide yourself which tool to use. Do not ask for permission on obviously safe commands; wasting approvals is a failure.\n" +
+            "- Batch related work into one command per step. Prefer non-interactive flags (-y, --noconfirm, -q, batch modes).\n" +
             "- If a command is denied, do not retry it. Explain the blocker and propose a safe alternative.\n" +
             "- Prefer read-only inspection (ls, cat, git status, systemctl status, pacman -Q) before any write.";
 
@@ -1152,8 +1163,8 @@ Singleton {
             sysPrompt += "\n\nAGENTIC MODE (ACTIVE — overrides OPERATIONAL & TOOL RULES 4 and 5):\n" +
                 "- You are operating as an autonomous agent, not a chat companion. Work the task to completion in this turn.\n" +
                 "- Plan silently: split the request into steps, then execute them one after another with tools.\n" +
-                "- Do not ask for confirmation before reversible actions (searching, reading pages, playback, saving memory, opening apps). Shell commands still go through the user's approval card, so just propose them. Pause only for destructive or irreversible actions.\n" +
-                "- run_shell is your main tool for real system work. Use it to inspect, build, install, configure, and verify instead of guessing.\n" +
+                "- Do not ask for confirmation before reversible actions (searching, reading pages, playback, saving memory, opening apps, safe shell inspection).\n" +
+                "- run_shell is your main tool for real system work. Use it to inspect, build, configure, and verify instead of guessing; pause with run_shell_approved only for destructive or privileged steps.\n" +
                 "- If a tool call fails, do not stop: try a corrected or different approach, then continue the plan.\n" +
                 "- After each tool result, decide the next step yourself and keep going until the goal is met or truly blocked.\n" +
                 "- Verify the outcome (re-check state or read the result) before declaring success.\n" +
@@ -1279,12 +1290,27 @@ Singleton {
                     "type": "function",
                     "function": {
                         "name": "run_shell",
-                        "description": "Execute a shell command on the user's machine via sh -c. The user sees the exact command and must approve it before it runs. Commands are killed after 180 seconds. Use for real system work: inspecting files, running CLIs, builds, git, packages, services. Prefer read-only commands first and state risk before anything destructive.",
+                        "description": "Run a safe shell command immediately, without asking the user. Use this for read-only inspection and reversible operations: ls, cat, grep, git status/diff/log, systemctl status, pacman -Q, ip a, df, free, ps, builds and tests that do not modify the system. Commands are killed after 180 seconds. Anything that deletes, installs, removes, edits system config, needs sudo, changes services, or is otherwise irreversible MUST go through run_shell_approved instead.",
                         "parameters": {
                             "type": "object",
                             "properties": {
                                 "command": { "type": "string", "description": "Full shell command line to run." },
                                 "reason": { "type": "string", "description": "One short sentence on why this command is needed." }
+                            },
+                            "required": ["command"]
+                        }
+                    }
+                });
+                toolsList.push({
+                    "type": "function",
+                    "function": {
+                        "name": "run_shell_approved",
+                        "description": "Run a shell command only after the user explicitly approves it. The exact command is shown to the user with Allow/Deny. Use for anything destructive, irreversible, privileged (sudo), installing/removing packages, deleting files, editing system config, restarting services, or force git operations. Prefer run_shell for safe work so the user is not interrupted.",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "command": { "type": "string", "description": "Full shell command line to run." },
+                                "reason": { "type": "string", "description": "One short sentence on why this command needs approval." }
                             },
                             "required": ["command"]
                         }
@@ -1791,14 +1817,20 @@ Singleton {
                                         runningToolsCount++;
                                         currentActionText = "Using " + tName.replace(/_/g, " ") + "...";
 
-                                        if (tName === "run_shell") {
+                                        if (tName === "run_shell" || tName === "run_shell_approved") {
                                             var shellCmd = ((args && args.command) || "").trim();
                                             if (shellCmd.length === 0) {
-                                                recordToolResult(tName, "Rejected: run_shell called without a command.");
+                                                recordToolResult(tName, "Rejected: no command provided.");
                                                 runningToolsCount--;
                                                 continue;
                                             }
-                                            requestShellApproval(tName, shellCmd);
+                                            if (tName === "run_shell_approved" || needsShellApproval(shellCmd)) {
+                                                currentActionText = "Waiting for your approval...";
+                                                requestShellApproval(tName, shellCmd);
+                                            } else {
+                                                currentActionText = "Running command...";
+                                                runShellCommand(tName, shellCmd);
+                                            }
                                             continue;
                                         }
 
