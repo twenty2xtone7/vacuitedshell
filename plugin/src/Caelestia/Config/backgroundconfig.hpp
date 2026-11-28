@@ -57,6 +57,7 @@ class BackgroundVisualiser : public settings::ObjectNode {
     CONFIG_PROPERTY(qreal, opacity, 0.75)
     CONFIG_PROPERTY(qreal, rounding, 1)
     CONFIG_PROPERTY(qreal, spacing, 1)
+    CONFIG_PROPERTY(qreal, centerGap, 0.2)
     CONFIG_PROPERTY(QString, gradientMode, u"tritone"_s)
     CONFIG_PROPERTY(QString, primaryColorRole, u"primary"_s)
     CONFIG_PROPERTY(QString, secondaryColorRole, u"inversePrimary"_s)

@@ -192,6 +192,7 @@ Item {
                         secondaryColor: root.secondaryCol
                         rounding: Tokens.rounding.medium * root.vis.rounding
                         spacing: Tokens.spacing.extraSmall * root.vis.spacing
+                        centerGap: root.vis.centerGap
                         animationDuration: Math.max(40, root.vis.decayMs)
                     }
                 }
