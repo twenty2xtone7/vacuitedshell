@@ -175,6 +175,7 @@ ColumnLayout {
                     Layout.minimumWidth: 110
                     Layout.maximumWidth: 240
                     radius: 13
+                    clip: true
                     color: AiEngine.selectorOpen
                         ? Colours.palette.m3secondaryContainer
                         : (modelChipState.containsMouse ? Colours.tPalette.m3surfaceContainerHighest : Colours.tPalette.m3surfaceContainerHigh)
@@ -189,33 +190,35 @@ ColumnLayout {
                         onClicked: root.openModelPickerRequested()
                     }
 
-                    Row {
+                    RowLayout {
                         id: modelChipRow
-                        anchors.centerIn: parent
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
                         spacing: 5
 
                         MaterialIcon {
-                            anchors.verticalCenter: parent.verticalCenter
+                            Layout.alignment: Qt.AlignVCenter
                             text: AiEngine.activeProviderIcon
                             fontStyle: Tokens.font.icon.small
                             color: AiEngine.selectorOpen ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3primary
                         }
 
                         StyledText {
-                            anchors.verticalCenter: parent.verticalCenter
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
                             text: {
-                                var m = AiEngine.currentModel || "auto";
+                                var m = AiEngine.selectedModel || "auto";
                                 var slashIdx = m.lastIndexOf("/");
                                 return slashIdx !== -1 ? m.substring(slashIdx + 1) : m;
                             }
                             font: Tokens.font.label.small
                             color: AiEngine.selectorOpen ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
-                            width: Math.min(implicitWidth, 175)
                             elide: Text.ElideRight
                         }
 
                         MaterialIcon {
-                            anchors.verticalCenter: parent.verticalCenter
+                            Layout.alignment: Qt.AlignVCenter
                             text: "expand_less"
                             fontStyle: Tokens.font.icon.small
                             color: AiEngine.selectorOpen ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
