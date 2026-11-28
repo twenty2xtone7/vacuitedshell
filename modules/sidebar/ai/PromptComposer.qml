@@ -18,6 +18,7 @@ ColumnLayout {
 
     readonly property bool hasText: inputArea.text.trim().length > 0 || AiEngine.attachedImageBase64.length > 0
     readonly property bool toolsEnabled: GlobalConfig.ai.enableCelestialMode !== false
+    readonly property bool agenticEnabled: GlobalConfig.ai.agenticMode === true
 
     spacing: Tokens.spacing.small
 
@@ -256,6 +257,48 @@ ColumnLayout {
                             text: qsTr("Tools")
                             font: Tokens.font.label.small
                             color: root.toolsEnabled ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                            Behavior on color { CAnim {} }
+                        }
+                    }
+                }
+
+                // Agentic Mode Toggle Chip
+                StyledRect {
+                    id: agenticChip
+                    implicitWidth: agenticChipRow.implicitWidth + 18
+                    implicitHeight: 26
+                    radius: 13
+                    color: root.agenticEnabled
+                        ? Qt.rgba(Colours.palette.m3tertiary.r, Colours.palette.m3tertiary.g, Colours.palette.m3tertiary.b, 0.16)
+                        : Colours.tPalette.m3surfaceContainerHigh
+
+                    Behavior on color { CAnim {} }
+
+                    StateLayer {
+                        radius: 13
+                        color: root.agenticEnabled ? Colours.palette.m3tertiary : Colours.palette.m3onSurface
+                        onClicked: GlobalConfig.ai.agenticMode = !root.agenticEnabled
+                    }
+
+                    Row {
+                        id: agenticChipRow
+                        anchors.centerIn: parent
+                        spacing: 4
+
+                        MaterialIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "smart_toy"
+                            fontStyle: Tokens.font.icon.small
+                            fill: root.agenticEnabled ? 1 : 0
+                            color: root.agenticEnabled ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
+                            Behavior on color { CAnim {} }
+                        }
+
+                        StyledText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Agentic")
+                            font: Tokens.font.label.small
+                            color: root.agenticEnabled ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
                             Behavior on color { CAnim {} }
                         }
                     }

@@ -43,7 +43,7 @@ Singleton {
     // --- Tool Loop State ---
     property int runningToolsCount: 0
     property int agentRounds: 0
-    readonly property int maxAgentRounds: 4
+    readonly property int maxAgentRounds: GlobalConfig.ai.agenticMode ? 16 : 4
     property var toolResultMap: ({})
     property var toolResultOrder: []
     property var pendingToolCalls: null
@@ -1057,7 +1057,7 @@ Singleton {
         scrollToBottomRequested();
 
         var messages = [];
-        var enableTools = _forceToolsActive || GlobalConfig.ai.enableCelestialMode;
+        var enableTools = _forceToolsActive || GlobalConfig.ai.enableCelestialMode || GlobalConfig.ai.agenticMode;
         var sysPrompt = "You are Horizon, the resident AI and personal desktop companion built directly into the user's Vacuited desktop shell.\n\n" +
             "PERSONA & VOICE:\n" +
             "- Tone: Cool, composed, razor-sharp, and subtly teasing. You have a dry, effortless wit and treat the user like a close partner-in-crime whose questionable late-night workflow choices you find mildly amusing.\n" +
@@ -1085,6 +1085,17 @@ Singleton {
                 "6. You CAN schedule timed reminders with set_reminder or send immediate desktop popups with notify. When the user asks to be reminded or set an alarm/reminder, call set_reminder. When the user asks to send an alert or notification, call notify.\n" +
                 "7. You HAVE Spotify tools: spotify_search (search tracks, albums, artists, playlists), spotify_play (play tracks/albums/playlists via query or URI), and spotify_status (check current player state). Use them whenever the user asks about music, songs, artists, or Spotify playback.\n" +
                 "8. You HAVE long-term memory tools: save_memory and list_memories. When the user asks you to learn, remember, or when you notice a clear user preference, correction, or rule, call save_memory to persist it.";
+        }
+
+        if (GlobalConfig.ai.agenticMode) {
+            sysPrompt += "\n\nAGENTIC MODE (ACTIVE — overrides OPERATIONAL & TOOL RULES 4 and 5):\n" +
+                "- You are operating as an autonomous agent, not a chat companion. Work the task to completion in this turn.\n" +
+                "- Plan silently: split the request into steps, then execute them one after another with tools.\n" +
+                "- Do not ask for confirmation before reversible actions (searching, reading pages, playback, saving memory, opening apps). Pause only for destructive or irreversible actions.\n" +
+                "- If a tool call fails, do not stop: try a corrected or different approach, then continue the plan.\n" +
+                "- After each tool result, decide the next step yourself and keep going until the goal is met or truly blocked.\n" +
+                "- Verify the outcome (re-check state or read the result) before declaring success.\n" +
+                "- End with a short report: what you did, what changed, and anything still unfinished. No emojis.";
         }
 
         messages.push({
@@ -1625,7 +1636,7 @@ Singleton {
                             }
 
                             if (finalToolCalls && finalToolCalls.length > 0) {
-                                var enableTools = GlobalConfig.ai.enableCelestialMode;
+                                var enableTools = GlobalConfig.ai.enableCelestialMode || GlobalConfig.ai.agenticMode;
                                 if (enableTools) {
                                     currentActionText = "Using tools...";
                                     toolResultMap = {};

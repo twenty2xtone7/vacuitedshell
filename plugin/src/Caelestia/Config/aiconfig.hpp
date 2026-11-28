@@ -17,6 +17,7 @@ class AiConfig : public settings::ObjectNode {
 
     CONFIG_PROPERTY(bool, enableOllama, true)
     CONFIG_PROPERTY(bool, enableCelestialMode, false)
+    CONFIG_PROPERTY(bool, agenticMode, false)
 
     CONFIG_PROPERTY(QString, activeProvider, u"ollama"_s)
 

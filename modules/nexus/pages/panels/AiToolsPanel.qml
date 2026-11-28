@@ -28,12 +28,22 @@ PageBase {
 
         ToggleRow {
             first: true
-            last: true
             text: qsTr("Enabled")
             subtext: qsTr("Allow the assistant to use desktop and external tools")
             checked: GlobalConfig.ai.enableCelestialMode
             onToggled: {
                 GlobalConfig.ai.enableCelestialMode = checked;
+                GlobalConfig.save();
+            }
+        }
+
+        ToggleRow {
+            last: true
+            text: qsTr("Agentic Mode")
+            subtext: qsTr("Work tasks to completion autonomously instead of a single reply")
+            checked: GlobalConfig.ai.agenticMode
+            onToggled: {
+                GlobalConfig.ai.agenticMode = checked;
                 GlobalConfig.save();
             }
         }
