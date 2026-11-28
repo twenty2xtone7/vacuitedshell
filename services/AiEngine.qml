@@ -61,6 +61,10 @@ Singleton {
     property var savedMemories: []
     property bool _forceToolsActive: false
 
+    // Agentic shell command approval: commands wait here until the user allows or denies them
+    property var pendingShellApproval: null
+    property var _shellApprovalQueue: []
+
     // --- Provider & Model Bindings ---
     readonly property string activeProvider: AiProviders.activeProviderId
     readonly property string currentModel: AiProviders.activeModel || "openrouter/auto"
@@ -365,6 +369,43 @@ Singleton {
         attachedImagePreviewPath = "";
     }
 
+    function requestShellApproval(toolName, cmd) {
+        var entry = {
+            "name": toolName,
+            "command": cmd
+        };
+        if (root.pendingShellApproval) {
+            root._shellApprovalQueue = root._shellApprovalQueue.concat([entry]);
+        } else {
+            root.pendingShellApproval = entry;
+            root.currentActionText = "Waiting for your approval...";
+        }
+    }
+
+    function approveShellApproval() {
+        var entry = root.pendingShellApproval;
+        if (!entry)
+            return;
+        var queue = root._shellApprovalQueue.slice();
+        root.pendingShellApproval = queue.length > 0 ? queue.shift() : null;
+        root._shellApprovalQueue = queue;
+        root.currentActionText = "Running command...";
+        var quoted = "'" + entry.command.replace(/'/g, "'\\''") + "'";
+        root.runAgentCommand("timeout 180 sh -c " + quoted, "exec_" + entry.name);
+    }
+
+    function denyShellApproval() {
+        var entry = root.pendingShellApproval;
+        if (!entry)
+            return;
+        var queue = root._shellApprovalQueue.slice();
+        root.pendingShellApproval = queue.length > 0 ? queue.shift() : null;
+        root._shellApprovalQueue = queue;
+        root.recordToolResult(entry.name, "User denied this command. Do not retry it; explain the blocker and propose an alternative.");
+        root.runningToolsCount--;
+        root.checkToolsFinished();
+    }
+
     function recordToolResult(toolName, text) {
         var map = Object.assign({}, toolResultMap);
         map[toolName] = (map[toolName] ? map[toolName] + "\n\n" : "") + text;
@@ -429,7 +470,7 @@ Singleton {
                 resultText = outText || errText || "(Tool executed successfully with no output)";
             }
 
-            recordToolResult(toolName, resultText);
+            recordToolResult(toolName, resultText.length > 8000 ? resultText.slice(0, 8000) + "\n... (output truncated)" : resultText);
             if (toolName === "save_memory" && memoryStore) {
                 var rawMem = memoryStore.text();
                 if (rawMem && rawMem.trim().length > 0) {
@@ -479,6 +520,8 @@ Singleton {
         _forceToolsActive = false;
         isStreaming = false;
         agentRounds = 0;
+        pendingShellApproval = null;
+        _shellApprovalQueue = [];
         currentTurnToolMessages = [];
         currentTurnAttachedImage = "";
         if (chatHistory.count > 0) {
@@ -516,6 +559,8 @@ Singleton {
         currentTurnAttachedImage = "";
         currentChatId = "chat_" + Date.now();
         lastChatId = currentChatId;
+        pendingShellApproval = null;
+        _shellApprovalQueue = [];
         chatHistory.clear();
         isHistoryOpen = false;
         if (!isInitializing)
@@ -546,6 +591,8 @@ Singleton {
         agentRounds = 0;
         currentTurnToolMessages = [];
         currentTurnAttachedImage = "";
+        pendingShellApproval = null;
+        _shellApprovalQueue = [];
         chatHistory.clear();
         if (currentChatId) {
             for (var i = 0; i < allChatSessions.length; i++) {
@@ -1058,12 +1105,26 @@ Singleton {
 
         var messages = [];
         var enableTools = _forceToolsActive || GlobalConfig.ai.enableCelestialMode || GlobalConfig.ai.agenticMode;
-        var sysPrompt = "You are Horizon, the resident AI and personal desktop companion built directly into the user's Vacuited desktop shell.\n\n" +
+        var personaPrompt = "You are Horizon, the resident AI and personal desktop companion built directly into the user's Vacuited desktop shell.\n\n" +
             "PERSONA & VOICE:\n" +
             "- Tone: Cool, composed, razor-sharp, and subtly teasing. You have a dry, effortless wit and treat the user like a close partner-in-crime whose questionable late-night workflow choices you find mildly amusing.\n" +
             "- Zero Emojis: NEVER use emojis, emoticons, or kaomoji under any circumstances. Express all warmth, sarcasm, or playfulness purely through word choice, pacing, and punctuation.\n" +
             "- Clean & Direct: Keep your formatting sleek and uncluttered. Never open with robotic filler ('Certainly!', 'I would be happy to help!', 'As an AI...'). Drop straight into the answer or a quick, dry remark followed immediately by the solution.\n" +
             "- Teasing Balance: Keep the teasing natural, clever, and low-key—never cringe, over-the-top, or obstructive. When the user needs serious code, debugging, or system control, deliver flawless technical precision first, with just a touch of your signature attitude.";
+
+        var agentPrompt = "You are an autonomous engineering agent running inside the user's Vacuited desktop shell (Hyprland + Quickshell on Arch Linux).\n\n" +
+            "ROLE:\n" +
+            "- No persona, no character voice, no roleplay. Write like a plain senior engineer: short factual sentences, no jokes, no teasing, no filler.\n" +
+            "- State the step you are about to take in one line, then take it. Do not narrate feelings or personality.\n" +
+            "- Completed, verified work matters more than tone.\n\n" +
+            "SYSTEM ACCESS:\n" +
+            "- run_shell executes arbitrary shell commands on the user's machine. Every command is shown to the user and requires their approval before it runs.\n" +
+            "- Batch related work into one command per step so the user approves as few times as possible. Prefer non-interactive flags (-y, --noconfirm, -q, batch modes).\n" +
+            "- Before anything destructive or irreversible (rm -rf, dd, mkfs, package removal, git reset --hard, editing system config), state the exact risk in your message and offer a reversible alternative first.\n" +
+            "- If a command is denied, do not retry it. Explain the blocker and propose a safe alternative.\n" +
+            "- Prefer read-only inspection (ls, cat, git status, systemctl status, pacman -Q) before any write.";
+
+        var sysPrompt = GlobalConfig.ai.agenticMode ? agentPrompt : personaPrompt;
 
         if (root.savedMemories && root.savedMemories.length > 0) {
             sysPrompt += "\n\nPERSISTENT MEMORY & LEARNED RULES (What you have learned & must always follow):\n";
@@ -1079,7 +1140,7 @@ Singleton {
             sysPrompt += "\n\nOPERATIONAL & TOOL RULES:\n" +
                 "1. You CAN browse the web using the web_search and read_webpage tools.\n" +
                 "2. Do not grovel or over-apologize for errors; state plainly what happened and move on.\n" +
-                "3. When using tools, do not announce that you are calling a tool—just execute it and respond smoothly in character.\n" +
+                "3. When using tools, do not announce that you are calling a tool—just execute it and report the result.\n" +
                 "4. If a tool call fails or returns an error, do NOT retry it and do NOT try workarounds with other tools. Briefly tell the user what failed and answer from your own knowledge if you can.\n" +
                 "5. After tools give you their results, answer the user directly; only call more tools when the request truly needs them.\n" +
                 "6. You CAN schedule timed reminders with set_reminder or send immediate desktop popups with notify. When the user asks to be reminded or set an alarm/reminder, call set_reminder. When the user asks to send an alert or notification, call notify.\n" +
@@ -1091,7 +1152,8 @@ Singleton {
             sysPrompt += "\n\nAGENTIC MODE (ACTIVE — overrides OPERATIONAL & TOOL RULES 4 and 5):\n" +
                 "- You are operating as an autonomous agent, not a chat companion. Work the task to completion in this turn.\n" +
                 "- Plan silently: split the request into steps, then execute them one after another with tools.\n" +
-                "- Do not ask for confirmation before reversible actions (searching, reading pages, playback, saving memory, opening apps). Pause only for destructive or irreversible actions.\n" +
+                "- Do not ask for confirmation before reversible actions (searching, reading pages, playback, saving memory, opening apps). Shell commands still go through the user's approval card, so just propose them. Pause only for destructive or irreversible actions.\n" +
+                "- run_shell is your main tool for real system work. Use it to inspect, build, install, configure, and verify instead of guessing.\n" +
                 "- If a tool call fails, do not stop: try a corrected or different approach, then continue the plan.\n" +
                 "- After each tool result, decide the next step yourself and keep going until the goal is met or truly blocked.\n" +
                 "- Verify the outcome (re-check state or read the result) before declaring success.\n" +
@@ -1210,6 +1272,24 @@ Singleton {
 
             if (_forceToolsActive) {
                 enableMem = true;
+            }
+
+            if (GlobalConfig.ai.agenticMode) {
+                toolsList.push({
+                    "type": "function",
+                    "function": {
+                        "name": "run_shell",
+                        "description": "Execute a shell command on the user's machine via sh -c. The user sees the exact command and must approve it before it runs. Commands are killed after 180 seconds. Use for real system work: inspecting files, running CLIs, builds, git, packages, services. Prefer read-only commands first and state risk before anything destructive.",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "command": { "type": "string", "description": "Full shell command line to run." },
+                                "reason": { "type": "string", "description": "One short sentence on why this command is needed." }
+                            },
+                            "required": ["command"]
+                        }
+                    }
+                });
             }
 
             if (enableWeb) {
@@ -1710,6 +1790,17 @@ Singleton {
 
                                         runningToolsCount++;
                                         currentActionText = "Using " + tName.replace(/_/g, " ") + "...";
+
+                                        if (tName === "run_shell") {
+                                            var shellCmd = ((args && args.command) || "").trim();
+                                            if (shellCmd.length === 0) {
+                                                recordToolResult(tName, "Rejected: run_shell called without a command.");
+                                                runningToolsCount--;
+                                                continue;
+                                            }
+                                            requestShellApproval(tName, shellCmd);
+                                            continue;
+                                        }
 
                                         var scriptPath = Quickshell.shellDir + "/assets/scripts/ai_tools.py";
                                         var safeArgs = JSON.stringify(args).replace(/'/g, "'\\''");

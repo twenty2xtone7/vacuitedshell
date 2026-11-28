@@ -202,4 +202,111 @@ Item {
             width: listView.width
         }
     }
+
+    // Shell command approval (Agentic mode): blocks the tool until the user decides
+    StyledRect {
+        id: shellPermissionCard
+
+        readonly property var request: AiEngine.pendingShellApproval
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Tokens.padding.medium
+        width: Math.min(parent.width - Tokens.padding.large * 2, 560)
+        height: visible ? permissionColumn.implicitHeight + Tokens.padding.medium * 2 : 0
+        visible: request !== null
+        radius: Tokens.rounding.large
+        color: Colours.tPalette.m3surfaceContainerHigh
+
+        Column {
+            id: permissionColumn
+
+            anchors.fill: parent
+            anchors.margins: Tokens.padding.medium
+            spacing: Tokens.spacing.small
+
+            Row {
+                spacing: Tokens.spacing.small
+
+                MaterialIcon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "terminal"
+                    color: Colours.palette.m3tertiary
+                    fontStyle: Tokens.font.icon.small
+                }
+
+                StyledText {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: qsTr("Run this command?")
+                    color: Colours.palette.m3onSurface
+                    font: Tokens.font.label.medium
+                }
+            }
+
+            StyledRect {
+                width: parent.width
+                implicitHeight: commandText.implicitHeight + Tokens.padding.small * 2
+                radius: Tokens.rounding.small
+                color: Colours.tPalette.m3surfaceContainerLow
+
+                StyledText {
+                    id: commandText
+
+                    anchors.fill: parent
+                    anchors.margins: Tokens.padding.small
+                    text: shellPermissionCard.request ? shellPermissionCard.request.command : ""
+                    color: Colours.palette.m3onSurfaceVariant
+                    font: Tokens.font.mono.small
+                    wrapMode: Text.WrapAnywhere
+                }
+            }
+
+            Row {
+                anchors.right: parent.right
+                spacing: Tokens.spacing.small
+
+                StyledRect {
+                    implicitWidth: denyLabel.implicitWidth + Tokens.padding.large * 2
+                    implicitHeight: 34
+                    radius: Tokens.rounding.full
+                    color: Colours.tPalette.m3surfaceContainerHigh
+
+                    StateLayer {
+                        radius: Tokens.rounding.full
+                        onClicked: AiEngine.denyShellApproval()
+                    }
+
+                    StyledText {
+                        id: denyLabel
+
+                        anchors.centerIn: parent
+                        text: qsTr("Deny")
+                        color: Colours.palette.m3onSurfaceVariant
+                        font: Tokens.font.label.medium
+                    }
+                }
+
+                StyledRect {
+                    implicitWidth: allowLabel.implicitWidth + Tokens.padding.large * 2
+                    implicitHeight: 34
+                    radius: Tokens.rounding.full
+                    color: Colours.palette.m3primary
+
+                    StateLayer {
+                        radius: Tokens.rounding.full
+                        onClicked: AiEngine.approveShellApproval()
+                    }
+
+                    StyledText {
+                        id: allowLabel
+
+                        anchors.centerIn: parent
+                        text: qsTr("Allow")
+                        color: Colours.palette.m3onPrimary
+                        font: Tokens.font.label.medium
+                    }
+                }
+            }
+        }
+    }
 }
