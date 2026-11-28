@@ -17,20 +17,38 @@ Item {
     required property string thoughtText
     required property string toolCallsJson
 
-    // Qt's MarkdownText has no GFM table support. When the reply contains a table,
-    // render the whole message as RichText with a small markdown subset converter.
-    readonly property bool hasTable: /(^|\n)[ \t]*\|.*\|[ \t]*(\n|$)/.test(delegateItem.text)
+    // Markdown -> RichText renderer. Qt's MarkdownText has no GFM tables, task
+    // lists, strikethrough or monospace inline code, so every message goes
+    // through this converter instead.
+    readonly property string codeColor: Colours.palette.m3tertiary.toString()
 
     function escHtml(s) {
         return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
     function inlineMd(s) {
+        var codes = [];
+        var links = [];
+
+        s = s.replace(/`([^`]+)`/g, (m, c) => {
+            codes.push(c);
+            return "\u0001C" + (codes.length - 1) + "\u0001";
+        });
+        s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, u) => {
+            links.push([t, u]);
+            return "\u0001L" + (links.length - 1) + "\u0001";
+        });
+
         var out = escHtml(s);
-        out = out.replace(/`([^`]+)`/g, "<code>$1</code>");
+
         out = out.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+        out = out.replace(/~~([^~]+)~~/g, "<s>$1</s>");
         out = out.replace(/(^|[^*\w])\*([^*\n]+)\*/g, "$1<i>$2</i>");
-        out = out.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2">$1</a>');
+        out = out.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2">$2</a>');
+
+        out = out.replace(/\u0001C(\d+)\u0001/g, (m, i) => '<span style="font-family:\'JetBrains Mono\'; color:' + delegateItem.codeColor + '">' + escHtml(codes[+i]) + "</span>");
+        out = out.replace(/\u0001L(\d+)\u0001/g, (m, i) => '<a href="' + escHtml(links[+i][1]) + '">' + escHtml(links[+i][0]) + "</a>");
+
         return out;
     }
 
@@ -38,29 +56,67 @@ Item {
         var s = line.trim();
         if (s.startsWith("|"))
             s = s.substring(1);
-        if (s.endsWith("|"))
+        if (s.endsWith("|") && !s.endsWith("\\|"))
             s = s.substring(0, s.length - 1);
-        return s.split("|").map(function (c) { return c.trim(); });
+        var cells = [];
+        var cur = "";
+        for (var i = 0; i < s.length; i++) {
+            var ch = s[i];
+            if (ch === "\\" && s[i + 1] === "|") {
+                cur += "|";
+                i++;
+                continue;
+            }
+            if (ch === "|") {
+                cells.push(cur.trim());
+                cur = "";
+                continue;
+            }
+            cur += ch;
+        }
+        cells.push(cur.trim());
+        return cells;
     }
 
     function isTableSeparator(line) {
         return line.indexOf("|") !== -1 && /^[ \t|:-]+$/.test(line) && line.indexOf("-") !== -1;
     }
 
-    function buildTableHtml(header, rows) {
+    function tableAligns(line) {
+        return tableCells(line).map(c => {
+            var left = c.startsWith(":");
+            var right = c.endsWith(":");
+            if (left && right)
+                return "center";
+            if (right)
+                return "right";
+            return "left";
+        });
+    }
+
+    function buildTableHtml(header, aligns, rows) {
         var cols = header.length;
-        var html = '<table border="1" cellspacing="0" cellpadding="5">';
+        var html = '<table border="1" cellspacing="0" cellpadding="6">';
         html += "<tr>";
         for (var h = 0; h < cols; h++)
-            html += "<th><b>" + inlineMd(header[h] || "") + "</b></th>";
+            html += '<th align="' + (aligns[h] || "left") + '"><b>' + inlineMd(header[h] || "") + "</b></th>";
         html += "</tr>";
         for (var r = 0; r < rows.length; r++) {
             html += "<tr>";
             for (var c = 0; c < cols; c++)
-                html += "<td>" + inlineMd(rows[r][c] || "") + "</td>";
+                html += '<td align="' + (aligns[c] || "left") + '">' + inlineMd(rows[r][c] || "") + "</td>";
             html += "</tr>";
         }
         return html + "</table>";
+    }
+
+    function listItemHtml(line, body) {
+        var indent = Math.floor(line.match(/^[ \t]*/)[0].replace(/\t/g, "  ").length / 2);
+        var pad = new Array(indent + 1).join("&nbsp;&nbsp;");
+        var task = body.match(/^\[([ xX])\][ \t]+(.*)$/);
+        if (task)
+            body = (task[1].trim() === "" ? "☐ " : "☑ ") + task[2];
+        return "<li>" + pad + inlineMd(body) + "</li>";
     }
 
     function markdownToRich(md) {
@@ -82,13 +138,14 @@ Item {
 
             if (line.indexOf("|") !== -1 && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
                 var header = tableCells(line);
+                var aligns = tableAligns(lines[i + 1]);
                 i += 2;
                 var rows = [];
                 while (i < lines.length && lines[i].indexOf("|") !== -1 && lines[i].trim() !== "") {
                     rows.push(tableCells(lines[i]));
                     i++;
                 }
-                out.push(buildTableHtml(header, rows));
+                out.push(buildTableHtml(header, aligns, rows));
                 continue;
             }
 
@@ -108,20 +165,22 @@ Item {
             if (/^[ \t]*[-*+][ \t]+/.test(line)) {
                 var items = [];
                 while (i < lines.length && /^[ \t]*[-*+][ \t]+/.test(lines[i])) {
-                    items.push("<li>" + inlineMd(lines[i].replace(/^[ \t]*[-*+][ \t]+/, "")) + "</li>");
+                    items.push(listItemHtml(lines[i], lines[i].replace(/^[ \t]*[-*+][ \t]+/, "")));
                     i++;
                 }
                 out.push("<ul>" + items.join("") + "</ul>");
                 continue;
             }
 
-            if (/^[ \t]*\d+\.[ \t]+/.test(line)) {
+            var ordered = line.match(/^[ \t]*(\d+)\.[ \t]+/);
+            if (ordered) {
                 var oitems = [];
+                var start = parseInt(ordered[1], 10) || 1;
                 while (i < lines.length && /^[ \t]*\d+\.[ \t]+/.test(lines[i])) {
-                    oitems.push("<li>" + inlineMd(lines[i].replace(/^[ \t]*\d+\.[ \t]+/, "")) + "</li>");
+                    oitems.push(listItemHtml(lines[i], lines[i].replace(/^[ \t]*\d+\.[ \t]+/, "")));
                     i++;
                 }
-                out.push("<ol>" + oitems.join("") + "</ol>");
+                out.push('<ol start="' + start + '">' + oitems.join("") + "</ol>");
                 continue;
             }
 
@@ -292,7 +351,7 @@ Item {
             // Main Streaming / Markdown Message Text
             TextEdit {
                 id: messageText
-                textFormat: delegateItem.hasTable ? Text.RichText : Text.MarkdownText
+                textFormat: Text.RichText
                 width: Math.min(implicitWidth, bubbleRect.maxBubbleWidth - Tokens.padding.medium * 2)
 
                 property string fullText: delegateItem.text !== undefined ? delegateItem.text : ""
@@ -307,7 +366,7 @@ Item {
 
                 text: {
                     const base = delegateItem.isFinished ? fullText : fullText + (cursorVisible ? "▌" : "");
-                    return delegateItem.hasTable ? delegateItem.markdownToRich(base) : base;
+                    return delegateItem.markdownToRich(base);
                 }
                 color: delegateItem.isUser ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
                 font: Tokens.font.body.small
