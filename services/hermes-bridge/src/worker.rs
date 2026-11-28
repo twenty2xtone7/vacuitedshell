@@ -1,12 +1,15 @@
 //! Persistent Python worker. One chat in flight. Restart after crash.
 //!
-//! IPC is the child's stdin/stdout. Hermes logs go to a file on stderr.
-//! Official docs: quiet_mode=True, or CLI output corrupts a stdio protocol.
+//! Requests use child stdin; framed replies use a dedicated inherited descriptor.
+//! Child stdout and stderr are redirected to the worker log.
 
 use crate::ipc::{self, read_frame, write_frame};
 use serde_json::{json, Value};
 use std::fs::OpenOptions;
-use std::io::{BufReader};
+use std::io::BufReader;
+use std::os::fd::AsRawFd;
+use std::os::unix::net::UnixStream;
+use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -27,7 +30,7 @@ pub struct WorkerConfig {
 struct Handle {
     child: Child,
     to_worker: ChildStdin,
-    from_worker: BufReader<std::process::ChildStdout>,
+    from_worker: BufReader<UnixStream>,
     alive: bool,
 }
 
@@ -68,14 +71,17 @@ impl Bridge {
             .create(true)
             .append(true)
             .open(&self.cfg.log_path)?;
+        let stdout_log = log_file.try_clone()?;
+        let (from_worker, worker_ipc) = UnixStream::pair()?;
+        let worker_ipc_fd = worker_ipc.as_raw_fd();
         let mut cmd = Command::new(&self.cfg.python);
         cmd.arg(&self.cfg.worker_script)
-            .env("HERMES_IPC_FD", "1")
+            .env("HERMES_IPC_FD", "3")
             .env("PYTHONPATH", &self.cfg.pythonpath)
             .env("PYTHONUNBUFFERED", "1")
             .current_dir(&self.cfg.hermes_root)
             .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
+            .stdout(Stdio::from(stdout_log))
             .stderr(Stdio::from(log_file));
         // App-owned config wins over whatever the shell happened to inherit.
         if !self.cfg.model.is_empty() {
@@ -87,9 +93,21 @@ impl Bridge {
         if !self.cfg.api_key.is_empty() {
             cmd.env("HERMES_API_KEY", &self.cfg.api_key);
         }
+        // Keep IPC off stdout so normal Python/library output cannot corrupt frames.
+        // SAFETY: dup2 is async-signal-safe and the captured descriptor stays open
+        // until spawn completes.
+        unsafe {
+            cmd.pre_exec(move || {
+                if dup2(worker_ipc_fd, 3) == -1 {
+                    return Err(std::io::Error::last_os_error());
+                }
+                Ok(())
+            });
+        }
         let mut child = cmd.spawn()?;
+        drop(worker_ipc);
         let to_worker = child.stdin.take().expect("stdin");
-        let from_worker = BufReader::new(child.stdout.take().expect("stdout"));
+        let from_worker = BufReader::new(from_worker);
         Ok(Handle {
             child,
             to_worker,
@@ -243,4 +261,8 @@ fn wait_child(child: &mut Child, timeout: Duration) -> bool {
         }
         std::thread::sleep(Duration::from_millis(20));
     }
+}
+
+extern "C" {
+    fn dup2(oldfd: i32, newfd: i32) -> i32;
 }

@@ -25,6 +25,7 @@ fn write_fake(dir: &PathBuf) -> PathBuf {
 import json, os, sys
 fd = int(os.environ.get("HERMES_IPC_FD", "1"))
 out = os.fdopen(fd, "wb", buffering=0)
+print("unrelated worker stdout", flush=True)
 
 def emit(obj):
     data = (json.dumps(obj) + "\n").encode()
@@ -123,6 +124,8 @@ fn ping_chat_context_and_crash_recovery() {
         .expect("after crash");
     assert_eq!(fresh["messages"].as_array().unwrap().len(), 2);
     bridge.shutdown().unwrap();
+    let log = std::fs::read_to_string(dir.join("worker.log")).unwrap();
+    assert!(log.contains("unrelated worker stdout"));
 }
 
 #[test]

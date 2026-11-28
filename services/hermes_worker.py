@@ -26,8 +26,13 @@ API_KEY = os.environ.get("HERMES_API_KEY", "")
 def _raw_write(obj):
     data = (json.dumps(obj, ensure_ascii=False) + "\n").encode("utf-8")
     header = f"{len(data):08x}\n".encode("ascii")
+    frame = memoryview(header + data)
     with _write_lock:
-        os.write(_ipc_fd, header + data)
+        while frame:
+            written = os.write(_ipc_fd, frame)
+            if written == 0:
+                raise BrokenPipeError("worker IPC closed")
+            frame = frame[written:]
 
 
 def emit(msg_type, req_id, **fields):
