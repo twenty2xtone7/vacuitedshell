@@ -18,6 +18,10 @@ Item {
         function onScrollToBottomRequested() {
             listView.positionViewAtEnd();
         }
+        function onIsThinkingChanged() {
+            if (AiEngine.isThinking)
+                Qt.callLater(() => listView.positionViewAtEnd());
+        }
     }
 
     VerticalFadeListView {
@@ -26,6 +30,10 @@ Item {
         spacing: Tokens.spacing.medium
         model: AiEngine.chatHistory
         boundsBehavior: Flickable.StopAtBounds
+        onContentHeightChanged: {
+            if (AiEngine.isThinking)
+                Qt.callLater(() => listView.positionViewAtEnd());
+        }
 
         // Empty State (Logo + Personalized Greeting)
         HorizonMascot {
