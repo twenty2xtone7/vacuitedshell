@@ -228,7 +228,7 @@ class Worker:
                     continue
                 if frame_id != request_id:
                     continue
-                if frame_type == "delta":
+                if frame_type in ("delta", "reasoning"):
                     on_delta(frame)
                     continue
                 if frame_type == "approval_request":
@@ -365,10 +365,11 @@ class Bridge:
                 deltas = []
 
                 def on_delta(frame):
+                    frame_type = frame.get("type", "delta")
                     delta = frame.get("text", "")
-                    if isinstance(delta, str):
+                    if isinstance(delta, str) and frame_type == "delta":
                         deltas.append(delta)
-                    write_line(stream, {"type": "delta", "id": request_id, "text": delta})
+                    write_line(stream, {"type": frame_type, "id": request_id, "text": delta})
 
                 result = self.worker.request(
                     "chat",

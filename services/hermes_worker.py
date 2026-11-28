@@ -223,6 +223,19 @@ def _agent_for(conversation_id, model):
         return _agents[conversation_id]
 
 
+def _stored_reasoning(messages):
+    """Reasoning Hermes kept on the reply when the provider sent no stream."""
+    for message in reversed(messages or []):
+        if not isinstance(message, dict) or message.get("role") != "assistant":
+            continue
+        for key in ("reasoning_content", "reasoning", "thinking"):
+            value = message.get(key)
+            if isinstance(value, str) and value.strip():
+                return value
+        return ""
+    return ""
+
+
 def _close_conversation(conversation_id):
     with _agent_lock:
         slot = _agents.pop(conversation_id, None)
@@ -278,6 +291,13 @@ def handle(req):
         if text:
             emit("delta", req_id, text=text)
 
+    streamed_reasoning = []
+
+    def on_reasoning(text):
+        if text:
+            streamed_reasoning.append(text)
+            emit("reasoning", req_id, text=text)
+
     # Hermes has no request timeout of its own. A dead upstream would hang the
     # turn forever, so the worker bounds it and exits; the Python bridge respawns.
     global _active_request_id
@@ -291,6 +311,7 @@ def handle(req):
     except Exception:
         log("no Hermes approval callback available: %s" % traceback.format_exc())
         set_approval_callback = None
+    agent.reasoning_callback = on_reasoning
     try:
         result = agent.run_conversation(
             user_message=user_message,
@@ -299,6 +320,7 @@ def handle(req):
             stream_callback=on_delta,
         )
     finally:
+        agent.reasoning_callback = None
         if set_approval_callback is not None:
             set_approval_callback(None)
         _active_request_id = ""
@@ -313,6 +335,10 @@ def handle(req):
     final = ""
     if isinstance(result, dict):
         final = result.get("final_response") or ""
+    if not streamed_reasoning:
+        late = _stored_reasoning(messages)
+        if late:
+            emit("reasoning", req_id, text=late)
     with _agent_lock:
         current = _agents.get(conversation_id)
         if current is not None and current[0] is agent:

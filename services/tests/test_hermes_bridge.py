@@ -75,6 +75,8 @@ FAKE_WORKER = textwrap.dedent(
                 assert response["approval_id"] == "approval-1"
                 answer = "approval:" + response["choice"]
             else:
+                if message == "REASON":
+                    emit({"v": 1, "type": "reasoning", "id": req_id, "text": "pondering"})
                 answer = "echo:" + message
             conv = req.get("conversation_id") or "default"
             emit({"v": 1, "type": "delta", "id": req_id, "text": answer})
@@ -192,6 +194,12 @@ class HermesBridge(unittest.TestCase):
 
         with open(os.path.join(self.home, "worker.log"), encoding="utf-8") as log:
             self.assertIn("fake worker stdout noise", log.read())
+
+    def test_reasoning_streams_as_its_own_frame(self):
+        self.send({"type": "chat", "id": "reason-chat", "message": "REASON"})
+        first = self.receive()
+        self.assertEqual((first["type"], first["text"]), ("reasoning", "pondering"))
+        self.assertEqual(self.receive()["type"], "delta")
 
     def test_worker_crash_is_reported_and_next_request_respawns_it(self):
         failed, _ = self.exchange({

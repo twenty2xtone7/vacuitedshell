@@ -40,6 +40,10 @@ STUB = textwrap.dedent(
                 decision = callback("sudo systemctl restart demo", "service restart", title="Allow restart?")
                 toolsets = self.kwargs.get("enabled_toolsets")
                 answer = decision + "|" + ("all" if toolsets is None else ",".join(toolsets))
+            elif user_message == "REASON":
+                self.reasoning_callback("weighing ")
+                self.reasoning_callback("options")
+                answer = "alpha"
             else:
                 answer = "alpha"
             for chunk in (answer[:2], answer[2:]):
@@ -244,6 +248,21 @@ class WorkerProtocol(unittest.TestCase):
         finally:
             reader.close()
             ipc.close()
+            self.stop(proc)
+
+    def test_reasoning_streams_before_the_answer(self):
+        proc = self.start()
+        try:
+            self.assertEqual(read_frame(proc.stdout)["type"], "ready")
+            proc.stdin.write(frame({
+                "v": 1, "type": "chat", "id": "r", "conversation_id": "c",
+                "message": "REASON",
+            }))
+            proc.stdin.flush()
+            first = read_frame(proc.stdout)
+            self.assertEqual((first["type"], first["text"]), ("reasoning", "weighing "))
+            self.assertEqual(read_frame(proc.stdout)["text"], "options")
+        finally:
             self.stop(proc)
 
     def test_bad_frame_is_reported(self):

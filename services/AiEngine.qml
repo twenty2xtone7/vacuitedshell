@@ -1234,7 +1234,9 @@ Singleton {
         isTyping = true;
         isThinking = true;
         isStreaming = true;
-        currentActionText = "Hermes...";
+        currentThoughtText = "";
+        isThoughtExpanded = false;
+        currentActionText = "Thinking...";
 
         var req = {
             "type": "chat",
@@ -1285,12 +1287,28 @@ Singleton {
             appendHermesDelta(msg.text || "");
             return;
         }
+        if (type === "reasoning") {
+            appendHermesReasoning(msg.text || "");
+            return;
+        }
         if (msg.ok !== true) {
             finishHermes(false, "", null, msg.error || "bridge failed");
             return;
         }
         if (type === "done")
             finishHermes(true, msg.text || "", msg.messages || [], "");
+    }
+
+    function appendHermesReasoning(text) {
+        if (!text) return;
+        currentThoughtText += text;
+        if (currentActionText !== "Thinking...")
+            currentActionText = "Thinking...";
+        if (chatHistory.count > 0 && !chatHistory.get(chatHistory.count - 1).isUser) {
+            chatHistory.setProperty(chatHistory.count - 1, "thoughtText", currentThoughtText);
+            chatHistory.setProperty(chatHistory.count - 1, "isFinished", false);
+        }
+        scrollToBottomRequested();
     }
 
     function finishHermes(ok, replyText, messages, errorText) {
@@ -1311,6 +1329,8 @@ Singleton {
             // Deltas already drew the answer; only correct it when they disagree.
             if (!ok || chatHistory.get(last).text !== shown)
                 chatHistory.setProperty(last, "text", shown);
+            if (!chatHistory.get(last).isUser && currentThoughtText !== "")
+                chatHistory.setProperty(last, "thoughtText", currentThoughtText);
             chatHistory.setProperty(last, "isFinished", true);
         }
         saveHistory(true);
