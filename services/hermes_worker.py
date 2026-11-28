@@ -99,7 +99,8 @@ def _agent_for(conversation_id, model):
             "skip_memory": True,
             "skip_context_files": True,
             "max_iterations": 16,
-            "enabled_toolsets": [],
+            # None = Hermes's full toolset, resolved from its own registry.
+            "enabled_toolsets": None,
         }
         # Only override the provider when the app supplies one. Otherwise the
         # agent resolves it from the Hermes config, which stays the source of truth.
