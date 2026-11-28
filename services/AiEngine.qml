@@ -72,6 +72,9 @@ Singleton {
     property bool _hermesSwitchTarget: false
     readonly property string hermesBridgeBin: Quickshell.env("HOME") + "/shell/services/hermes-bridge/target/debug/hermes-bridge"
     readonly property string hermesSockPath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/hermes-bridge.sock"
+    readonly property string hermesConfPath: `${Quickshell.env("HOME")}/.config/caelestia/hermes.conf.json`
+    property string hermesModel: ""
+    property var _hermesConf: ({})
     property string _hermesPendingLine: ""
     property string _hermesActiveId: ""
     property bool _hermesAwaiting: false
@@ -83,6 +86,8 @@ Singleton {
     // --- Provider & Model Bindings ---
     readonly property string activeProvider: AiProviders.activeProviderId
     readonly property string currentModel: AiProviders.activeModel || "openrouter/auto"
+    // Whichever backend is on owns the selection. The picker and the chip read this.
+    readonly property string selectedModel: hermesMode ? (hermesModel || currentModel) : currentModel
     readonly property string providerLabel: AiProviders.activeProvider ? AiProviders.activeProvider.name : "AI"
     readonly property var providerList: AiProviders.providers
     readonly property string activeProviderIcon: "auto_awesome"
@@ -115,7 +120,7 @@ Singleton {
                m.indexOf("gpt-4-turbo") !== -1;
     }
 
-    readonly property bool isCurrentModelVisionCapable: isVisionCapable(currentModel)
+    readonly property bool isCurrentModelVisionCapable: isVisionCapable(selectedModel)
 
     readonly property bool modelsLoading: {
         for (var key in AiProviders.modelFetchState) {
@@ -220,7 +225,19 @@ Singleton {
 
     function setActiveModel(providerId, model) {
         if (!model) return;
+        if (hermesMode) {
+            setHermesModel(model);
+            return;
+        }
         AiProviders.selectModel(providerId, model);
+    }
+
+    function setHermesModel(model) {
+        if (!model || model === hermesModel) return;
+        hermesModel = model;
+        var conf = Object.assign({}, _hermesConf, { "model": model });
+        _hermesConf = conf;
+        hermesConfStore.setText(JSON.stringify(conf, null, 2));
     }
 
     function fetchModels() {
@@ -281,6 +298,23 @@ Singleton {
         onLoadFailed: {
             root.hermesChatSessions = [];
         }
+    }
+
+    // The bridge reads this file when it spawns a worker, so keep it in step
+    // with the in-chat selection.
+    FileView {
+        id: hermesConfStore
+        path: root.hermesConfPath
+        printErrors: false
+        onLoaded: {
+            var raw = text();
+            var data = {};
+            try { data = raw && raw.trim().length > 0 ? JSON.parse(raw) : {}; } catch (e) { data = {}; }
+            root._hermesConf = data || {};
+            if (!root.hermesModel && data && data.model)
+                root.hermesModel = String(data.model);
+        }
+        onLoadFailed: root._hermesConf = {}
     }
 
     FileView {
@@ -1136,7 +1170,7 @@ Singleton {
             "conversation_id": currentChatId,
             "message": text,
             // Empty = let Hermes resolve its own model. Native's model stays Native's.
-            "model": "",
+            "model": hermesModel,
             "history": _hermesMessages || []
         };
         _hermesActiveId = req.id;

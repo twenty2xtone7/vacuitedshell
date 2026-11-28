@@ -16,7 +16,7 @@ import traceback
 _ipc_fd = int(os.environ.get("HERMES_IPC_FD", "3"))
 _write_lock = threading.Lock()
 _agent_lock = threading.Lock()
-_agents = {}  # conversation_id -> (AIAgent, messages)
+_agents = {}  # conversation_id -> (AIAgent, messages, model)
 TURN_TIMEOUT = float(os.environ.get("HERMES_TURN_TIMEOUT", "150"))
 MODEL = os.environ.get("HERMES_MODEL", "")
 BASE_URL = os.environ.get("HERMES_BASE_URL", "")
@@ -69,9 +69,22 @@ def _agent_for(conversation_id, model):
     # Official constraint: never share one AIAgent across concurrent calls.
     # The worker is single-flight, and each conversation gets its own instance.
     with _agent_lock:
+        wanted = model or MODEL or ""
         slot = _agents.get(conversation_id)
-        if slot is not None and slot[0] is not None:
+        if slot is not None and slot[0] is not None and slot[2] == wanted:
             return slot
+        kept = []
+        if slot is not None:
+            # AIAgent binds its model at construction, so a new selection needs a
+            # new agent. The transcript survives the swap.
+            kept = slot[1] or []
+            log("model changed conv=%s %s -> %s" % (conversation_id, slot[2], wanted))
+            _agents.pop(conversation_id, None)
+            if slot[0] is not None and hasattr(slot[0], "close"):
+                try:
+                    slot[0].close()
+                except Exception:
+                    log(traceback.format_exc())
         log("pid=%d importing run_agent" % os.getpid())
         if _AIAgent is None:
             _preload()
@@ -81,7 +94,7 @@ def _agent_for(conversation_id, model):
         log("imported run_agent")
 
         kwargs = {
-            "model": model or MODEL or "",
+            "model": wanted,
             "quiet_mode": True,
             "skip_memory": True,
             "skip_context_files": True,
@@ -96,7 +109,7 @@ def _agent_for(conversation_id, model):
             kwargs["api_key"] = API_KEY
         agent = AIAgent(**kwargs)
         log("constructed agent")
-        _agents[conversation_id] = (agent, [])
+        _agents[conversation_id] = (agent, kept, wanted)
         return _agents[conversation_id]
 
 
@@ -147,7 +160,7 @@ def handle(req):
     history = req.get("history")
     log("turn start conv=%s chars=%d" % (conversation_id, len(user_message)))
 
-    agent, stored = _agent_for(conversation_id, model)
+    agent, stored, _ = _agent_for(conversation_id, model)
     log("agent ready conv=%s" % conversation_id)
     conversation_history = history if isinstance(history, list) else stored
 
@@ -182,7 +195,7 @@ def handle(req):
     with _agent_lock:
         current = _agents.get(conversation_id)
         if current is not None and current[0] is agent:
-            _agents[conversation_id] = (agent, messages)
+            _agents[conversation_id] = (agent, messages, current[2])
     emit("done", req_id, text=final, messages=messages)
 
 
