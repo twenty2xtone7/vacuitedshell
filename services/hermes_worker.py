@@ -4,7 +4,7 @@
 IPC is a framed JSON stream on HERMES_IPC_FD (default 3). stdout/stderr stay logs.
 Official page documents chat() and run_conversation() only. This checkout also
 accepts stream_callback on both; deltas are emitted when that callback fires.
-See HERMES_INTEGRATION.md. Not a documented streaming API.
+The Python bridge supervises this worker and exposes the shell's Unix socket API.
 """
 
 import json

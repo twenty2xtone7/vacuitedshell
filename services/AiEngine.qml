@@ -70,7 +70,8 @@ Singleton {
     property var _hermesMessages: []
     property bool _hermesSwitchQueued: false
     property bool _hermesSwitchTarget: false
-    readonly property string hermesBridgeBin: Quickshell.env("HOME") + "/shell/services/hermes-bridge/target/debug/hermes-bridge"
+    readonly property string hermesBridgeScript: Quickshell.env("HOME") + "/shell/services/hermes_bridge.py"
+    readonly property string hermesPython: Quickshell.env("PYTHON") || "python3"
     readonly property string hermesSockPath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/hermes-bridge.sock"
     readonly property string hermesConfPath: `${Quickshell.env("HOME")}/.config/caelestia/hermes.conf.json`
     property string hermesModel: ""
@@ -1269,13 +1270,13 @@ Singleton {
         flushHistory();
     }
 
-    // Persistent bridge. It owns the Python worker; the socket carries turns.
+    // Persistent Python bridge. It owns the worker; the socket carries turns.
     Process {
         id: hermesBridgeProc
         running: true
-        command: [root.hermesBridgeBin, "--socket", root.hermesSockPath]
+        command: [root.hermesPython, root.hermesBridgeScript, "--socket", root.hermesSockPath]
         stderr: SplitParser {
-            onRead: line => console.warn("hermes-bridge:", line)
+            onRead: line => console.warn("hermes-python-bridge:", line)
         }
         onExited: code => {
             if (root._hermesAwaiting)

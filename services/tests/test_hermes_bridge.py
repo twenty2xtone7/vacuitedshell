@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""Socket bridge tests with a fake Hermes worker and no model or network."""
+
+import json
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import textwrap
+import time
+import unittest
+
+SERVICES = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BRIDGE = os.path.join(SERVICES, "hermes_bridge.py")
+
+FAKE_WORKER = textwrap.dedent(
+    """
+    import json, os, sys
+
+    fd = int(os.environ["HERMES_IPC_FD"])
+    history = {}
+
+    def emit(value):
+        body = (json.dumps(value) + "\\n").encode()
+        os.write(fd, ("%08x\\n" % len(body)).encode() + body)
+
+    def read_exact(count):
+        data = b""
+        while len(data) < count:
+            chunk = sys.stdin.buffer.read(count - len(data))
+            if not chunk:
+                return None
+            data += chunk
+        return data
+
+    print("fake worker stdout noise", flush=True)
+    emit({"v": 1, "type": "ready", "id": "", "pid": os.getpid()})
+    while True:
+        header = read_exact(9)
+        if not header:
+            break
+        req = json.loads(read_exact(int(header[:8], 16)))
+        req_id = req.get("id") or ""
+        kind = req.get("type")
+        if kind == "ping":
+            emit({"v": 1, "type": "pong", "id": req_id})
+        elif kind == "shutdown":
+            emit({"v": 1, "type": "shutdown_ack", "id": req_id})
+            break
+        elif kind == "reset":
+            history.pop(req.get("conversation_id") or "default", None)
+            emit({"v": 1, "type": "reset_ok", "id": req_id})
+        elif kind == "chat":
+            message = req.get("message") or ""
+            if message == "CRASH":
+                os._exit(70)
+            answer = "echo:" + message
+            conv = req.get("conversation_id") or "default"
+            emit({"v": 1, "type": "delta", "id": req_id, "text": answer})
+            messages = list(history.get(conv) or req.get("history") or [])
+            messages.extend([
+                {"role": "user", "content": message},
+                {"role": "assistant", "content": answer},
+            ])
+            history[conv] = messages
+            emit({"v": 1, "type": "done", "id": req_id, "text": answer, "messages": messages})
+        else:
+            emit({"v": 1, "type": "error", "id": req_id, "error": "unknown"})
+    """
+)
+
+
+class HermesBridge(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="hermes-bridge-test-")
+        self.addCleanup(self.tmp.cleanup)
+        self.home = self.tmp.name
+        self.socket_path = os.path.join(self.home, "run", "bridge.sock")
+        self.worker_path = os.path.join(self.home, "fake_worker.py")
+        with open(self.worker_path, "w", encoding="utf-8") as worker:
+            worker.write(FAKE_WORKER)
+        env = dict(os.environ)
+        env.update({
+            "HOME": self.home,
+            "XDG_RUNTIME_DIR": os.path.join(self.home, "run"),
+            "HERMES_PYTHON": sys.executable,
+            "HERMES_WORKER": self.worker_path,
+            "HERMES_ROOT": self.home,
+            "HERMES_PYTHONPATH": "",
+            "HERMES_WORKER_LOG": os.path.join(self.home, "worker.log"),
+        })
+        self.process = subprocess.Popen(
+            [sys.executable, BRIDGE, "--socket", self.socket_path],
+            env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        self.addCleanup(self.stop_bridge)
+        self.stream = self.connect()
+        self.addCleanup(self.stream.close)
+        self.reader = self.stream.makefile("rb")
+        self.addCleanup(self.reader.close)
+
+    def connect(self):
+        for _ in range(100):
+            if self.process.poll() is not None:
+                self.fail("bridge exited before accepting connections")
+            try:
+                stream = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                stream.connect(self.socket_path)
+                return stream
+            except OSError:
+                stream.close()
+                time.sleep(0.03)
+        self.fail("bridge did not create its socket")
+
+    def stop_bridge(self):
+        if self.process.poll() is None:
+            self.process.terminate()
+            try:
+                self.process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+                self.process.wait(timeout=5)
+
+    def send(self, request):
+        self.stream.sendall((json.dumps(request) + "\n").encode())
+
+    def receive(self):
+        line = self.reader.readline()
+        self.assertTrue(line, "bridge closed the socket without a response")
+        return json.loads(line.decode())
+
+    def exchange(self, request):
+        self.send(request)
+        deltas = []
+        while True:
+            response = self.receive()
+            if response.get("type") == "delta":
+                deltas.append(response.get("text", ""))
+                continue
+            return response, deltas
+
+    def test_ping_streaming_context_reset_and_worker_log(self):
+        pong, _ = self.exchange({"type": "ping", "id": "p"})
+        self.assertEqual((pong["type"], pong["ok"], pong["id"]), ("pong", True, "p"))
+
+        first, deltas = self.exchange({
+            "type": "chat", "id": "1", "conversation_id": "c", "message": "one",
+        })
+        self.assertEqual(first["text"], "echo:one")
+        self.assertEqual(deltas, ["echo:one"])
+        self.assertEqual(len(first["messages"]), 2)
+
+        second, _ = self.exchange({
+            "type": "chat", "id": "2", "conversation_id": "c", "message": "two",
+        })
+        self.assertEqual(len(second["messages"]), 4)
+
+        reset, _ = self.exchange({"type": "reset", "id": "r", "conversation_id": "c"})
+        self.assertEqual(reset["type"], "reset_ok")
+        after_reset, _ = self.exchange({
+            "type": "chat", "id": "3", "conversation_id": "c", "message": "fresh",
+        })
+        self.assertEqual(len(after_reset["messages"]), 2)
+
+        shutdown, _ = self.exchange({"type": "shutdown", "id": "s"})
+        self.assertEqual(shutdown["type"], "shutdown_ack")
+        restarted, _ = self.exchange({"type": "ping", "id": "after-shutdown"})
+        self.assertEqual(restarted["type"], "pong")
+
+        with open(os.path.join(self.home, "worker.log"), encoding="utf-8") as log:
+            self.assertIn("fake worker stdout noise", log.read())
+
+    def test_worker_crash_is_reported_and_next_request_respawns_it(self):
+        failed, _ = self.exchange({
+            "type": "chat", "id": "bad", "conversation_id": "c", "message": "CRASH",
+        })
+        self.assertFalse(failed["ok"])
+        self.assertIn("worker closed IPC", failed["error"])
+
+        pong, _ = self.exchange({"type": "ping", "id": "after-crash"})
+        self.assertEqual((pong["type"], pong["ok"]), ("pong", True))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
