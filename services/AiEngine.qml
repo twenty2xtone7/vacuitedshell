@@ -1379,8 +1379,6 @@ Singleton {
             onRead: line => console.warn("hermes-python-bridge:", line)
         }
         onExited: code => {
-            if (root._hermesAwaiting)
-                root.finishHermes(false, "", null, "hermes bridge exited " + code);
             hermesSocket.connected = false;
             hermesRestartTimer.restart();
         }
@@ -1391,12 +1389,15 @@ Singleton {
         interval: 1500
         repeat: true
         onTriggered: {
+            // A bridge from an earlier shell may still own the socket; use it
+            // instead of spawning one that would exit on the ownership probe.
+            if (hermesSocket.connected) {
+                stop();
+                return;
+            }
             if (!hermesBridgeProc.running)
                 hermesBridgeProc.running = true;
-            if (!hermesSocket.connected)
-                hermesSocket.connected = true;
-            if (hermesSocket.connected)
-                stop();
+            hermesSocket.connected = true;
         }
     }
 
@@ -1419,8 +1420,13 @@ Singleton {
                 root._hermesPendingLine = "";
                 hermesSocket.write(line + "\n");
                 hermesSocket.flush();
-            } else if (!connected && root._hermesAwaiting) {
-                root.finishHermes(false, "", null, "hermes bridge disconnected");
+            } else if (!connected) {
+                // The bridge can outlive the shell or die later; either way a
+                // dead socket needs the supervisor back up.
+                if (!hermesBridgeProc.running && !hermesRestartTimer.running)
+                    hermesRestartTimer.start();
+                if (root._hermesAwaiting)
+                    root.finishHermes(false, "", null, "hermes bridge disconnected");
             }
         }
     }
