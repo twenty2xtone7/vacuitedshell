@@ -34,6 +34,30 @@ Singleton {
     property string modelQuery: ""
     property var expandedSections: ({})
 
+    // --- Session list controls ---
+    property string sessionSearch: ""
+    property bool showArchived: false
+
+    // --- File attachments (text extracted by the bridge) ---
+    property var attachedFiles: []
+
+    // --- Live turn clock (execution visibility) ---
+    property double turnStartedAt: 0
+    property int turnElapsedSeconds: 0
+
+    // --- Hermes administration (skills, MCP, memory, models, background tasks) ---
+    property var _adminCallbacks: ({})
+    property var _adminQueue: []
+    property int _adminSeq: 0
+    property var hermesSkills: []
+    property var hermesMcpServers: []
+    property var hermesMemory: []
+    property var hermesModels: []
+    property var hermesModelInfo: ({})
+    property var hermesTasks: []
+    property string hermesAdminError: ""
+    property bool hermesAdminBusy: false
+
     // --- Vision / Screenshot Attachment State ---
     property string attachedImageBase64: ""
     property string attachedImagePreviewPath: ""
@@ -77,6 +101,7 @@ Singleton {
     property string hermesModel: ""
     property var _hermesConf: ({})
     property string _hermesPendingLine: ""
+    readonly property bool hermesConnected: hermesSocket.connected
     property string _hermesActiveId: ""
     property bool _hermesAwaiting: false
 
@@ -382,6 +407,14 @@ Singleton {
         }
     }
 
+    Timer {
+        id: turnClock
+        interval: 1000
+        repeat: true
+        running: root.isTyping
+        onTriggered: root.turnElapsedSeconds = Math.max(0, Math.floor((Date.now() - root.turnStartedAt) / 1000))
+    }
+
     Connections {
         target: Visibilities
         function onRequestNewChat() {
@@ -678,8 +711,12 @@ Singleton {
             chatHistory.setProperty(chatHistory.count - 1, "isFinished", true);
             saveHistory(true);
         }
-        if (hermesSocket.connected)
-            hermesSocket.write(JSON.stringify({"type": "kill", "id": "abort"}) + "\n");
+        if (hermesSocket.connected) {
+            if (hermesMode && _hermesAwaiting)
+                hermesSocket.write(JSON.stringify({"type": "cancel", "id": "abort"}) + "\n");
+            else
+                hermesSocket.write(JSON.stringify({"type": "kill", "id": "abort"}) + "\n");
+        }
         if (_hermesSwitchQueued) {
             var target = _hermesSwitchTarget;
             _hermesSwitchQueued = false;
@@ -816,6 +853,20 @@ Singleton {
                         "toolCallsJson": msgs[j].toolCallsJson || "[]"
                     });
                 }
+                if (root.hermesMode) {
+                    // Resume: the worker reads `history`, so rebuild Hermes's
+                    // transcript from the saved bubbles.
+                    var rebuilt = [];
+                    for (var h = 0; h < msgs.length; h++) {
+                        var content = (msgs[h].text || "").trim();
+                        if (!content) continue;
+                        rebuilt.push({
+                            "role": msgs[h].isUser === true ? "user" : "assistant",
+                            "content": content
+                        });
+                    }
+                    root._hermesMessages = rebuilt;
+                }
                 found = true;
                 break;
             }
@@ -845,11 +896,222 @@ Singleton {
         return Qt.formatDate(new Date(ts), "MMM d");
     }
 
+    // --- Hermes administration over the bridge socket ---
+    function hermesAdmin(cmd, args, callback) {
+        var id = "adm" + (++_adminSeq) + Date.now();
+        if (typeof callback === "function")
+            _adminCallbacks[id] = callback;
+        var req = { "type": "admin", "id": id, "cmd": cmd };
+        if (args) {
+            for (var key in args)
+                req[key] = args[key];
+        }
+        var line = JSON.stringify(req);
+        if (hermesSocket.connected) {
+            hermesSocket.write(line + "\n");
+            hermesSocket.flush();
+        } else {
+            // The bridge may still be starting: hold the request instead of
+            // dropping it, so a page opened at boot fills in once it connects.
+            _adminQueue.push(line);
+        }
+    }
+
+    function flushAdminQueue() {
+        if (!hermesSocket.connected || _adminQueue.length === 0)
+            return;
+        var queued = _adminQueue;
+        _adminQueue = [];
+        for (var i = 0; i < queued.length; i++) {
+            hermesSocket.write(queued[i] + "\n");
+        }
+        hermesSocket.flush();
+    }
+
+    function handleAdminResult(msg) {
+        var id = msg.id || "";
+        var cb = _adminCallbacks[id];
+        delete _adminCallbacks[id];
+        if (msg.error) console.warn("[AiEngine] Hermes admin:", msg.error);
+        if (typeof cb === "function")
+            cb(msg);
+    }
+
+    function refreshHermesSkills(callback) {
+        hermesAdmin("skills.list", {}, function (msg) {
+            if (msg.ok) hermesSkills = msg.skills || [];
+            if (typeof callback === "function") callback(msg);
+        });
+    }
+
+    function refreshHermesMcp(callback) {
+        hermesAdmin("mcp.list", {}, function (msg) {
+            if (msg.ok) hermesMcpServers = msg.servers || [];
+            if (typeof callback === "function") callback(msg);
+        });
+    }
+
+    function refreshHermesMemory(callback) {
+        hermesAdmin("memory.read", {}, function (msg) {
+            if (msg.ok) hermesMemory = msg.files || [];
+            if (typeof callback === "function") callback(msg);
+        });
+    }
+
+    function refreshHermesModels(callback) {
+        hermesAdmin("models.list", {}, function (msg) {
+            if (msg.ok) {
+                hermesModels = msg.providers || [];
+                hermesModelInfo = msg.current || ({});
+            }
+            if (typeof callback === "function") callback(msg);
+        });
+    }
+
+    function refreshHermesTasks(callback) {
+        hermesAdmin("tasks.list", {}, function (msg) {
+            if (msg.ok) hermesTasks = msg.tasks || [];
+            if (typeof callback === "function") callback(msg);
+        });
+    }
+
+    function hermesSetDefaultModel(model, callback) {
+        if (!model) return;
+        hermesAdmin("models.set", { "model": model }, function (msg) {
+            if (msg.ok) refreshHermesModels(callback);
+            else if (typeof callback === "function") callback(msg);
+        });
+    }
+
+    // --- Attachments ---
+    function attachmentByName(name) {
+        for (var i = 0; i < attachedFiles.length; i++) {
+            if (attachedFiles[i].name === name && attachedFiles[i].status === "ready")
+                return attachedFiles[i];
+        }
+        return null;
+    }
+
+    function attachFiles(paths) {
+        var cleaned = [];
+        for (var p = 0; p < paths.length; p++) {
+            var raw = String(paths[p] || "").replace(/^file:\/\//, "");
+            if (raw && cleaned.indexOf(raw) === -1)
+                cleaned.push(raw);
+        }
+        for (var i = 0; i < cleaned.length; i++) {
+            var path = cleaned[i];
+            var already = false;
+            for (var a = 0; a < attachedFiles.length; a++) {
+                if (attachedFiles[a].path === path) { already = true; break; }
+            }
+            if (already) continue;
+            var name = path.lastIndexOf("/") >= 0 ? path.substring(path.lastIndexOf("/") + 1) : path;
+            var entry = { "path": path, "name": name, "status": "loading", "text": "", "error": "" };
+            attachedFiles = attachedFiles.concat([entry]);
+            hermesAdmin("extract", { "path": path }, function (msg) {
+                var updated = [];
+                for (var j = 0; j < root.attachedFiles.length; j++) {
+                    var item = root.attachedFiles[j];
+                    if (item.path !== path) { updated.push(item); continue; }
+                    if (msg.ok) {
+                        updated.push(Object.assign({}, item, {
+                            "status": "ready", "text": msg.text || "", "error": "",
+                            "bytes": msg.bytes || 0, "truncated": msg.truncated === true
+                        }));
+                    } else {
+                        updated.push(Object.assign({}, item, {
+                            "status": "error", "error": msg.error || "could not read file"
+                        }));
+                    }
+                }
+                root.attachedFiles = updated;
+            });
+        }
+    }
+
+    function removeAttachment(index) {
+        if (index < 0 || index >= attachedFiles.length) return;
+        var copy = attachedFiles.slice();
+        copy.splice(index, 1);
+        attachedFiles = copy;
+    }
+
+    function clearAttachments() {
+        attachedFiles = [];
+    }
+
+    readonly property int readyAttachmentCount: {
+        var n = 0;
+        for (var i = 0; i < attachedFiles.length; i++)
+            if (attachedFiles[i].status === "ready") n++;
+        return n;
+    }
+
+    function attachmentContext() {
+        var parts = [];
+        var names = [];
+        var budget = 120000;
+        for (var i = 0; i < attachedFiles.length && budget > 0; i++) {
+            var file = attachedFiles[i];
+            if (file.status !== "ready") continue;
+            var text = file.text || "";
+            if (text.length > budget) text = text.substring(0, budget) + "\n… (truncated)";
+            budget -= text.length;
+            names.push(file.name);
+            parts.push("[Attached file: " + file.name + " (" + file.path + ")]\n" + text);
+        }
+        return { "text": parts.join("\n\n"), "names": names };
+    }
+
+    // --- Session list actions ---
+    function renameChat(id, title) {
+        var clean = (title || "").trim();
+        if (!id || !clean) return;
+        var sessions = activeSessions();
+        for (var i = 0; i < sessions.length; i++) {
+            if (sessions[i].id === id) {
+                sessions[i].title = clean.substring(0, 80);
+                sessions[i].titleGenerating = false;
+                break;
+            }
+        }
+        syncHistoryModel();
+        flushHistory();
+    }
+
+    function archiveChat(id, archived) {
+        var sessions = activeSessions();
+        for (var i = 0; i < sessions.length; i++) {
+            if (sessions[i].id === id) {
+                sessions[i].archived = archived === true;
+                break;
+            }
+        }
+        syncHistoryModel();
+        flushHistory();
+    }
+
+    function toggleShowArchived() {
+        showArchived = !showArchived;
+        syncHistoryModel();
+    }
+
+    function isChatArchived(id) {
+        var sessions = activeSessions();
+        for (var i = 0; i < sessions.length; i++)
+            if (sessions[i].id === id) return sessions[i].archived === true;
+        return false;
+    }
+
     function syncHistoryModel() {
         historySessionsModel.clear();
         var sessions = activeSessions();
+        var query = sessionSearch.toLowerCase();
         for (var i = 0; i < sessions.length; i++) {
             var s = sessions[i];
+            if ((s.archived === true) !== showArchived)
+                continue;
             var msgs = Array.isArray(s.messages) ? s.messages : [];
             var preview = "";
             for (var m = msgs.length - 1; m >= 0; m--) {
@@ -864,12 +1126,16 @@ Singleton {
             }
             if (preview.length > 90)
                 preview = preview.substring(0, 90) + "…";
+            if (query && (s.title || "").toLowerCase().indexOf(query) === -1
+                    && preview.toLowerCase().indexOf(query) === -1)
+                continue;
             historySessionsModel.append({
                 "id": s.id || "",
                 "title": s.title || "New Chat",
                 "preview": preview,
                 "updated": relativeTime(s.updatedAt || s.createdAt || 0),
-                "providerIcon": providerIconForId(s.provider || "")
+                "providerIcon": providerIconForId(s.provider || ""),
+                "archived": s.archived === true
             });
         }
     }
@@ -895,7 +1161,8 @@ Singleton {
                 "createdAt": created,
                 "updatedAt": typeof s.updatedAt === "number" ? s.updatedAt : created,
                 "provider": s.provider || AiProviders.activeProviderId,
-                "model": s.model || ""
+                "model": s.model || "",
+                "archived": s.archived === true
             };
         });
 
@@ -1034,7 +1301,8 @@ Singleton {
                 "updatedAt": now,
                 "provider": activeProvider,
                 "model": currentModel,
-                "titleGenerating": false
+                "titleGenerating": false,
+                "archived": false
             };
 
             if (!hermesMode && firstUserMsg && !root.isStreaming && !root.isTyping) {
@@ -1211,11 +1479,19 @@ Singleton {
     function sendHermesPrompt(promptText, displayText) {
         if (isTyping) return;
         var text = (promptText || "").trim();
-        if (!text) return;
+        if (!text && readyAttachmentCount === 0) return;
         if (!currentChatId)
             currentChatId = "hermes_" + Date.now();
 
+        var attachment = attachmentContext();
+        var outbound = text;
+        if (attachment.text) {
+            outbound += (outbound ? "\n\n" : "") +
+                "The user attached the following file content to this message.\n\n" + attachment.text;
+        }
         var bubble = displayText && displayText.length > 0 ? displayText : text;
+        if (attachment.names.length > 0)
+            bubble += "\n\nAttached: " + attachment.names.join(", ");
         chatHistory.append({
             "isUser": true,
             "text": bubble,
@@ -1231,24 +1507,53 @@ Singleton {
             "toolCallsJson": "[]"
         });
         scrollToBottomRequested();
+        clearAttachments();
         isTyping = true;
         isThinking = true;
         isStreaming = true;
         currentThoughtText = "";
         isThoughtExpanded = false;
+        activeToolCalls = [];
+        turnStartedAt = Date.now();
+        turnElapsedSeconds = 0;
         currentActionText = "Thinking...";
 
         var req = {
             "type": "chat",
             "id": "h" + Date.now(),
             "conversation_id": currentChatId,
-            "message": text,
+            "message": outbound,
             // Empty = let Hermes resolve its own model. Native's model stays Native's.
             "model": hermesModel,
             "history": _hermesMessages || []
         };
         _hermesActiveId = req.id;
         hermesSend(JSON.stringify(req));
+    }
+
+    function sendHermesSteer(text) {
+        var clean = (text || "").trim();
+        if (!clean || !isTyping) return;
+        chatHistory.append({
+            "isUser": true,
+            "text": "Steering: " + clean,
+            "isFinished": true,
+            "thoughtText": "",
+            "toolCallsJson": "[]"
+        });
+        scrollToBottomRequested();
+        hermesSend(JSON.stringify({
+            "type": "steer",
+            "id": "st" + Date.now(),
+            "text": clean
+        }));
+        currentActionText = "Guidance queued...";
+    }
+
+    function cancelHermesTurn() {
+        if (!isTyping) return;
+        hermesSend(JSON.stringify({ "type": "cancel", "id": "cx" + Date.now() }));
+        currentActionText = "Stopping...";
     }
 
     function hermesSend(line) {
@@ -1279,6 +1584,10 @@ Singleton {
         try { msg = JSON.parse(raw); } catch (e) { return; }
         if (!msg) return;
         var type = msg.type || "";
+        if (type === "admin_result") {
+            handleAdminResult(msg);
+            return;
+        }
         if (type === "approval_request") {
             requestHermesApproval(msg);
             return;
@@ -1291,6 +1600,14 @@ Singleton {
             appendHermesReasoning(msg.text || "");
             return;
         }
+        if (type === "tool_start") {
+            hermesToolStart(msg);
+            return;
+        }
+        if (type === "tool_end") {
+            hermesToolEnd(msg);
+            return;
+        }
         if (type === "status") {
             appendHermesNotice(msg.text || "");
             return;
@@ -1301,6 +1618,84 @@ Singleton {
         }
         if (type === "done")
             finishHermes(true, msg.text || "", msg.messages || [], "");
+    }
+
+    function hermesAnswerIndex() {
+        for (var i = chatHistory.count - 1; i >= 0; i--) {
+            var row = chatHistory.get(i);
+            if (!row.isUser && !row.isFinished)
+                return i;
+        }
+        for (var j = chatHistory.count - 1; j >= 0; j--) {
+            if (!chatHistory.get(j).isUser)
+                return j;
+        }
+        return -1;
+    }
+
+    function persistHermesTools() {
+        var index = hermesAnswerIndex();
+        if (index >= 0)
+            chatHistory.setProperty(index, "toolCallsJson", JSON.stringify(activeToolCalls));
+    }
+
+    function hermesToolStart(msg) {
+        var id = msg.call_id || ("call_" + Date.now());
+        var list = activeToolCalls.slice();
+        var found = false;
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].id === id) {
+                list[i] = Object.assign({}, list[i], { "status": "running", "startedAt": Date.now() });
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            list.push({
+                "id": id,
+                "name": msg.name || "tool",
+                "args": msg.args || "",
+                "status": "running",
+                "result": "",
+                "startedAt": Date.now(),
+                "durationMs": 0
+            });
+        }
+        activeToolCalls = list;
+        currentActionText = "Running " + (msg.name || "tool") + "...";
+        persistHermesTools();
+        scrollToBottomRequested();
+    }
+
+    function hermesToolEnd(msg) {
+        var id = msg.call_id || "";
+        var list = activeToolCalls.slice();
+        var matched = false;
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].id !== id) continue;
+            list[i] = Object.assign({}, list[i], {
+                "status": msg.ok === false ? "error" : "done",
+                "result": msg.result || "",
+                "durationMs": msg.duration_ms || 0
+            });
+            matched = true;
+            break;
+        }
+        if (!matched) {
+            list.push({
+                "id": id || ("call_" + Date.now()),
+                "name": msg.name || "tool",
+                "args": msg.args || "",
+                "status": msg.ok === false ? "error" : "done",
+                "result": msg.result || "",
+                "durationMs": msg.duration_ms || 0
+            });
+        }
+        activeToolCalls = list;
+        if (isTyping)
+            currentActionText = "Thinking...";
+        persistHermesTools();
+        scrollToBottomRequested();
     }
 
     function appendHermesNotice(text) {
@@ -1341,6 +1736,23 @@ Singleton {
         isTyping = false;
         isThinking = false;
         isStreaming = false;
+        if (turnStartedAt > 0)
+            turnElapsedSeconds = Math.max(0, Math.floor((Date.now() - turnStartedAt) / 1000));
+        var stillRunning = false;
+        var settled = activeToolCalls.slice();
+        for (var t = 0; t < settled.length; t++) {
+            if (settled[t].status === "running") {
+                settled[t] = Object.assign({}, settled[t], {
+                    "status": ok ? "done" : "error",
+                    "result": ok ? settled[t].result : "stopped"
+                });
+                stillRunning = true;
+            }
+        }
+        if (stillRunning) {
+            activeToolCalls = settled;
+            persistHermesTools();
+        }
         if (pendingShellApproval && pendingShellApproval.hermesApproval) {
             hermesApprovalTimer.stop();
             pendingShellApproval = null;
@@ -1404,13 +1816,17 @@ Singleton {
             onRead: line => console.warn("hermes-python-bridge:", line)
         }
         onExited: code => {
-            hermesSocket.connected = false;
-            hermesRestartTimer.restart();
+            // A bridge that lost the ownership probe exits on purpose; the
+            // socket may still be connected to the winner, so leave it alone
+            // and let the supervisor retry only when it is actually down.
+            if (!hermesSocket.connected)
+                hermesRestartTimer.start();
         }
     }
 
     Timer {
         id: hermesRestartTimer
+        running: true
         interval: 1500
         repeat: true
         onTriggered: {
@@ -1445,7 +1861,10 @@ Singleton {
                 root._hermesPendingLine = "";
                 hermesSocket.write(line + "\n");
                 hermesSocket.flush();
-            } else if (!connected) {
+                root.flushAdminQueue();
+            } else if (connected) {
+                root.flushAdminQueue();
+            } else {
                 // The bridge can outlive the shell or die later; either way a
                 // dead socket needs the supervisor back up.
                 if (!hermesBridgeProc.running && !hermesRestartTimer.running)
@@ -1462,10 +1881,20 @@ Singleton {
             sendHermesPrompt(promptText, displayText);
             return;
         }
-        if (!promptText.trim() && !attachedImageBase64) return;
+        if (!promptText.trim() && !attachedImageBase64 && readyAttachmentCount === 0) return;
         retryTimer.stop();
         _retryCallback = null;
         _retryCount = 0;
+
+        if (!isSystemToolResult && readyAttachmentCount > 0) {
+            var attach = attachmentContext();
+            var shownText = (displayText && displayText.length > 0) ? displayText : promptText;
+            if (!promptText.trim())
+                promptText = "Please read the attached file(s).";
+            promptText += "\n\nThe user attached the following file content to this message.\n\n" + attach.text;
+            displayText = shownText + "\n\nAttached: " + attach.names.join(", ");
+            clearAttachments();
+        }
 
         if (forceEnableTools) {
             _forceToolsActive = true;

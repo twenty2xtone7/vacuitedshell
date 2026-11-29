@@ -11,10 +11,12 @@ import json
 import os
 import sys
 import threading
+import time
 import traceback
 import uuid
 
 _ipc_fd = int(os.environ.get("HERMES_IPC_FD", "3"))
+_control_fd = int(os.environ.get("HERMES_CONTROL_FD", "-1"))
 _write_lock = threading.Lock()
 _agent_lock = threading.Lock()
 _approval_request_lock = threading.Lock()
@@ -27,6 +29,10 @@ _active_request_id = ""
 _last_request_id = ""
 _active_watchdog = None
 _watchdog_lock = threading.Lock()
+_current_agent = None
+_turn_lock = threading.Lock()
+_tool_calls = {}
+_tool_lock = threading.Lock()
 
 
 def _raw_write(obj):
@@ -61,6 +67,102 @@ def _status_emit(text):
 def log(text):
     sys.stderr.write(text.rstrip() + "\n")
     sys.stderr.flush()
+
+
+def _preview(value, limit=600):
+    if isinstance(value, str):
+        text = value
+    else:
+        try:
+            text = json.dumps(value, ensure_ascii=False)
+        except (TypeError, ValueError):
+            text = str(value)
+    text = text.replace("\n", " ").strip()
+    return text[:limit] + ("…" if len(text) > limit else "")
+
+
+def _tool_start(call_id, name, args):
+    req_id = _active_request_id or _last_request_id
+    if not req_id:
+        return
+    with _tool_lock:
+        _tool_calls[str(call_id)] = (time.monotonic(), str(name or ""), _preview(args))
+    emit("tool_start", req_id, call_id=str(call_id), name=str(name or ""), args=_preview(args))
+
+
+def _tool_end(call_id, name, args, result):
+    req_id = _active_request_id or _last_request_id
+    if not req_id:
+        return
+    key = str(call_id)
+    with _tool_lock:
+        started, _name, arg_preview = _tool_calls.pop(key, (None, str(name or ""), _preview(args)))
+    elapsed = int((time.monotonic() - started) * 1000) if started is not None else 0
+    ok = True
+    detail = _preview(result, 1200)
+    if isinstance(result, dict):
+        ok = not result.get("error")
+        if result.get("error"):
+            detail = _preview(result.get("error"), 1200)
+    elif isinstance(result, str):
+        head = result.strip()[:120].lower()
+        ok = not (head.startswith("error") or head.startswith("traceback"))
+    emit(
+        "tool_end",
+        req_id,
+        call_id=key,
+        name=str(name or ""),
+        args=arg_preview,
+        result=detail,
+        ok=bool(ok),
+        duration_ms=elapsed,
+    )
+
+
+def _control_loop():
+    """Accept cancel/steer while a turn is running.
+
+    The IPC reader is busy inside handle() during a turn, so control frames get
+    their own pipe and thread. Both agent methods are documented as safe to
+    call from another thread.
+    """
+    if _control_fd < 0:
+        return
+    stream = os.fdopen(_control_fd, "rb", buffering=0)
+    while True:
+        try:
+            line = stream.readline()
+        except OSError:
+            return
+        if not line:
+            return
+        if not line.strip():
+            continue
+        try:
+            request = json.loads(line.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            continue
+        kind = request.get("type")
+        with _turn_lock:
+            agent = _current_agent
+        try:
+            if agent is None:
+                log("control %s ignored: no active turn" % kind)
+            elif kind == "cancel":
+                hard = getattr(agent, "hard_interrupt", None)
+                if callable(hard):
+                    hard(request.get("message") or "Stopped by user")
+                else:
+                    agent.interrupt(request.get("message") or "Stopped by user")
+                log("control cancel accepted")
+            elif kind == "steer":
+                text = request.get("text") or ""
+                accepted = agent.steer(text) if text.strip() else False
+                log("control steer accepted=%s" % bool(accepted))
+            else:
+                log("control unknown type: %s" % kind)
+        except Exception:
+            log("control %s failed: %s" % (kind, traceback.format_exc()))
 
 
 _AIAgent = None
@@ -224,6 +326,9 @@ def _agent_for(conversation_id, model):
             "max_iterations": 16,
             # None = Hermes's full toolset, resolved from its own registry.
             "enabled_toolsets": None,
+            # Live tool activity for the chat's execution cards.
+            "tool_start_callback": _tool_start,
+            "tool_complete_callback": _tool_end,
         }
         # Only override the provider when the app supplies one. Otherwise the
         # agent resolves it from the Hermes config, which stays the source of truth.
@@ -320,11 +425,12 @@ def handle(req):
 
     # Hermes has no request timeout of its own. A dead upstream would hang the
     # turn forever, so the worker bounds it and exits; the Python bridge respawns.
-    global _active_request_id, _last_request_id
+    global _active_request_id, _last_request_id, _current_agent
     _active_request_id = req_id
     _last_request_id = req_id
     watchdog = _start_turn_watchdog(req_id, conversation_id)
     set_approval_callback = None
+    turn_started = time.monotonic()
     try:
         from tools.terminal_tool import set_approval_callback
 
@@ -333,6 +439,8 @@ def handle(req):
         log("no Hermes approval callback available: %s" % traceback.format_exc())
         set_approval_callback = None
     agent.reasoning_callback = on_reasoning
+    with _turn_lock:
+        _current_agent = agent
     try:
         result = agent.run_conversation(
             user_message=user_message,
@@ -341,6 +449,8 @@ def handle(req):
             stream_callback=on_delta,
         )
     finally:
+        with _turn_lock:
+            _current_agent = None
         agent.reasoning_callback = None
         if set_approval_callback is not None:
             set_approval_callback(None)
@@ -364,7 +474,8 @@ def handle(req):
         current = _agents.get(conversation_id)
         if current is not None and current[0] is agent:
             _agents[conversation_id] = (agent, messages, current[2])
-    emit("done", req_id, text=final, messages=messages)
+    emit("done", req_id, text=final, messages=messages,
+         elapsed_ms=int((time.monotonic() - turn_started) * 1000))
 
 
 def read_exact(stream, n):
@@ -413,6 +524,8 @@ def serve(stream):
 
 def main():
     _preload()
+    if _control_fd >= 0:
+        threading.Thread(target=_control_loop, daemon=True).start()
     serve(sys.stdin.buffer)
 
 

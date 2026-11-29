@@ -34,6 +34,20 @@ STUB = textwrap.dedent(
             self.kwargs = kwargs
             self.history = []
             self._memory_manager = _MemoryManager()
+            self._steered = []
+            self._stopped = ""
+
+        def steer(self, text):
+            self._steered.append(text)
+            return True
+
+        def interrupt(self, message):
+            self._stopped = message
+            return True
+
+        def hard_interrupt(self, message):
+            self._stopped = message
+            return True
 
         def run_conversation(self, user_message, system_message=None,
                              conversation_history=None, stream_callback=None):
@@ -41,6 +55,17 @@ STUB = textwrap.dedent(
                 time.sleep(30)
             if user_message.startswith("model-check"):
                 answer = self.kwargs.get("model")
+            elif user_message == "CONTROL":
+                deadline = time.time() + 10
+                while time.time() < deadline and not self._stopped and not self._steered:
+                    time.sleep(0.02)
+                answer = self._stopped or ("steered:" + ",".join(self._steered))
+            elif user_message == "TOOLS":
+                start = self.kwargs.get("tool_start_callback")
+                end = self.kwargs.get("tool_complete_callback")
+                start("c1", "terminal", {"command": "uname -a"})
+                end("c1", "terminal", {"command": "uname -a"}, {"output": "Linux host"})
+                answer = "alpha"
             elif user_message == "APPROVAL":
                 from tools.terminal_tool import get_approval_callback
                 callback = get_approval_callback()
@@ -131,10 +156,16 @@ class WorkerProtocol(unittest.TestCase):
                 stream.close()
 
     def start_duplex(self):
+        proc, ipc, _control = self.start_duplex_with_control()
+        return proc, ipc
+
+    def start_duplex_with_control(self):
         parent, child = socket.socketpair()
+        control_parent, control_child = socket.socketpair()
         env = dict(os.environ)
         env.update({
             "HERMES_IPC_FD": str(child.fileno()),
+            "HERMES_CONTROL_FD": str(control_child.fileno()),
             "PYTHONPATH": os.path.join(self.tmp, "stub"),
             "HERMES_TURN_TIMEOUT": "30",
         })
@@ -144,10 +175,11 @@ class WorkerProtocol(unittest.TestCase):
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
             env=env,
-            pass_fds=(child.fileno(),),
+            pass_fds=(child.fileno(), control_child.fileno()),
         )
         child.close()
-        return proc, parent
+        control_child.close()
+        return proc, parent, control_parent
 
     def test_ping_chat_context_and_shutdown(self):
         proc = self.start()
@@ -317,6 +349,61 @@ class WorkerProtocol(unittest.TestCase):
             msg = read_frame(proc.stdout)
             self.assertEqual(msg["type"], "error")
             self.assertIn("bad frame length", msg["error"])
+        finally:
+            self.stop(proc)
+
+    def _control_turn(self, control, payload):
+        proc, ipc, control_sock = self.start_duplex_with_control()
+        reader = ipc.makefile("rb")
+        try:
+            self.assertEqual(read_frame(reader)["type"], "ready")
+            proc.stdin.write(frame({
+                "v": 1, "type": "chat", "id": "ctl", "conversation_id": "c",
+                "message": "CONTROL",
+            }))
+            proc.stdin.flush()
+            time.sleep(0.5)
+            control_sock.sendall(payload)
+            while True:
+                msg = read_frame(reader)
+                if msg["type"] == "done":
+                    return msg["text"]
+        finally:
+            reader.close()
+            ipc.close()
+            control_sock.close()
+            self.stop(proc)
+
+    def test_cancel_reaches_the_running_turn(self):
+        text = self._control_turn(None, b'{"type": "cancel", "message": "stopped by test"}\n')
+        self.assertEqual(text, "stopped by test")
+
+    def test_steer_reaches_the_running_turn(self):
+        text = self._control_turn(None, b'{"type": "steer", "text": "prefer rsync"}\n')
+        self.assertEqual(text, "steered:prefer rsync")
+
+    def test_tool_callbacks_stream_to_the_shell(self):
+        proc = self.start()
+        try:
+            self.assertEqual(read_frame(proc.stdout)["type"], "ready")
+            proc.stdin.write(frame({
+                "v": 1, "type": "chat", "id": "tools", "conversation_id": "c",
+                "message": "TOOLS",
+            }))
+            proc.stdin.flush()
+            frames = []
+            while True:
+                msg = read_frame(proc.stdout)
+                frames.append(msg)
+                if msg["type"] == "done":
+                    break
+            started = next(f for f in frames if f["type"] == "tool_start")
+            ended = next(f for f in frames if f["type"] == "tool_end")
+            self.assertEqual(started["name"], "terminal")
+            self.assertIn("uname -a", started["args"])
+            self.assertEqual(ended["call_id"], "c1")
+            self.assertTrue(ended["ok"])
+            self.assertIn("Linux host", ended["result"])
         finally:
             self.stop(proc)
 

@@ -17,6 +17,34 @@ Item {
     required property string thoughtText
     required property string toolCallsJson
 
+    readonly property var toolCalls: {
+        if (!toolCallsJson || toolCallsJson === "[]") return [];
+        try {
+            var parsed = JSON.parse(toolCallsJson);
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            return [];
+        }
+    }
+    readonly property bool hasTools: toolCalls.length > 0
+    property bool toolsExpanded: false
+
+    function formatMs(ms) {
+        var value = Number(ms || 0);
+        if (value <= 0) return "";
+        if (value < 1000) return value + "ms";
+        return (value / 1000).toFixed(1) + "s";
+    }
+
+    function toolMeta(tool) {
+        var bits = [];
+        var args = (tool.args || "").toString();
+        if (args && args !== "{}") bits.push(args);
+        var result = (tool.result || "").toString();
+        if (tool.status === "error") bits.push(result || "failed");
+        return bits.join("\n");
+    }
+
     // Markdown -> RichText renderer. Qt's MarkdownText has no GFM tables, task
     // lists, strikethrough or monospace inline code, so every message goes
     // through this converter instead.
@@ -214,9 +242,9 @@ Item {
     }
 
     width: parent ? parent.width : 400
-    visible: (!delegateItem.isFinished && AiEngine.isThinking)
+    visible: delegateItem.hasTools || ((!delegateItem.isFinished && AiEngine.isThinking)
         ? false
-        : (delegateItem.text !== "" || delegateItem.thoughtText !== "")
+        : (delegateItem.text !== "" || delegateItem.thoughtText !== ""))
     height: visible ? bubbleRect.height : 0
 
     scale: 0.0
@@ -270,6 +298,104 @@ Item {
 
             property string delegateThought: delegateItem.thoughtText
             property bool isExpanded: false
+
+            // Tool execution cards (native agent loop and Hermes)
+            Column {
+                id: toolsCard
+                visible: delegateItem.hasTools
+                width: Math.min(implicitWidth, bubbleRect.maxBubbleWidth - Tokens.padding.medium * 2)
+                spacing: 4
+
+                Row {
+                    id: toolsHeader
+                    spacing: Tokens.spacing.small
+
+                    MaterialIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "handyman"
+                        color: Colours.palette.m3primary
+                        fontStyle: Tokens.font.icon.small
+                    }
+
+                    StyledText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: delegateItem.toolCalls.length === 1
+                            ? qsTr("1 tool call")
+                            : qsTr("%1 tool calls").arg(delegateItem.toolCalls.length)
+                        color: Colours.palette.m3onSurfaceVariant
+                        font: Tokens.font.label.small
+                    }
+
+                    MaterialIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "expand_more"
+                        color: Colours.palette.m3onSurfaceVariant
+                        fontStyle: Tokens.font.icon.small
+                        rotation: delegateItem.toolsExpanded ? 180 : 0
+                        Behavior on rotation { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: toolsHeader
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: delegateItem.toolsExpanded = !delegateItem.toolsExpanded
+                }
+
+                Repeater {
+                    model: delegateItem.toolsExpanded ? delegateItem.toolCalls : []
+
+                    delegate: Column {
+                        id: toolRow
+                        required property var modelData
+                        width: toolsCard.width
+                        spacing: 1
+
+                        Row {
+                            spacing: Tokens.spacing.small
+
+                            MaterialIcon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: toolRow.modelData.status === "error"
+                                    ? "error"
+                                    : (toolRow.modelData.status === "running" ? "autorenew" : "check_circle")
+                                color: toolRow.modelData.status === "error"
+                                    ? Colours.palette.m3error
+                                    : (toolRow.modelData.status === "running"
+                                        ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant)
+                                fontStyle: Tokens.font.icon.small
+                            }
+
+                            StyledText {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: toolRow.modelData.name || "tool"
+                                color: Colours.palette.m3onSurface
+                                font: Tokens.font.label.small
+                            }
+
+                            StyledText {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: delegateItem.formatMs(toolRow.modelData.durationMs) !== ""
+                                text: delegateItem.formatMs(toolRow.modelData.durationMs)
+                                color: Colours.palette.m3onSurfaceVariant
+                                font: Tokens.font.label.small
+                            }
+                        }
+
+                        StyledText {
+                            width: parent.width
+                            visible: text !== ""
+                            text: delegateItem.toolMeta(toolRow.modelData)
+                            color: toolRow.modelData.status === "error"
+                                ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
+                            font: Tokens.font.mono.small
+                            wrapMode: Text.WrapAnywhere
+                            maximumLineCount: toolRow.modelData.status === "error" ? 6 : 3
+                            elide: Text.ElideRight
+                        }
+                    }
+                }
+            }
 
             // Collapsible Thought Process Header
             Item {

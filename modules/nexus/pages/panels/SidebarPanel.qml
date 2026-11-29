@@ -116,11 +116,22 @@ PageBase {
         NavRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             Layout.fillWidth: true
-            last: true
             icon: "build"
             text: qsTr("AI Tools")
             subtext: root.targetConfig.ai.enableCelestialMode ? qsTr("Enabled (Search, Vision, Media...)") : qsTr("Disabled")
             onClicked: root.nState.openSubPage(16)
+        }
+
+        NavRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            Layout.fillWidth: true
+            last: true
+            icon: "smart_toy"
+            text: qsTr("Hermes")
+            subtext: qsTr("%1 skill(s), %2 MCP server(s)")
+                .arg(AiEngine.hermesSkills.length)
+                .arg(AiEngine.hermesMcpServers.length)
+            onClicked: root.nState.openSubPage(19)
         }
     }
 }
