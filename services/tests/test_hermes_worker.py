@@ -23,10 +23,17 @@ STUB = textwrap.dedent(
     """
     import os, time
 
+    class _Provider:
+        _status_callback = None
+
+    class _MemoryManager:
+        providers = [_Provider()]
+
     class AIAgent:
         def __init__(self, **kwargs):
             self.kwargs = kwargs
             self.history = []
+            self._memory_manager = _MemoryManager()
 
         def run_conversation(self, user_message, system_message=None,
                              conversation_history=None, stream_callback=None):
@@ -40,6 +47,9 @@ STUB = textwrap.dedent(
                 decision = callback("sudo systemctl restart demo", "service restart", title="Allow restart?")
                 toolsets = self.kwargs.get("enabled_toolsets")
                 answer = decision + "|" + ("all" if toolsets is None else ",".join(toolsets))
+            elif user_message == "STATUS":
+                self._memory_manager.providers[0]._status_callback("Hindsight — saving")
+                answer = "alpha"
             elif user_message == "MEMORY-CHECK":
                 answer = "skip_memory=" + str(self.kwargs.get("skip_memory"))
             elif user_message == "REASON":
@@ -250,6 +260,20 @@ class WorkerProtocol(unittest.TestCase):
         finally:
             reader.close()
             ipc.close()
+            self.stop(proc)
+
+    def test_provider_status_reaches_the_shell(self):
+        proc = self.start()
+        try:
+            self.assertEqual(read_frame(proc.stdout)["type"], "ready")
+            proc.stdin.write(frame({
+                "v": 1, "type": "chat", "id": "s", "conversation_id": "c",
+                "message": "STATUS",
+            }))
+            proc.stdin.flush()
+            first = read_frame(proc.stdout)
+            self.assertEqual((first["type"], first["text"]), ("status", "Hindsight — saving"))
+        finally:
             self.stop(proc)
 
     def test_memory_provider_stays_enabled(self):

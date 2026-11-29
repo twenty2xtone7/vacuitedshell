@@ -24,6 +24,7 @@ MODEL = os.environ.get("HERMES_MODEL", "")
 BASE_URL = os.environ.get("HERMES_BASE_URL", "")
 API_KEY = os.environ.get("HERMES_API_KEY", "")
 _active_request_id = ""
+_last_request_id = ""
 _active_watchdog = None
 _watchdog_lock = threading.Lock()
 
@@ -44,6 +45,17 @@ def emit(msg_type, req_id, **fields):
     payload = {"v": 1, "type": msg_type, "id": req_id}
     payload.update(fields)
     _raw_write(payload)
+
+
+def _status_emit(text):
+    """Forward a memory-provider status line to the shell as a chat notice.
+
+    Retain runs on a background thread after the turn returns, so the request
+    id is taken from the last turn when no turn is in flight.
+    """
+    req_id = _active_request_id or _last_request_id
+    if text and req_id:
+        emit("status", req_id, text=text)
 
 
 def log(text):
@@ -220,6 +232,12 @@ def _agent_for(conversation_id, model):
         if API_KEY:
             kwargs["api_key"] = API_KEY
         agent = AIAgent(**kwargs)
+        # Providers only get a status channel when Hermes thinks it is the CLI,
+        # so hand the hindsight provider ours directly.
+        manager = getattr(agent, "_memory_manager", None)
+        for provider in (getattr(manager, "providers", None) or []):
+            if hasattr(provider, "_status_callback"):
+                provider._status_callback = _status_emit
         log("constructed agent")
         _agents[conversation_id] = (agent, kept, wanted)
         return _agents[conversation_id]
@@ -302,8 +320,9 @@ def handle(req):
 
     # Hermes has no request timeout of its own. A dead upstream would hang the
     # turn forever, so the worker bounds it and exits; the Python bridge respawns.
-    global _active_request_id
+    global _active_request_id, _last_request_id
     _active_request_id = req_id
+    _last_request_id = req_id
     watchdog = _start_turn_watchdog(req_id, conversation_id)
     set_approval_callback = None
     try:
