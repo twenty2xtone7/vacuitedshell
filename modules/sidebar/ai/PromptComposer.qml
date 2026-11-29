@@ -22,6 +22,10 @@ ColumnLayout {
     readonly property bool agenticEnabled: GlobalConfig.ai.agenticMode === true
     readonly property bool hermesEnabled: AiEngine.hermesMode === true
 
+    // The labeled shelf needs ~470px (plus ~32px more when the vision chip is shown).
+    // Below that, collapse the mode chips to icons so nothing gets clipped by the dock edge.
+    readonly property bool compactShelf: width < (visionChip.visible ? 500 : 468)
+
     spacing: Tokens.spacing.small
 
     Connections {
@@ -304,7 +308,7 @@ ColumnLayout {
                 // System Tools Toggle Chip
                 StyledRect {
                     id: toolsChip
-                    implicitWidth: toolsChipRow.implicitWidth + 18
+                    implicitWidth: root.compactShelf ? 26 : toolsChipRow.implicitWidth + 18
                     implicitHeight: 26
                     radius: 13
                     color: root.toolsEnabled
@@ -312,8 +316,14 @@ ColumnLayout {
                         : Colours.tPalette.m3surfaceContainerHigh
 
                     Behavior on color { CAnim {} }
+                    Behavior on implicitWidth { Anim { type: Anim.Standard } }
+
+                    ToolTip.visible: toolsChipState.containsMouse && root.compactShelf
+                    ToolTip.text: qsTr("Tools")
+                    ToolTip.delay: 400
 
                     StateLayer {
+                        id: toolsChipState
                         radius: 13
                         color: root.toolsEnabled ? Colours.palette.m3primary : Colours.palette.m3onSurface
                         onClicked: GlobalConfig.ai.enableCelestialMode = !root.toolsEnabled
@@ -335,6 +345,7 @@ ColumnLayout {
 
                         StyledText {
                             anchors.verticalCenter: parent.verticalCenter
+                            visible: !root.compactShelf
                             text: qsTr("Tools")
                             font: Tokens.font.label.small
                             color: root.toolsEnabled ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
@@ -346,7 +357,7 @@ ColumnLayout {
                 // Agentic Mode Toggle Chip
                 StyledRect {
                     id: agenticChip
-                    implicitWidth: agenticChipRow.implicitWidth + 18
+                    implicitWidth: root.compactShelf ? 26 : agenticChipRow.implicitWidth + 18
                     implicitHeight: 26
                     radius: 13
                     color: root.agenticEnabled
@@ -354,8 +365,14 @@ ColumnLayout {
                         : Colours.tPalette.m3surfaceContainerHigh
 
                     Behavior on color { CAnim {} }
+                    Behavior on implicitWidth { Anim { type: Anim.Standard } }
+
+                    ToolTip.visible: agenticChipState.containsMouse && root.compactShelf
+                    ToolTip.text: qsTr("Agentic mode")
+                    ToolTip.delay: 400
 
                     StateLayer {
+                        id: agenticChipState
                         radius: 13
                         color: root.agenticEnabled ? Colours.palette.m3tertiary : Colours.palette.m3onSurface
                         onClicked: GlobalConfig.ai.agenticMode = !root.agenticEnabled
@@ -377,6 +394,7 @@ ColumnLayout {
 
                         StyledText {
                             anchors.verticalCenter: parent.verticalCenter
+                            visible: !root.compactShelf
                             text: qsTr("Agentic")
                             font: Tokens.font.label.small
                             color: root.agenticEnabled ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
@@ -388,7 +406,7 @@ ColumnLayout {
                 // Hermes Mode Toggle Chip. Separate backend. Native chats stay put.
                 StyledRect {
                     id: hermesChip
-                    implicitWidth: hermesChipRow.implicitWidth + 18
+                    implicitWidth: root.compactShelf ? 26 : hermesChipRow.implicitWidth + 18
                     implicitHeight: 26
                     radius: 13
                     color: root.hermesEnabled
@@ -396,8 +414,14 @@ ColumnLayout {
                         : Colours.tPalette.m3surfaceContainerHigh
 
                     Behavior on color { CAnim {} }
+                    Behavior on implicitWidth { Anim { type: Anim.Standard } }
+
+                    ToolTip.visible: hermesChipState.containsMouse && root.compactShelf
+                    ToolTip.text: qsTr("Hermes backend")
+                    ToolTip.delay: 400
 
                     StateLayer {
+                        id: hermesChipState
                         radius: 13
                         color: root.hermesEnabled ? Colours.palette.m3tertiary : Colours.palette.m3onSurface
                         onClicked: AiEngine.setHermesMode(!root.hermesEnabled)
@@ -419,6 +443,7 @@ ColumnLayout {
 
                         StyledText {
                             anchors.verticalCenter: parent.verticalCenter
+                            visible: !root.compactShelf
                             text: qsTr("Hermes")
                             font: Tokens.font.label.small
                             color: root.hermesEnabled ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant

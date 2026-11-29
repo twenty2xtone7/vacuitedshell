@@ -71,6 +71,9 @@ Item {
                 anchors.bottom: parent.bottom
                 anchors.left: parent.left
                 anchors.right: parent.right
+                // Match the message column: bubbles inset by Tokens.padding.large.
+                anchors.leftMargin: Tokens.padding.large
+                anchors.rightMargin: Tokens.padding.large
                 z: 10
 
                 onOpenModelPickerRequested: AiEngine.selectorOpen = !AiEngine.selectorOpen
