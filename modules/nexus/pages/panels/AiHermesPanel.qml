@@ -472,7 +472,9 @@ PageBase {
                             Layout.fillWidth: true
                             text: taskRow.modelData.running
                                 ? qsTr("Running")
-                                : qsTr("Finished with exit code %1").arg(taskRow.modelData.exitCode === null ? "?" : taskRow.modelData.exitCode)
+                                : (taskRow.modelData.exitCode === -15
+                                    ? qsTr("Stopped")
+                                    : qsTr("Finished with exit code %1").arg(taskRow.modelData.exitCode === null ? "?" : taskRow.modelData.exitCode))
                             color: Colours.palette.m3outline
                             font: Tokens.font.label.small
                         }

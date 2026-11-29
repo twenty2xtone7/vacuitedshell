@@ -664,6 +664,17 @@ def cmd_tasks_stop(args):
                     os.kill(int(pid), 15)
                 except OSError:
                     pass
+            # The wrapper dies with its group before it can record an exit
+            # status; write the signal so the row reads as stopped, not unknown.
+            deadline = time.time() + 2
+            while _pid_alive(pid) and time.time() < deadline:
+                time.sleep(0.05)
+            rc_path = Path(task.get("rcPath") or "")
+            if str(rc_path) != "." and not rc_path.exists():
+                try:
+                    rc_path.write_text("-15", encoding="utf-8")
+                except OSError:
+                    pass
         return {"ok": True, "task": _task_view(task)}
     raise ValueError("no such task")
 
