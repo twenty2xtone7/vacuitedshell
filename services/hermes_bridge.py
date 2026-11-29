@@ -17,6 +17,20 @@ from pathlib import Path
 MAX_FRAME = 8 * 1024 * 1024
 
 
+def admin_payload(request):
+    """Command arguments for the admin helper, without the envelope.
+
+    Args come nested under ``args`` so a command argument named ``id`` (tasks
+    use one) cannot collide with the request id the bridge echoes back.
+    """
+    payload = {key: value for key, value in request.items()
+               if key not in ("type", "id")}
+    extra = payload.pop("args", None)
+    if isinstance(extra, dict):
+        payload.update(extra)
+    return payload
+
+
 def log(message):
     print("hermes-bridge: " + message.rstrip(), file=sys.stderr, flush=True)
 
@@ -377,8 +391,7 @@ class Bridge:
 
     def run_admin(self, request):
         """Run one administration command in Hermes's own Python."""
-        payload = {key: value for key, value in request.items()
-                   if key not in ("type", "id")}
+        payload = admin_payload(request)
         child_env = os.environ.copy()
         child_env.update({
             "PYTHONPATH": self.env["HERMES_PYTHONPATH"],

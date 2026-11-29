@@ -259,5 +259,19 @@ class HermesBridge(unittest.TestCase):
         self.assertEqual(frames[-1]["text"], "approval:once")
 
 
+class AdminEnvelope(unittest.TestCase):
+    def test_nested_args_keep_an_arg_named_id(self):
+        sys.path.insert(0, SERVICES)
+        import hermes_bridge
+
+        payload = hermes_bridge.admin_payload({"type": "admin", "id": "adm1",
+                                               "cmd": "tasks.stop",
+                                               "args": {"id": "task_9"}})
+        self.assertEqual(payload, {"cmd": "tasks.stop", "id": "task_9"})
+        flat = hermes_bridge.admin_payload({"type": "admin", "id": "adm1",
+                                            "cmd": "mcp.list", "name": "x"})
+        self.assertEqual(flat, {"cmd": "mcp.list", "name": "x"})
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

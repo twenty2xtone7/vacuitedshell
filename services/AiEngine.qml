@@ -902,10 +902,10 @@ Singleton {
         if (typeof callback === "function")
             _adminCallbacks[id] = callback;
         var req = { "type": "admin", "id": id, "cmd": cmd };
-        if (args) {
-            for (var key in args)
-                req[key] = args[key];
-        }
+        // Args travel nested: an arg literally named "id" must not clobber the
+        // request id the bridge echoes back.
+        if (args)
+            req["args"] = args;
         var line = JSON.stringify(req);
         if (hermesSocket.connected) {
             hermesSocket.write(line + "\n");
