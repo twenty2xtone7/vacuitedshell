@@ -127,6 +127,9 @@ class Worker:
         self.reader = None
         self.ipc_writer = None
         self.ipc_socket = None
+        self.control_writer = None
+        self.control_socket = None
+        self.control_lock = threading.Lock()
         self.next_id = 1
         self.lock = threading.Lock()
         # One reader for the worker's whole life: memory providers report on
@@ -143,10 +146,13 @@ class Worker:
         log_file = open(log_path, "ab", buffering=0)
         parent_socket, child_socket = socket.socketpair()
         child_fd = child_socket.fileno()
+        control_parent, control_child = socket.socketpair()
+        control_child_fd = control_child.fileno()
 
         child_env = os.environ.copy()
         child_env.update({
             "HERMES_IPC_FD": str(child_fd),
+            "HERMES_CONTROL_FD": str(control_child_fd),
             "HERMES_INTERACTIVE": "1",
             "PYTHONPATH": self.env["HERMES_PYTHONPATH"],
             "PYTHONUNBUFFERED": "1",
@@ -162,18 +168,23 @@ class Worker:
                 stdin=subprocess.PIPE,
                 stdout=log_file,
                 stderr=log_file,
-                pass_fds=(child_fd,),
+                pass_fds=(child_fd, control_child_fd),
             )
         except Exception:
             parent_socket.close()
             child_socket.close()
+            control_parent.close()
+            control_child.close()
             log_file.close()
             raise
         child_socket.close()
+        control_child.close()
         log_file.close()
         self.ipc_socket = parent_socket
         self.reader = parent_socket.makefile("rb", buffering=0)
         self.ipc_writer = parent_socket.makefile("wb", buffering=0)
+        self.control_socket = control_parent
+        self.control_writer = control_parent.makefile("wb", buffering=0)
         self.writer = self.process.stdin
         self.frames = queue.Queue()
         threading.Thread(target=self._pump, daemon=True).start()
@@ -199,7 +210,7 @@ class Worker:
                 if frame.get("id") and frame.get("id") == active:
                     self.frames.put(frame)
                     continue
-                if frame_type in ("delta", "reasoning"):
+                if frame_type in ("delta", "reasoning", "tool_start", "tool_end"):
                     handler = self.on_orphan
                     if handler is not None:
                         handler(frame)
@@ -215,6 +226,8 @@ class Worker:
         reader, self.reader = self.reader, None
         ipc_writer, self.ipc_writer = self.ipc_writer, None
         ipc_socket, self.ipc_socket = self.ipc_socket, None
+        control_writer, self.control_writer = self.control_writer, None
+        control_socket, self.control_socket = self.control_socket, None
         if process is not None and process.poll() is None:
             try:
                 if force:
@@ -234,6 +247,10 @@ class Worker:
             ipc_writer.close()
         if ipc_socket is not None:
             ipc_socket.close()
+        if control_writer is not None:
+            control_writer.close()
+        if control_socket is not None:
+            control_socket.close()
         if process is not None and process.stdin is not None:
             try:
                 process.stdin.close()
@@ -266,7 +283,7 @@ class Worker:
                 while True:
                     frame = self._next_frame()
                     frame_type = frame.get("type", "")
-                    if frame_type in ("delta", "reasoning", "status"):
+                    if frame_type in ("delta", "reasoning", "status", "tool_start", "tool_end"):
                         on_delta(frame)
                         continue
                     if frame_type == "approval_request":
@@ -291,6 +308,15 @@ class Worker:
                 # reach the shell as notices instead of being dropped.
                 with self.state_lock:
                     self.active_id = None
+
+    def control(self, kind, payload):
+        with self.control_lock:
+            writer = self.control_writer
+            if writer is None or self.process is None or self.process.poll() is not None:
+                raise RuntimeError("no active Hermes turn")
+            data = (json.dumps({"type": kind, **payload}, ensure_ascii=False) + "\n").encode("utf-8")
+            writer.write(data)
+            writer.flush()
 
     def shutdown(self):
         with self.lock:
@@ -327,6 +353,7 @@ def bridge_env():
     defaults = {
         "HERMES_PYTHON": find_python(home),
         "HERMES_WORKER": str(Path(home) / "shell/services/hermes_worker.py"),
+        "HERMES_ADMIN": str(Path(home) / "shell/services/hermes_admin.py"),
         "HERMES_ROOT": str(Path(home) / ".hermes/hermes-agent"),
         "HERMES_PYTHONPATH": default_pythonpath(home),
         "HERMES_WORKER_LOG": str(Path(home) / ".local/state/caelestia/hermes-worker.log"),
@@ -341,22 +368,48 @@ def bridge_env():
 class Bridge:
     def __init__(self, env):
         self.worker = Worker(env)
+        self.env = env
         self._approval_lock = threading.Lock()
         self._pending_approvals = {}
         self._chat_stream = None
+        self._admin_lock = threading.Lock()
         self.worker.on_orphan = self.forward_orphan
 
+    def run_admin(self, request):
+        """Run one administration command in Hermes's own Python."""
+        payload = {key: value for key, value in request.items()
+                   if key not in ("type", "id")}
+        child_env = os.environ.copy()
+        child_env.update({
+            "PYTHONPATH": self.env["HERMES_PYTHONPATH"],
+            "PYTHONUNBUFFERED": "1",
+        })
+        with self._admin_lock:
+            proc = subprocess.run(
+                [self.env["HERMES_PYTHON"], self.env["HERMES_ADMIN"]],
+                input=json.dumps(payload),
+                capture_output=True,
+                text=True,
+                timeout=150,
+                env=child_env,
+                cwd=self.env["HERMES_ROOT"],
+            )
+        output = (proc.stdout or "").strip()
+        if not output:
+            return {"ok": False, "error": (proc.stderr or "admin helper produced no output").strip()[-2000:]}
+        try:
+            return json.loads(output.splitlines()[-1])
+        except json.JSONDecodeError:
+            return {"ok": False, "error": output[-2000:]}
+
     def forward_orphan(self, frame):
-        """Relay a keep-alive provider frame (status/recall) that arrived after the turn."""
+        """Relay a keep-alive provider frame (status/recall/tool) that arrived after the turn."""
         stream = self._chat_stream
         if stream is None:
             return
+        out = {key: value for key, value in frame.items() if key != "v"}
         try:
-            write_line(stream, {
-                "type": frame.get("type", ""),
-                "id": frame.get("id", ""),
-                "text": frame.get("text", ""),
-            })
+            write_line(stream, out)
         except OSError:
             self._chat_stream = None
 
@@ -429,7 +482,9 @@ class Bridge:
                     delta = frame.get("text", "")
                     if isinstance(delta, str) and frame_type == "delta":
                         deltas.append(delta)
-                    write_line(stream, {"type": frame_type, "id": request_id, "text": delta})
+                    out = {key: value for key, value in frame.items() if key != "v"}
+                    out["id"] = request_id
+                    write_line(stream, out)
 
                 result = self.worker.request(
                     "chat",
@@ -438,6 +493,15 @@ class Bridge:
                     lambda frame: self.request_approval(frame, request_id, stream),
                 )
                 result["deltas"] = deltas
+            elif kind == "cancel":
+                self.worker.control("cancel", {"message": request.get("message") or ""})
+                result = {"type": "cancel_ack"}
+            elif kind == "steer":
+                self.worker.control("steer", {"text": request.get("text") or ""})
+                result = {"type": "steer_ack"}
+            elif kind == "admin":
+                result = self.run_admin(request)
+                result["type"] = "admin_result"
             elif kind == "reset":
                 result = self.worker.request(
                     "reset", {"conversation_id": request.get("conversation_id") or "default"},
@@ -451,8 +515,8 @@ class Bridge:
                 result = {"type": "killed"}
             else:
                 raise ValueError("unknown type: %s" % kind)
-            result["ok"] = True
             result["id"] = request_id
+            result.setdefault("ok", True)
             write_line(stream, result)
         except Exception as error:
             write_line(stream, {"ok": False, "id": request_id, "error": str(error)})
@@ -493,7 +557,7 @@ def handle_client(bridge, client):
             except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as error:
                 write_line(writer, {"ok": False, "error": str(error)})
                 continue
-            if request.get("type") == "chat":
+            if request.get("type") in ("chat", "admin"):
                 threading.Thread(
                     target=bridge.dispatch,
                     args=(request, writer),
