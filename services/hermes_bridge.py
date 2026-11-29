@@ -3,6 +3,7 @@
 
 import json
 import os
+import queue
 import select
 import signal
 import socket
@@ -128,6 +129,13 @@ class Worker:
         self.ipc_socket = None
         self.next_id = 1
         self.lock = threading.Lock()
+        # One reader for the worker's whole life: memory providers report on
+        # background threads after the turn, so those frames arrive with no
+        # request waiting for them.
+        self.frames = queue.Queue()
+        self.state_lock = threading.Lock()
+        self.active_id = None
+        self.on_orphan = None
 
     def _spawn(self):
         log_path = Path(self.env["HERMES_WORKER_LOG"])
@@ -167,7 +175,38 @@ class Worker:
         self.reader = parent_socket.makefile("rb", buffering=0)
         self.ipc_writer = parent_socket.makefile("wb", buffering=0)
         self.writer = self.process.stdin
+        self.frames = queue.Queue()
+        threading.Thread(target=self._pump, daemon=True).start()
         log("worker started pid=%d" % self.process.pid)
+
+    def _pump(self):
+        reader = self.reader
+        try:
+            while reader is not None:
+                frame = read_frame(reader)
+                if frame is None or not isinstance(frame, dict):
+                    break
+                frame_type = frame.get("type")
+                # Provider notices are not answered by a request: relay them
+                # whenever they land, including after the turn is already done.
+                if frame_type == "status":
+                    handler = self.on_orphan
+                    if handler is not None:
+                        handler(frame)
+                    continue
+                with self.state_lock:
+                    active = self.active_id
+                if frame.get("id") and frame.get("id") == active:
+                    self.frames.put(frame)
+                    continue
+                if frame_type in ("delta", "reasoning"):
+                    handler = self.on_orphan
+                    if handler is not None:
+                        handler(frame)
+        except (OSError, EOFError, ValueError, json.JSONDecodeError):
+            pass
+        finally:
+            self.frames.put(None)
 
     def _stop(self, force=False):
         process = self.process
@@ -201,6 +240,13 @@ class Worker:
             except OSError:
                 pass
 
+    def _next_frame(self):
+        frame = self.frames.get()
+        if frame is None:
+            self._stop(force=True)
+            raise EOFError("worker closed IPC")
+        return frame
+
     def request(self, kind, extra, on_delta, on_approval=None):
         with self.lock:
             if self.process is None or self.process.poll() is not None:
@@ -208,46 +254,43 @@ class Worker:
                 self._spawn()
             request_id = str(self.next_id)
             self.next_id += 1
+            # Claim the id before writing so an instant reply is never orphaned.
+            with self.state_lock:
+                self.active_id = request_id
             try:
                 write_frame(self.writer, {"v": 1, "type": kind, "id": request_id, **extra})
             except OSError:
                 self._stop(force=True)
                 raise
-            while True:
-                try:
-                    frame = read_frame(self.reader)
-                except (OSError, EOFError, ValueError, json.JSONDecodeError):
-                    self._stop(force=True)
-                    raise
-                if frame is None:
-                    self._stop(force=True)
-                    raise EOFError("worker closed IPC")
-                frame_id = frame.get("id", "") if isinstance(frame, dict) else ""
-                frame_type = frame.get("type", "") if isinstance(frame, dict) else ""
-                if not frame_id and frame_type == "ready":
-                    continue
-                if frame_id != request_id:
-                    continue
-                if frame_type in ("delta", "reasoning"):
-                    on_delta(frame)
-                    continue
-                if frame_type == "approval_request":
-                    try:
-                        choice = on_approval(frame) if on_approval else "deny"
-                    except Exception:
-                        log("approval request could not reach the desktop client")
-                        choice = "deny"
-                    write_frame(self.ipc_writer, {
-                        "v": 1,
-                        "type": "approval_result",
-                        "id": request_id,
-                        "approval_id": frame.get("approval_id", ""),
-                        "choice": choice if choice in ("once", "deny", "timeout") else "deny",
-                    })
-                    continue
-                if frame_type == "error":
-                    raise RuntimeError(frame.get("error", "worker error"))
-                return frame
+            try:
+                while True:
+                    frame = self._next_frame()
+                    frame_type = frame.get("type", "")
+                    if frame_type in ("delta", "reasoning", "status"):
+                        on_delta(frame)
+                        continue
+                    if frame_type == "approval_request":
+                        try:
+                            choice = on_approval(frame) if on_approval else "deny"
+                        except Exception:
+                            log("approval request could not reach the desktop client")
+                            choice = "deny"
+                        write_frame(self.ipc_writer, {
+                            "v": 1,
+                            "type": "approval_result",
+                            "id": request_id,
+                            "approval_id": frame.get("approval_id", ""),
+                            "choice": choice if choice in ("once", "deny", "timeout") else "deny",
+                        })
+                        continue
+                    if frame_type == "error":
+                        raise RuntimeError(frame.get("error", "worker error"))
+                    return frame
+            finally:
+                # Released so the provider's post-turn status/recall frames
+                # reach the shell as notices instead of being dropped.
+                with self.state_lock:
+                    self.active_id = None
 
     def shutdown(self):
         with self.lock:
@@ -300,6 +343,22 @@ class Bridge:
         self.worker = Worker(env)
         self._approval_lock = threading.Lock()
         self._pending_approvals = {}
+        self._chat_stream = None
+        self.worker.on_orphan = self.forward_orphan
+
+    def forward_orphan(self, frame):
+        """Relay a keep-alive provider frame (status/recall) that arrived after the turn."""
+        stream = self._chat_stream
+        if stream is None:
+            return
+        try:
+            write_line(stream, {
+                "type": frame.get("type", ""),
+                "id": frame.get("id", ""),
+                "text": frame.get("text", ""),
+            })
+        except OSError:
+            self._chat_stream = None
 
     def request_approval(self, frame, request_id, stream):
         approval_id = frame.get("approval_id") or ""
@@ -354,6 +413,7 @@ class Bridge:
                     "resolved": self.resolve_approval(request),
                 }
             elif kind == "chat":
+                self._chat_stream = stream
                 extra = {
                     "conversation_id": request.get("conversation_id") or "default",
                     "message": request.get("message") or "",

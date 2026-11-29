@@ -77,6 +77,13 @@ FAKE_WORKER = textwrap.dedent(
             else:
                 if message == "REASON":
                     emit({"v": 1, "type": "reasoning", "id": req_id, "text": "pondering"})
+                if message == "STATUS":
+                    emit({"v": 1, "type": "status", "id": req_id, "text": "Hindsight — saving"})
+                if message == "LATE":
+                    emit({"v": 1, "type": "delta", "id": req_id, "text": "late"})
+                    emit({"v": 1, "type": "done", "id": req_id, "text": "late", "messages": []})
+                    emit({"v": 1, "type": "status", "id": req_id, "text": "Hindsight — saving"})
+                    continue
                 answer = "echo:" + message
             conv = req.get("conversation_id") or "default"
             emit({"v": 1, "type": "delta", "id": req_id, "text": answer})
@@ -200,6 +207,22 @@ class HermesBridge(unittest.TestCase):
         first = self.receive()
         self.assertEqual((first["type"], first["text"]), ("reasoning", "pondering"))
         self.assertEqual(self.receive()["type"], "delta")
+
+    def test_status_frames_reach_the_client(self):
+        self.send({"type": "chat", "id": "status-chat", "message": "STATUS"})
+        first = self.receive()
+        self.assertEqual((first["type"], first["text"]), ("status", "Hindsight — saving"))
+
+    def test_status_after_done_still_reaches_the_client(self):
+        self.send({"type": "chat", "id": "late-chat", "message": "LATE"})
+        seen = {}
+        for _ in range(10):
+            response = self.receive()
+            seen[response.get("type")] = response.get("text")
+            if "done" in seen and "status" in seen:
+                break
+        self.assertEqual(seen.get("done"), "late")
+        self.assertEqual(seen.get("status"), "Hindsight — saving")
 
     def test_worker_crash_is_reported_and_next_request_respawns_it(self):
         failed, _ = self.exchange({

@@ -1291,12 +1291,37 @@ Singleton {
             appendHermesReasoning(msg.text || "");
             return;
         }
+        if (type === "status") {
+            appendHermesNotice(msg.text || "");
+            return;
+        }
         if (msg.ok !== true) {
             finishHermes(false, "", null, msg.error || "bridge failed");
             return;
         }
         if (type === "done")
             finishHermes(true, msg.text || "", msg.messages || [], "");
+    }
+
+    function appendHermesNotice(text) {
+        if (!text) return;
+        // Keep the streaming answer bubble last so deltas still land in it.
+        var index = chatHistory.count;
+        if (index > 0 && !chatHistory.get(index - 1).isUser)
+            index -= 1;
+        if (index > 0) {
+            var previous = chatHistory.get(index - 1);
+            if (!previous.isUser && previous.text === text && previous.isFinished)
+                return;
+        }
+        chatHistory.insert(index, {
+            "isUser": false,
+            "text": text,
+            "isFinished": true,
+            "thoughtText": "",
+            "toolCallsJson": "[]"
+        });
+        scrollToBottomRequested();
     }
 
     function appendHermesReasoning(text) {
