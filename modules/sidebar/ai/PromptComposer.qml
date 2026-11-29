@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import Caelestia.Config
 import qs.components
 import qs.components.controls
+import qs.components.filedialog
 import qs.services
 import M3Shapes
 
@@ -16,7 +17,7 @@ ColumnLayout {
     signal openHistoryRequested()
     signal openToolsSettingsRequested()
 
-    readonly property bool hasText: inputArea.text.trim().length > 0 || AiEngine.attachedImageBase64.length > 0
+    readonly property bool hasText: inputArea.text.trim().length > 0 || AiEngine.attachedImageBase64.length > 0 || AiEngine.readyAttachmentCount > 0
     readonly property bool toolsEnabled: GlobalConfig.ai.enableCelestialMode !== false
     readonly property bool agenticEnabled: GlobalConfig.ai.agenticMode === true
     readonly property bool hermesEnabled: AiEngine.hermesMode === true
@@ -69,10 +70,15 @@ ColumnLayout {
             if (slashMenu.acceptCurrent()) return;
         }
         if (AiEngine.isTyping) {
+            if (AiEngine.hermesMode && trimmed.length > 0) {
+                inputArea.clear();
+                AiEngine.sendHermesSteer(trimmed);
+                return;
+            }
             AiEngine.abortGeneration();
             return;
         }
-        if (!trimmed && !AiEngine.attachedImageBase64) return;
+        if (!trimmed && !AiEngine.attachedImageBase64 && AiEngine.readyAttachmentCount === 0) return;
         if (trimmed === "/learn") {
             inputArea.clear();
             executeSlashCommand("learn");
@@ -86,6 +92,73 @@ ColumnLayout {
         }
         inputArea.clear();
         AiEngine.sendPrompt(trimmed, false, "");
+    }
+
+    // Attached file pills (text extracted by the bridge)
+    StyledRect {
+        Layout.fillWidth: true
+        visible: AiEngine.attachedFiles.length > 0
+        implicitHeight: visible ? attachColumn.implicitHeight + Tokens.padding.small * 2 : 0
+        radius: Tokens.rounding.medium
+        color: Colours.tPalette.m3surfaceContainerHigh
+
+        ColumnLayout {
+            id: attachColumn
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: Tokens.padding.small
+            spacing: 2
+
+            Repeater {
+                model: AiEngine.attachedFiles
+
+                delegate: RowLayout {
+                    id: attachRow
+                    required property var modelData
+                    required property int index
+                    Layout.fillWidth: true
+                    spacing: Tokens.spacing.small
+
+                    MaterialIcon {
+                        text: attachRow.modelData.status === "error" ? "error" : "description"
+                        color: attachRow.modelData.status === "error"
+                            ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
+                        fontStyle: Tokens.font.icon.small
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: attachRow.modelData.name +
+                            (attachRow.modelData.status === "loading" ? qsTr("  · reading…")
+                                : attachRow.modelData.status === "error" ? qsTr("  · unreadable")
+                                : qsTr("  · ready"))
+                        color: attachRow.modelData.status === "error"
+                            ? Colours.palette.m3error : Colours.palette.m3onSurface
+                        font: Tokens.font.label.small
+                        elide: Text.ElideMiddle
+                    }
+
+                    Item {
+                        implicitWidth: 22
+                        implicitHeight: 22
+
+                        StateLayer {
+                            radius: Tokens.rounding.full
+                            color: Colours.palette.m3onSurface
+                            onClicked: AiEngine.removeAttachment(attachRow.index)
+                        }
+
+                        MaterialIcon {
+                            anchors.centerIn: parent
+                            text: "close"
+                            fontStyle: Tokens.font.icon.small
+                            color: Colours.palette.m3onSurfaceVariant
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // Attached Screenshot Preview Pill (if present)
@@ -354,6 +427,34 @@ ColumnLayout {
                     }
                 }
 
+                // File Attachment Chip
+                StyledRect {
+                    id: attachChip
+                    implicitWidth: 26
+                    implicitHeight: 26
+                    radius: 13
+                    color: AiEngine.attachedFiles.length > 0
+                        ? Colours.palette.m3secondaryContainer
+                        : Colours.tPalette.m3surfaceContainerHigh
+
+                    Behavior on color { CAnim {} }
+
+                    StateLayer {
+                        radius: 13
+                        color: Colours.palette.m3onSurface
+                        onClicked: attachDialog.open()
+                    }
+
+                    MaterialIcon {
+                        anchors.centerIn: parent
+                        text: "attach_file"
+                        fontStyle: Tokens.font.icon.small
+                        color: AiEngine.attachedFiles.length > 0
+                            ? Colours.palette.m3onSecondaryContainer
+                            : Colours.palette.m3onSurfaceVariant
+                    }
+                }
+
                 // Vision Screenshot Capture Chip (only visible when model supports vision)
                 StyledRect {
                     id: visionChip
@@ -565,5 +666,16 @@ ColumnLayout {
                 }
             }
         }
+    }
+
+    FileDialog {
+        id: attachDialog
+        title: qsTr("Attach a file")
+        filterLabel: qsTr("Documents and source")
+        filters: ["pdf", "docx", "xlsx", "csv", "txt", "md", "json", "yaml", "yml",
+                  "xml", "html", "css", "js", "ts", "tsx", "jsx", "py", "sh", "c",
+                  "h", "cpp", "hpp", "rs", "go", "java", "kt", "lua", "qml", "sql",
+                  "toml", "ini", "conf", "log"]
+        onAccepted: path => AiEngine.attachFiles([path.toString()])
     }
 }

@@ -235,6 +235,9 @@ QtObject {
                 Component {
                     FocusPanel {}
                 }
+                Component {
+                    AiHermesPanel {}
+                }
             }
         },
         Component {

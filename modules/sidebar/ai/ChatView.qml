@@ -145,6 +145,13 @@ Item {
                             height: 1
                         }
 
+                        StyledText {
+                            visible: AiEngine.isTyping && AiEngine.turnElapsedSeconds > 0
+                            text: AiEngine.turnElapsedSeconds + "s"
+                            color: Colours.palette.m3outline
+                            font: Tokens.font.label.small
+                        }
+
                         Item {
                             visible: AiEngine.currentThoughtText !== ""
                             width: thoughtRowFooter.implicitWidth
