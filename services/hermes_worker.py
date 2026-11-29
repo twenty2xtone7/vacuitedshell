@@ -205,7 +205,9 @@ def _agent_for(conversation_id, model):
         kwargs = {
             "model": wanted,
             "quiet_mode": True,
-            "skip_memory": True,
+            # Keep Hermes's memory stack on: the hindsight provider registers
+            # hindsight_recall/reflect/retain as native tools.
+            "skip_memory": False,
             "skip_context_files": True,
             "max_iterations": 16,
             # None = Hermes's full toolset, resolved from its own registry.

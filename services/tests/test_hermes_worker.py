@@ -40,6 +40,8 @@ STUB = textwrap.dedent(
                 decision = callback("sudo systemctl restart demo", "service restart", title="Allow restart?")
                 toolsets = self.kwargs.get("enabled_toolsets")
                 answer = decision + "|" + ("all" if toolsets is None else ",".join(toolsets))
+            elif user_message == "MEMORY-CHECK":
+                answer = "skip_memory=" + str(self.kwargs.get("skip_memory"))
             elif user_message == "REASON":
                 self.reasoning_callback("weighing ")
                 self.reasoning_callback("options")
@@ -248,6 +250,23 @@ class WorkerProtocol(unittest.TestCase):
         finally:
             reader.close()
             ipc.close()
+            self.stop(proc)
+
+    def test_memory_provider_stays_enabled(self):
+        proc = self.start()
+        try:
+            self.assertEqual(read_frame(proc.stdout)["type"], "ready")
+            proc.stdin.write(frame({
+                "v": 1, "type": "chat", "id": "m", "conversation_id": "c",
+                "message": "MEMORY-CHECK",
+            }))
+            proc.stdin.flush()
+            while True:
+                msg = read_frame(proc.stdout)
+                if msg["type"] != "delta":
+                    break
+            self.assertEqual(msg["text"], "skip_memory=False")
+        finally:
             self.stop(proc)
 
     def test_reasoning_streams_before_the_answer(self):
