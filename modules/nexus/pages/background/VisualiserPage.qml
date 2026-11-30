@@ -38,9 +38,10 @@ PageBase {
         MenuItem { text: qsTr("Center") }
     ]
 
-    readonly property list<string> layoutValues: ["split", "full"]
+    readonly property list<string> layoutValues: ["split", "symmetric", "full"]
     readonly property list<MenuItem> layoutItems: [
         MenuItem { text: qsTr("Split (Center gap)") },
+        MenuItem { text: qsTr("Symmetric (No gap)") },
         MenuItem { text: qsTr("Full width") }
     ]
 
@@ -137,7 +138,7 @@ PageBase {
     function resetDefaults(): void {
         const keys = [
             "autoHide", "blur", "renderer", "style", "position", "layout", "mirrored",
-            "heightScale", "opacity", "rounding", "spacing", "gradientMode",
+            "heightScale", "opacity", "rounding", "spacing", "centerGap", "gradientMode",
             "primaryColorRole", "secondaryColorRole", "accentColorRole", "glow",
             "sensitivity", "attackMs", "decayMs", "beatReactivity", "monstercat",
             "idleMode", "idleTimeout", "options"
@@ -199,6 +200,7 @@ PageBase {
                 heightScale: Math.min(0.8, root.visConfig.heightScale * 1.4)
                 rounding: Tokens.rounding.medium * root.visConfig.rounding * 0.6
                 spacing: Tokens.spacing.extraSmall * root.visConfig.spacing * 0.6
+                centerGap: root.visConfig.centerGap
                 gradientMode: root.visConfig.gradientMode
                 primaryColor: Qt.alpha(root.resolveM3Color(root.visConfig.primaryColorRole), root.visConfig.opacity)
                 secondaryColor: Qt.alpha(root.resolveM3Color(root.visConfig.secondaryColorRole), root.visConfig.opacity)
@@ -542,6 +544,22 @@ PageBase {
                     root.visConfig.layout = root.layoutValues[idx];
                     root.targetConfig.save();
                 }
+            }
+            enabled: root.isEnabled
+        }
+
+        SliderRow {
+            visible: root.visConfig.layout === "split"
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            Layout.fillWidth: true
+            label: qsTr("Center gap")
+            configNode: root.visConfig
+            propertyName: "centerGap"
+            value: Math.min(1.0, Math.max(0.0, root.visConfig.centerGap / 0.8))
+            valueLabel: Math.round(value * 80) + "%"
+            onMoved: v => {
+                root.visConfig.centerGap = Math.min(0.8, Math.max(0.0, v * 0.8));
+                root.targetConfig.save();
             }
             enabled: root.isEnabled
         }

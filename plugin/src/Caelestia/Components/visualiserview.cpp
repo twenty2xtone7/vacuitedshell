@@ -394,10 +394,12 @@ QSGNode* VisualiserView::updatePaintNode(QSGNode* oldNode, UpdatePaintNodeData* 
     material->m_params0[2] = static_cast<float>(std::max(0.0, m_spacing));
     material->m_params0[3] = static_cast<float>(std::clamp(m_heightScale, 0.1, 0.8));
 
+    const bool isFull = (m_layout == u"full"_s);
+    const bool isSymmetric = (m_layout == u"symmetric"_s);
     material->m_params1[0] = static_cast<float>(resolveEdgeIndex());
-    material->m_params1[1] = (m_layout == u"full"_s) ? 1.0f : 0.0f;
+    material->m_params1[1] = isFull ? 1.0f : 0.0f;
     material->m_params1[2] = m_mirrored ? 1.0f : 0.0f;
-    material->m_params1[3] = 0.2f;
+    material->m_params1[3] = isSymmetric ? 0.0f : static_cast<float>(std::clamp(m_centerGap, 0.0, 0.9));
 
     material->m_params2[0] = static_cast<float>(resolveGradientIndex());
     material->m_params2[1] = static_cast<float>(std::clamp(m_glow, 0.0, 1.0));
@@ -516,6 +518,16 @@ void VisualiserView::setSpacing(qreal spacing) {
         return;
     m_spacing = spacing;
     emit spacingChanged();
+    update();
+}
+
+qreal VisualiserView::centerGap() const { return m_centerGap; }
+
+void VisualiserView::setCenterGap(qreal centerGap) {
+    if (qFuzzyCompare(m_centerGap + 1.0, centerGap + 1.0))
+        return;
+    m_centerGap = centerGap;
+    emit centerGapChanged();
     update();
 }
 

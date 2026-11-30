@@ -129,12 +129,13 @@ void main() {
     if (!isFull) {
         float halfGap = splitGap * 0.5;
         float distCenter = abs(uSpan - 0.5);
-        if (distCenter < halfGap) {
+        if (halfGap > 0.0005 && distCenter < halfGap) {
             fragColor = vec4(0.0);
             return;
         }
         uFreq = clamp((distCenter - halfGap) / max(0.5 - halfGap, 0.01), 0.0, 1.0);
-        wingMask = smoothstep(halfGap, halfGap + 0.04, distCenter);
+        float gapBlend = smoothstep(0.0, 0.02, halfGap);
+        wingMask = mix(1.0, smoothstep(halfGap, halfGap + 0.04, distCenter), gapBlend);
     }
 
     int countInt = int(waveLayers + 0.5);

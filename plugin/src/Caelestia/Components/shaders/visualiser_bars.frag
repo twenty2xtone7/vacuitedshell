@@ -118,7 +118,10 @@ void main() {
     bool reverse = false;
 
     if (!isFull) {
-        float wingW = spanLen * (1.0 - splitGap) * 0.5;
+        float maxCenterS = max((spanLen - float(2 * barCount)) / float(max(2 * barCount - 1, 1)), 0.0);
+        float minCenterGap = min(spacing, maxCenterS);
+        float gapPx = max(spanLen * splitGap, minCenterGap);
+        float wingW = max((spanLen - gapPx) * 0.5, 1.0);
         if (spanPos < wingW) {
             groupOffset = 0.0;
             groupWidth = wingW;
@@ -133,7 +136,7 @@ void main() {
         }
     }
 
-    float safeSpacing = min(spacing, max(groupWidth / float(barCount) - 1.0, 0.0));
+    float safeSpacing = barCount > 1 ? min(spacing, max((groupWidth - float(barCount)) / float(barCount - 1), 0.0)) : 0.0;
     float slotWidth = (groupWidth + safeSpacing) / float(barCount);
     float barWidth = max(1.0, slotWidth - safeSpacing);
     float localX = spanPos - groupOffset;
