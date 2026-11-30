@@ -74,8 +74,10 @@ void VisualiserBars::paint(QPainter* painter) {
     if (m_singleRow) {
         drawGroup(painter, 0, w, false);
     } else {
-        drawGroup(painter, 0, w * 0.4, true);
-        drawGroup(painter, w * 0.6, w * 0.4, false);
+        const qreal gap = std::clamp(m_centerGap, 0.0, 0.9);
+        const qreal sideWidth = w * (1.0 - gap) / 2.0;
+        drawGroup(painter, 0, sideWidth, true);
+        drawGroup(painter, w - sideWidth, sideWidth, false);
     }
 }
 
@@ -194,6 +196,7 @@ QColor VisualiserBars::primaryColor() const {
 void VisualiserBars::setPrimaryColor(const QColor& color) {
     if (m_primaryColor == color)
         return;
+
     m_primaryColor = color;
     emit primaryColorChanged();
     update();
@@ -206,6 +209,7 @@ QColor VisualiserBars::secondaryColor() const {
 void VisualiserBars::setSecondaryColor(const QColor& color) {
     if (m_secondaryColor == color)
         return;
+
     m_secondaryColor = color;
     emit secondaryColorChanged();
     update();
@@ -216,8 +220,9 @@ qreal VisualiserBars::rounding() const {
 }
 
 void VisualiserBars::setRounding(qreal rounding) {
-    if (qFuzzyCompare(m_rounding, rounding))
+    if (qFuzzyCompare(m_rounding + 1.0, rounding + 1.0))
         return;
+
     m_rounding = rounding;
     emit roundingChanged();
     update();
@@ -228,10 +233,24 @@ qreal VisualiserBars::spacing() const {
 }
 
 void VisualiserBars::setSpacing(qreal spacing) {
-    if (qFuzzyCompare(m_spacing, spacing))
+    if (qFuzzyCompare(m_spacing + 1.0, spacing + 1.0))
         return;
+
     m_spacing = spacing;
     emit spacingChanged();
+    update();
+}
+
+qreal VisualiserBars::centerGap() const {
+    return m_centerGap;
+}
+
+void VisualiserBars::setCenterGap(qreal centerGap) {
+    if (qFuzzyCompare(m_centerGap + 1.0, centerGap + 1.0))
+        return;
+
+    m_centerGap = centerGap;
+    emit centerGapChanged();
     update();
 }
 
@@ -242,6 +261,7 @@ int VisualiserBars::animationDuration() const {
 void VisualiserBars::setAnimationDuration(int duration) {
     if (m_animationDuration == duration)
         return;
+
     m_animationDuration = duration;
     emit animationDurationChanged();
 }

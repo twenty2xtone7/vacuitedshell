@@ -13,7 +13,6 @@ import qs.components.containers
 import qs.services
 import qs.modules.bar
 import qs.modules.session as Session
-import qs.daemons
 
 StyledWindow {
     id: root
