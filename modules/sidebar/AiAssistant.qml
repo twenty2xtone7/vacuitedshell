@@ -25,6 +25,14 @@ Item {
         }
     }
 
+    Connections {
+        target: AiEngine
+        function onIsExpandedChanged() {
+            if (AiEngine.isExpanded)
+                Qt.callLater(() => composer.focusInput());
+        }
+    }
+
     Component.onCompleted: {
         if (Visibilities.pendingNewChat) {
             Visibilities.pendingNewChat = false;
@@ -39,7 +47,14 @@ Item {
 
         // Chat View + Morphing Docked Composer
         Item {
-            anchors.fill: parent
+            id: chatColumn
+
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.horizontalCenter: parent.horizontalCenter
+            // Keep the conversation readable in the expanded surface while
+            // still tracking the container width during the morph.
+            width: Math.min(parent.width, 1024)
             opacity: !AiEngine.isHistoryOpen ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.InOutQuad } }

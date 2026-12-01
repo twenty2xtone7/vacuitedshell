@@ -583,6 +583,12 @@ ColumnLayout {
                             }
 
                             Keys.onPressed: event => {
+                                if (event.key === Qt.Key_Escape && AiEngine.isExpanded
+                                    && !AiEngine.selectorOpen && !slashMenu.isOpen) {
+                                    AiEngine.setExpanded(false);
+                                    event.accepted = true;
+                                    return;
+                                }
                                 if (AiEngine.selectorOpen) {
                                     if (event.key === Qt.Key_Up) {
                                         inlineModelPicker.moveUp();

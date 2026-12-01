@@ -69,6 +69,19 @@ Region {
         width: panel.width * (1 - root.panels.sidebar.offsetScale) + root.borderThickness
     }
 
+    // The expanded Horizon panel floats above the sidebar, so its box has to be
+    // carved out of the click-through mask too. Without this the mask lets
+    // clicks fall through to the desktop and the focus grab collapses the panel.
+    Region {
+        id: expandedChatRegion
+
+        x: root.panels.expandedChat.targetX + root.panels.leftMargin - 2
+        y: root.panels.expandedChat.targetY + root.panels.topMargin - 2
+        width: root.panels.expandedChat.surfaceActive ? root.panels.expandedChat.targetWidth + 4 : 0
+        height: root.panels.expandedChat.surfaceActive ? root.panels.expandedChat.targetHeight + 4 : 0
+        intersection: Intersection.Subtract
+    }
+
     R {
         id: osdRegion
 

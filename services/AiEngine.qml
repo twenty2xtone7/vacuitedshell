@@ -34,6 +34,20 @@ Singleton {
     property string modelQuery: ""
     property var expandedSections: ({})
 
+    // Expanded Horizon surface: the sidebar chat is reparented into a large
+    // centred panel inside the drawers surface instead of opening a window.
+    property bool isExpanded: false
+
+    function setExpanded(value: bool): void {
+        if (isExpanded === value)
+            return;
+        if (value) {
+            selectorOpen = false;
+            isHistoryOpen = false;
+        }
+        isExpanded = value;
+    }
+
     // --- Session list controls ---
     property string sessionSearch: ""
     property bool showArchived: false

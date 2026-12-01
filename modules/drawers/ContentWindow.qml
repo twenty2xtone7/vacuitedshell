@@ -140,6 +140,8 @@ StyledWindow {
             root.screenState.dashboard = false;
             panels.popouts.hasCurrent = false;
             bar.closeTray();
+            if (AiEngine.isExpanded)
+                AiEngine.setExpanded(false);
         }
     }
 

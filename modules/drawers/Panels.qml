@@ -9,6 +9,7 @@ import qs.modules.notifications as Notifications
 import qs.modules.osd as Osd
 import qs.modules.session as Session
 import qs.modules.sidebar as Sidebar
+import qs.modules.sidebar.ai as SidebarAi
 import qs.modules.utilities as Utilities
 import qs.modules.bar.popouts as BarPopouts
 import qs.modules.utilities.toasts as Toasts
@@ -37,6 +38,7 @@ Item {
     readonly property alias toasts: toasts
     readonly property alias sidebar: sidebar
     readonly property alias workspaceOverview: workspaceOverview
+    readonly property alias expandedChat: expandedChat
 
     readonly property real leftMargin: anchors.leftMargin
     readonly property real rightMargin: anchors.rightMargin
@@ -288,5 +290,12 @@ Item {
         screen: root.screen
 
         anchors.left: parent.left
+    }
+
+    SidebarAi.ExpandedChat {
+        id: expandedChat
+
+        sidebarItem: sidebar
+        assistantItem: sidebar.aiAssistantItem
     }
 }

@@ -14,6 +14,10 @@ Item {
     property var utilities
     readonly property Props props: Props {}
 
+    // Exposed so the expanded Horizon surface can borrow the live chat UI
+    // instead of building a second copy of the conversation.
+    readonly property Item aiAssistantItem: content.item ? content.item.aiAssistantItem : null
+
     readonly property bool shouldBeActive: screenState.sidebar && Config.sidebar.enabled
 
     // Same warm-up as the dashboard: build once after startup so the opening animation

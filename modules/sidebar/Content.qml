@@ -24,6 +24,8 @@ Item {
 
     onActiveTabChanged: Visibilities.currentSidebarTab = root.activeTab
 
+    readonly property Item aiAssistantItem: aiAssistant
+
     readonly property bool aiAvailable: GlobalConfig.ai.enableOllama !== false
 
     readonly property var sidebarTabs: {
@@ -64,6 +66,8 @@ Item {
                 root.checkTabs();
                 Visibilities.currentSidebarTab = root.activeTab;
             } else {
+                if (AiEngine.isExpanded)
+                    AiEngine.setExpanded(false);
                 Visibilities.initialSidebarTab = "notifications";
                 Visibilities.currentSidebarTab = "";
             }
@@ -151,6 +155,37 @@ Item {
                         MaterialIcon {
                             anchors.centerIn: parent
                             text: "add"
+                            fontStyle: Tokens.font.icon.small
+                            color: Colours.palette.m3onSurfaceVariant
+                        }
+                    }
+
+                    StyledRect {
+                        id: headerExpandBtn
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: Tokens.padding.medium + (headerNewChatBtn.shown ? headerNewChatBtn.width + Tokens.spacing.small : 0)
+                        readonly property bool shown: root.activeTab === "ai" && !AiEngine.isHistoryOpen
+                        implicitWidth: 34
+                        implicitHeight: 34
+                        radius: Tokens.rounding.full
+                        color: Colours.tPalette.m3surfaceContainer
+                        opacity: shown ? 1 : 0
+                        scale: shown ? 1 : 0.75
+                        visible: opacity > 0.01
+
+                        Behavior on x { Anim { type: Anim.DefaultSpatial } }
+                        Behavior on opacity { Anim { type: Anim.DefaultEffects } }
+                        Behavior on scale { Anim { type: Anim.DefaultSpatial } }
+
+                        StateLayer {
+                            radius: Tokens.rounding.full
+                            color: Colours.palette.m3onSurface
+                            onClicked: AiEngine.setExpanded(true)
+                        }
+
+                        MaterialIcon {
+                            anchors.centerIn: parent
+                            text: "open_in_full"
                             fontStyle: Tokens.font.icon.small
                             color: Colours.palette.m3onSurfaceVariant
                         }
@@ -333,6 +368,8 @@ Item {
 
                 // Content Panel Stack
                 Item {
+                    id: contentStack
+
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
@@ -354,8 +391,8 @@ Item {
 
                     AiAssistant {
                         id: aiAssistant
-                        anchors.top: parent.top
-                        anchors.bottom: parent.bottom
+                        y: 0
+                        height: parent.height
                         width: parent.width
                         x: root.activeTab === "ai" ? 0 : (root.activeTabIndex < 1 ? width : -width)
                         opacity: root.activeTab === "ai" ? 1 : 0
