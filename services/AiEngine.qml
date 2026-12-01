@@ -859,6 +859,8 @@ Singleton {
                 targetSess = sessions[i];
                 var msgs = targetSess.messages || [];
                 for (var j = 0; j < msgs.length; j++) {
+                    if (root.hermesMode && root.isMemoryNotice(msgs[j].text))
+                        continue;
                     chatHistory.append({
                         "isUser": msgs[j].isUser === true,
                         "text": msgs[j].text || "",
@@ -1626,12 +1628,7 @@ Singleton {
             // Hermes emits provider notices when Hindsight saves memory. Those
             // are internal bookkeeping and should not appear as chat bubbles.
             var notice = msg.text || "";
-            var lower = notice.toLowerCase();
-            if (lower.indexOf("hindsight") !== -1)
-                return;
-            if (lower.indexOf("memory") !== -1
-                && (lower.indexOf("sav") !== -1 || lower.indexOf("stor") !== -1
-                    || lower.indexOf("remember") !== -1 || lower.indexOf("wrote") !== -1))
+            if (root.isMemoryNotice(notice))
                 return;
             appendHermesNotice(notice);
             return;
@@ -1722,8 +1719,17 @@ Singleton {
         scrollToBottomRequested();
     }
 
+    function isMemoryNotice(text) {
+        var lower = String(text || "").toLowerCase();
+        if (lower.indexOf("hindsight") !== -1)
+            return true;
+        return lower.indexOf("memory") !== -1
+            && (lower.indexOf("sav") !== -1 || lower.indexOf("stor") !== -1
+                || lower.indexOf("remember") !== -1 || lower.indexOf("wrote") !== -1);
+    }
+
     function appendHermesNotice(text) {
-        if (!text) return;
+        if (!text || root.isMemoryNotice(text)) return;
         // Keep the streaming answer bubble last so deltas still land in it.
         var index = chatHistory.count;
         if (index > 0 && !chatHistory.get(index - 1).isUser)
@@ -1785,6 +1791,16 @@ Singleton {
         if (Array.isArray(messages))
             _hermesMessages = messages;
         var shown = ok ? (replyText || "") : ("Hermes error: " + (errorText || "bridge failed"));
+        if (ok && shown !== "") {
+            // Strip memory-provider notices that Hermes may prepend to a reply.
+            var lines = shown.split("\n");
+            var kept = [];
+            for (var li = 0; li < lines.length; li++) {
+                if (!root.isMemoryNotice(lines[li]))
+                    kept.push(lines[li]);
+            }
+            shown = kept.join("\n").trim();
+        }
         if (chatHistory.count > 0) {
             var last = chatHistory.count - 1;
             // Deltas already drew the answer; only correct it when they disagree.
