@@ -291,8 +291,17 @@ class Worker:
             try:
                 write_frame(self.writer, {"v": 1, "type": kind, "id": request_id, **extra})
             except OSError:
+                # The worker can die between turns; the first write then hits a
+                # closed pipe. Respawn once and retry so the user's first message
+                # does not surface "Broken pipe".
+                log("worker pipe closed; respawning for retry")
                 self._stop(force=True)
-                raise
+                self._spawn()
+                request_id = str(self.next_id)
+                self.next_id += 1
+                with self.state_lock:
+                    self.active_id = request_id
+                write_frame(self.writer, {"v": 1, "type": kind, "id": request_id, **extra})
             try:
                 while True:
                     frame = self._next_frame()
@@ -499,12 +508,27 @@ class Bridge:
                     out["id"] = request_id
                     write_line(stream, out)
 
-                result = self.worker.request(
-                    "chat",
-                    extra,
-                    on_delta,
-                    lambda frame: self.request_approval(frame, request_id, stream),
-                )
+                approvals = {"sent": False}
+
+                def on_approval(frame):
+                    approvals["sent"] = True
+                    return self.request_approval(frame, request_id, stream)
+
+                def run_chat():
+                    return self.worker.request("chat", extra, on_delta, on_approval)
+
+                try:
+                    result = run_chat()
+                except (OSError, EOFError) as error:
+                    # A worker that died between turns (or a pipe inherited from
+                    # a previous shell) fails the very first request. If nothing
+                    # was streamed or approved yet, restart the worker and retry
+                    # once so the user does not see "Broken pipe".
+                    if deltas or approvals["sent"]:
+                        raise
+                    log("chat transport error (%r); restarting worker and retrying" % error)
+                    self.worker.kill()
+                    result = run_chat()
                 result["deltas"] = deltas
             elif kind == "cancel":
                 self.worker.control("cancel", {"message": request.get("message") or ""})
