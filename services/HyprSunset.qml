@@ -52,6 +52,21 @@ Singleton {
             start(temp);
     }
 
+    // Change warmth without changing the on/off state. Used by the radial
+    // night-mode panel, where the switch owns activation.
+    function setTemperature(temp): void {
+        const t = Math.round(Number(temp));
+        if (!isFinite(t))
+            return;
+        const clamped = Math.max(1000, Math.min(6500, t));
+        if (sunsetAdapter.temperature === clamped)
+            return;
+        sunsetAdapter.temperature = clamped;
+        _save();
+        if (sunsetAdapter.active)
+            _sendIpc(clamped);
+    }
+
     // IPC: queue-based so we never miss the latest value during rapid slider moves
     function _sendIpc(temp: int): void {
         if (ipcProc.running) {

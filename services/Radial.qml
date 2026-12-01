@@ -292,9 +292,14 @@ Singleton {
         }
     }
 
+    // Night mode is the only slot with a secondary (right-click) surface.
+    // Keep the recognition in one place so the slot and the host agree.
+    function isNightModeItem(item: var): bool {
+        return item?.type === "caelestia" && item?.value === "toggleNightMode";
+    }
+
     function runCaelestiaAction(name: string): void {
-        const state = ShellState.forActive();
-        const toggle = key => {
+        const state = ShellState.forActive();        const toggle = key => {
             if (state && typeof state[key] === "boolean")
                 state[key] = !state[key];
         };

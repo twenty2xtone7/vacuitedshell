@@ -23,6 +23,10 @@ Item {
     // Injects the screen-bounds clamp from the host window
     property var clampOffset: (o => o)
 
+    signal contextRequested()
+
+    readonly property bool hasContextMenu: Radial.isNightModeItem(itemData)
+
     readonly property var offset: clampOffset(Radial.offsetFor(index, count, radius))
     readonly property bool toRight: offset.x >= 0
     readonly property bool toBottom: offset.y > 8
@@ -109,10 +113,20 @@ Item {
             radius: parent.radius
             disabled: !Radial.open
             color: root.selected ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurface
+            acceptedButtons: Qt.LeftButton | (root.hasContextMenu ? Qt.RightButton : Qt.NoButton)
+
+            Accessible.role: Accessible.Button
+            Accessible.name: String(root.itemData?.label ?? "")
+            Accessible.description: root.hasContextMenu ? qsTr("Left click toggles night mode. Right click opens settings.") : ""
 
             onContainsMouseChanged: root.hovered = containsMouse
             onEntered: Radial.selectedIndex = root.index
-            onClicked: Radial.activate(root.index)
+            onClicked: mouse => {
+                if (mouse.button === Qt.RightButton)
+                    root.contextRequested();
+                else
+                    Radial.activate(root.index);
+            }
         }
     }
 

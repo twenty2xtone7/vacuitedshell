@@ -46,6 +46,7 @@ Variants {
 
         readonly property real itemSize: contentItem.Tokens.padding.extraLargeIncreased * 2
         readonly property real edgePadding: contentItem.Tokens.padding.extraLarge
+        property int nightPanelIndex: -1
 
         // Menu origin, derived from the configured anchor
         readonly property point origin: {
@@ -102,6 +103,34 @@ Variants {
             );
         }
 
+        // Night mode's right-click surface. The slot itself only reports the
+        // request; positioning and clamping stay with the full-screen host.
+        function openNightPanel(index: int): void {
+            if (index < 0 || index >= Radial.items.length || !Radial.isNightModeItem(Radial.items[index]))
+                return;
+            const offset = clampOffset(Radial.offsetFor(index, Radial.items.length, radius));
+            nightPanel.anchorPoint = Qt.point(origin.x + offset.x, origin.y + offset.y);
+            nightPanel.anchorRadius = itemSize / 2 + contentItem.Tokens.padding.small;
+            nightPanel.open = true;
+            nightPanelIndex = index;
+        }
+
+        function closeNightPanel(): void {
+            nightPanel.open = false;
+            nightPanelIndex = -1;
+            if (Radial.open)
+                keyForwarder.forceActiveFocus();
+        }
+
+        Connections {
+            target: Radial
+
+            function onOpenChanged(): void {
+                if (!Radial.open)
+                    win.closeNightPanel();
+            }
+        }
+
         // No scrim: the radial floats over the current view without dimming,
         // and clicks outside the menu still close it via the MouseArea below.
 
@@ -118,6 +147,11 @@ Variants {
                 if (!Radial.open)
                     return;
                 if (event.key === Qt.Key_Escape) {
+                    if (nightPanel.open) {
+                        win.closeNightPanel();
+                        event.accepted = true;
+                        return;
+                    }
                     Radial.hide();
                     event.accepted = true;
                     return;
@@ -199,6 +233,8 @@ Variants {
                     clampOffset: win.clampOffset
                     selected: Radial.selectedIndex === index
                     expanded: Radial.selectedIndex === index
+
+                    onContextRequested: win.openNightPanel(index)
                 }
             }
 
@@ -238,6 +274,13 @@ Variants {
                     onClicked: Radial.activateCenter()
                 }
             }
+        }
+
+        NightModePanel {
+            id: nightPanel
+
+            z: 100
+            onDismissRequested: win.closeNightPanel()
         }
     }
 }
