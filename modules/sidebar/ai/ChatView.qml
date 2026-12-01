@@ -18,19 +18,45 @@ Item {
     // constant, so without this the visible messages drift as the viewport and
     // bubble heights change.
     property bool atBottom: true
+    property bool userAway: false
     property int topIndex: 0
     property bool applyingAnchor: false
     property bool anchorQueued: false
+    property real lastContentY: 0
 
     function updateAnchor(): void {
         if (root.applyingAnchor)
             return;
         const max = Math.max(0, listView.contentHeight - listView.height);
-        root.atBottom = max <= 0 || listView.contentY >= max - 2;
-        if (!root.atBottom) {
+        const nearBottom = max <= 0 || listView.contentY >= max - 24;
+
+        root.atBottom = nearBottom;
+        if (nearBottom) {
+            // Delay clearing so transient growth in Hermes does not make the
+            // jump pill blink; it settles hidden once we are really at rest.
+            hideJump.restart();
+        } else {
+            hideJump.stop();
+            const movedUp = listView.contentY < root.lastContentY - 1;
+            if (movedUp && (listView.moving || listView.dragging || listView.flicking))
+                root.userAway = true;
+        }
+        root.lastContentY = listView.contentY;
+
+        if (!nearBottom) {
             const index = listView.indexAt(listView.width / 2, listView.contentY + 2);
             if (index >= 0)
                 root.topIndex = index;
+        }
+    }
+
+    Timer {
+        id: hideJump
+
+        interval: 500
+        onTriggered: {
+            if (root.atBottom)
+                root.userAway = false;
         }
     }
 
@@ -64,11 +90,15 @@ Item {
         target: AiEngine
         function onScrollToBottomRequested() {
             root.atBottom = true;
+            root.userAway = false;
+            hideJump.stop();
             listView.positionViewAtEnd();
         }
         function onIsThinkingChanged() {
             if (AiEngine.isThinking) {
                 root.atBottom = true;
+                root.userAway = false;
+                hideJump.stop();
                 Qt.callLater(() => listView.positionViewAtEnd());
             }
         }
@@ -266,6 +296,67 @@ Item {
 
         delegate: MessageBubble {
             width: listView.width
+        }
+    }
+
+    // Jump-to-latest pill, shown once the user scrolls away from the newest
+    // message. Kept at the top-right of the chat column like the opencode UI.
+    StyledRect {
+        id: jumpToLatest
+
+        readonly property bool shown: root.userAway && AiEngine.chatHistory.count > 0 && !shellPermissionCard.visible
+
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        anchors.bottomMargin: Tokens.padding.small
+        anchors.rightMargin: Tokens.padding.small
+        implicitWidth: jumpRow.implicitWidth + Tokens.padding.large * 2
+        implicitHeight: 32
+        radius: Tokens.rounding.full
+        color: jumpState.containsMouse
+            ? Colours.tPalette.m3surfaceContainerHighest
+            : Colours.tPalette.m3surfaceContainerHigh
+        opacity: shown ? 1 : 0
+        scale: shown ? 1 : 0.92
+        visible: opacity > 0.01
+        z: 20
+
+        Behavior on color { CAnim {} }
+        Behavior on opacity { Anim { type: Anim.DefaultEffects } }
+        Behavior on scale { Anim { type: Anim.DefaultSpatial } }
+
+        StateLayer {
+            id: jumpState
+
+            radius: Tokens.rounding.full
+            color: Colours.palette.m3onSurface
+            onClicked: {
+                root.atBottom = true;
+                root.userAway = false;
+                hideJump.stop();
+                listView.positionViewAtEnd();
+            }
+        }
+
+        Row {
+            id: jumpRow
+
+            anchors.centerIn: parent
+            spacing: Tokens.spacing.small
+
+            StyledText {
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Jump to latest")
+                font: Tokens.font.label.small
+                color: Colours.palette.m3onSurfaceVariant
+            }
+
+            MaterialIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "arrow_downward"
+                fontStyle: Tokens.font.icon.small
+                color: Colours.palette.m3onSurfaceVariant
+            }
         }
     }
 
