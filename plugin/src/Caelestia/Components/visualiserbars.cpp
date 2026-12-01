@@ -74,7 +74,8 @@ void VisualiserBars::paint(QPainter* painter) {
     if (m_singleRow) {
         drawGroup(painter, 0, w, false);
     } else {
-        const qreal sideWidth = w * (1.0 - m_centerGap) / 2.0;
+        const qreal gap = std::clamp(m_centerGap, 0.0, 0.9);
+        const qreal sideWidth = w * (1.0 - gap) / 2.0;
         drawGroup(painter, 0, sideWidth, true);
         drawGroup(painter, w - sideWidth, sideWidth, false);
     }

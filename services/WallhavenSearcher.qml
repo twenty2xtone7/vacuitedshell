@@ -3,7 +3,6 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Services.Notifications
 import Caelestia
 import Caelestia.Config
 import qs.utils
@@ -12,33 +11,41 @@ Singleton {
     id: root
 
     readonly property string apiBase: "https://wallhaven.cc/api/v1"
+    readonly property string apiKey: prefsAdapter.apiKey || (GlobalConfig.services.wallhavenApiKey ?? "")
 
-    // User-configurable API key (NSFW content requires this)
-    property string apiKey: GlobalConfig.services.wallhavenApiKey ?? ""
-
-    // Search state
+    // Search & pagination state
     property bool loading: false
+    property bool loadingMore: false
+    property bool hasLoadedOnce: false
+    property string lastError: ""
     property string lastQuery: ""
     property int currentPage: 1
     property int lastPage: 1
+    property int totalResults: 0
     property string lastSeed: ""
-    property list<var> results
+    property string activeSorting: "toplist"
+    property var results: []
     property var currentWallpaper: null
+    property string downloadingId: ""
+    property int downloadNonce: 0
+    property int _requestSeq: 0
 
     // Filters
-    property var filters: {
+    property var filters: ({
         "categories": "111",
         "purity": "100",
-        "sorting": "relevance",
+        "sorting": "toplist",
         "order": "desc",
         "topRange": "1M",
         "atleast": "",
         "resolutions": "",
         "ratios": "",
         "colors": ""
-    }
+    })
 
     signal searchComplete(var results, var meta)
+    signal resultsAppended(var newResults, var meta)
+    signal searchFailed(string error)
     signal downloadProgress(string id, real progress)
     signal downloadComplete(string id, string path)
     signal downloadFailed(string id, string error)
@@ -48,38 +55,59 @@ Singleton {
         const paramList = [];
 
         for (const key in params) {
-            if (params[key]) {
+            if (params[key] !== undefined && params[key] !== null && params[key] !== "") {
                 paramList.push(`${key}=${encodeURIComponent(params[key])}`);
             }
         }
 
         if (apiKey) {
-            paramList.push(`apikey=${apiKey}`);
+            paramList.push(`apikey=${encodeURIComponent(apiKey)}`);
         }
 
         return url + paramList.join("&");
     }
 
-    function search(query: string, page: int): void {
-        if (!query || query.trim() === "")
-            return;
+    function _fetch(query: string, page: int, sortingOverride: string, append: bool): void {
+        const q = String(query ?? "").trim();
+        let sort = sortingOverride || filters.sorting || "toplist";
+        if (q === "" && sort === "relevance")
+            sort = "toplist";
 
-        if (!page || page < 1)
-            page = 1;
+        root._requestSeq += 1;
+        const seq = root._requestSeq;
 
-        loading = true;
-        lastQuery = query;
-        currentPage = page;
+        root.loading = true;
+        root.loadingMore = append;
+        root.lastError = "";
+        root.lastQuery = q;
+        root.activeSorting = sort;
+
+        if (!append) {
+            root.currentPage = page;
+            root.lastSeed = "";
+        }
+
+        let purity = String(filters.purity || "100");
+        if (!root.apiKey && purity.length >= 3 && purity[2] === "1")
+            purity = purity.slice(0, 2) + "0";
+        if (purity === "000")
+            purity = "100";
 
         const params = {
-            "q": query,
-            "categories": filters.categories,
-            "purity": filters.purity,
-            "sorting": filters.sorting,
-            "order": filters.order,
-            "page": page.toString()
+            "categories": filters.categories || "111",
+            "purity": purity,
+            "sorting": sort,
+            "page": String(page)
         };
 
+        if (q !== "")
+            params.q = q;
+        if (sort !== "random")
+            params.order = filters.order || "desc";
+        if (sort === "toplist")
+            params.topRange = filters.topRange || "1M";
+        if (sort === "random" && append && root.lastSeed !== "")
+            params.seed = root.lastSeed;
         if (filters.atleast)
             params.atleast = filters.atleast;
         if (filters.resolutions)
@@ -90,104 +118,138 @@ Singleton {
             params.colors = filters.colors;
 
         const url = buildUrl("/search", params);
-        console.log("Wallhaven search:", url);
+        console.log("Wallhaven fetch:", url.replace(/apikey=[^&]+/, "apikey=<REDACTED>"));
 
-        Requests.get(url, text => {
+        Requests.get(url, (text, metadata) => {
+            if (seq !== root._requestSeq)
+                return;
+
             try {
                 const json = JSON.parse(text);
-                results = json.data || [];
-
-                if (json.meta) {
-                    lastPage = json.meta.last_page || 1;
-                    lastSeed = json.meta.seed || "";
+                if (json.error) {
+                    root.loading = false;
+                    root.loadingMore = false;
+                    root.lastError = String(json.error);
+                    root.searchFailed(root.lastError);
+                    return;
                 }
 
-                loading = false;
-                searchComplete(results, json.meta || {});
+                const data = Array.isArray(json.data) ? json.data : [];
+
+                if (append) {
+                    const seen = {};
+                    for (let i = 0; i < root.results.length; i++) {
+                        const existing = root.results[i];
+                        if (existing && existing.id)
+                            seen[existing.id] = true;
+                    }
+                    const uniqueNew = [];
+                    for (let i = 0; i < data.length; i++) {
+                        const item = data[i];
+                        if (item && item.id && !seen[item.id]) {
+                            seen[item.id] = true;
+                            uniqueNew.push(item);
+                        }
+                    }
+                    root.results = root.results.concat(uniqueNew);
+
+                    if (json.meta) {
+                        root.currentPage = json.meta.current_page || page;
+                        root.lastPage = json.meta.last_page || 1;
+                        root.totalResults = json.meta.total ?? root.results.length;
+                        if (json.meta.seed)
+                            root.lastSeed = json.meta.seed;
+                    } else {
+                        root.currentPage = page;
+                    }
+
+                    root.hasLoadedOnce = true;
+                    root.loading = false;
+                    root.loadingMore = false;
+                    root.lastError = "";
+                    root.resultsAppended(uniqueNew, json.meta || {});
+                    root.searchComplete(data, json.meta || {});
+                } else {
+                    root.results = data;
+
+                    if (json.meta) {
+                        root.currentPage = json.meta.current_page || page;
+                        root.lastPage = json.meta.last_page || 1;
+                        root.totalResults = json.meta.total ?? data.length;
+                        root.lastSeed = json.meta.seed || "";
+                    } else {
+                        root.currentPage = page;
+                        root.lastPage = 1;
+                        root.totalResults = data.length;
+                        root.lastSeed = "";
+                    }
+
+                    root.hasLoadedOnce = true;
+                    root.loading = false;
+                    root.loadingMore = false;
+                    root.lastError = "";
+                    root.searchComplete(data, json.meta || {});
+                }
             } catch (e) {
-                loading = false;
+                root.loading = false;
+                root.loadingMore = false;
+                root.lastError = qsTr("Invalid response from Wallhaven");
                 console.error("Wallhaven parse error:", e);
-                searchComplete([], {});
+                root.searchFailed(root.lastError);
             }
+        }, (errorString, metadata) => {
+            if (seq !== root._requestSeq)
+                return;
+
+            const code = metadata?.statusCode ?? 0;
+            let msg = errorString || qsTr("Failed to connect to Wallhaven");
+            if (code === 401)
+                msg = qsTr("Unauthorized — check your Wallhaven API key");
+            else if (code === 429)
+                msg = qsTr("Rate limited by Wallhaven (45 req/min). Wait a moment and retry.");
+            else if (code >= 500)
+                msg = qsTr("Wallhaven server error (HTTP %1). Try again shortly.").arg(code);
+
+            root.loading = false;
+            root.loadingMore = false;
+            root.lastError = msg;
+            console.warn("Wallhaven request error:", code, msg);
+            root.searchFailed(msg);
         });
+    }
+
+    function browse(): void {
+        _fetch(lastQuery, 1, "", false);
+    }
+
+    function search(query: string, page: int): void {
+        const p = (!page || page < 1) ? 1 : page;
+        _fetch(query ?? "", p, "", false);
     }
 
     function searchRandom(query: string): void {
-        if (!query || query.trim() === "")
-            return;
-
-        loading = true;
-        lastQuery = query;
-        currentPage = 1;
-
-        const params = {
-            "q": query,
-            "categories": filters.categories,
-            "purity": filters.purity,
-            "sorting": "random",
-            "page": "1"
-        };
-
-        const url = buildUrl("/search", params);
-        console.log("Wallhaven random:", url);
-
-        Requests.get(url, text => {
-            try {
-                const json = JSON.parse(text);
-                results = json.data || [];
-
-                if (json.meta) {
-                    lastPage = json.meta.last_page || 1;
-                    lastSeed = json.meta.seed || "";
-                }
-
-                loading = false;
-                searchComplete(results, json.meta || {});
-            } catch (e) {
-                loading = false;
-                console.error("Wallhaven random parse error:", e);
-                searchComplete([], {});
-            }
-        });
+        setFilter("sorting", "random");
+        _fetch(query ?? "", 1, "random", false);
     }
 
     function searchNextPage(): void {
-        if (currentPage < lastPage && lastQuery) {
-            if (filters.sorting === "random" && lastSeed) {
-                currentPage++;
-                const params = {
-                    "q": lastQuery,
-                    "categories": filters.categories,
-                    "purity": filters.purity,
-                    "sorting": "random",
-                    "seed": lastSeed,
-                    "page": currentPage.toString()
-                };
-                const url = buildUrl("/search", params);
-                loadPage(url);
-            } else {
-                search(lastQuery, currentPage + 1);
-            }
-        }
+        if (!loading && currentPage < lastPage)
+            _fetch(lastQuery, currentPage + 1, activeSorting, true);
     }
 
-    function loadPage(url: string): void {
-        Requests.get(url, text => {
-            try {
-                const json = JSON.parse(text);
-                results = json.data || [];
-                if (json.meta) {
-                    lastPage = json.meta.last_page || 1;
-                    lastSeed = json.meta.seed || "";
-                }
-                loading = false;
-                searchComplete(results, json.meta || {});
-            } catch (e) {
-                loading = false;
-                console.error("Wallhaven page load error:", e);
-                searchComplete([], {});
+    function setApiKey(key: string): void {
+        const trimmed = String(key ?? "").trim();
+        prefsAdapter.apiKey = trimmed;
+        CUtils.mkdirp(Paths.config);
+        prefsStore.writeAdapter();
+
+        if (!trimmed) {
+            const p = String(filters.purity || "100");
+            if (p.length >= 3 && p[2] === "1") {
+                const nextP = p.slice(0, 2) + "0";
+                setFilter("purity", nextP === "000" ? "100" : nextP);
             }
-        });
+        }
     }
 
     function setFilter(key: string, value: string): void {
@@ -206,20 +268,32 @@ Singleton {
         filters = newFilters;
     }
 
+    function toggleCategory(index: int): void {
+        if (index < 0 || index > 2)
+            return;
+        const cur = String(filters.categories || "111").padEnd(3, "1");
+        const chars = cur.split("");
+        chars[index] = chars[index] === "1" ? "0" : "1";
+        const next = chars.join("");
+        if (next === "000")
+            return;
+        setFilter("categories", next);
+    }
+
     function setPurity(sfw: bool, sketchy: bool, nsfw: bool): void {
-        if (!apiKey && (nsfw || sketchy)) {
-            console.warn("Wallhaven: Sketchy/NSFW requires API key");
-        }
+        if (!apiKey && nsfw)
+            console.warn("Wallhaven: NSFW requires an API key");
         let p = (sfw ? "1" : "0") + (sketchy ? "1" : "0") + (nsfw && apiKey ? "1" : "0");
+        if (p === "000")
+            p = "100";
         setFilter("purity", p);
     }
 
     function setResolution(width: int, height: int): void {
-        if (width > 0 && height > 0) {
+        if (width > 0 && height > 0)
             setFilter("atleast", `${width}x${height}`);
-        } else {
+        else
             setFilter("atleast", "");
-        }
     }
 
     function setSorting(sorting: string): void {
@@ -227,59 +301,126 @@ Singleton {
     }
 
     function resetFilters(): void {
-        filters = {
+        filters = ({
             "categories": "111",
-            "purity": apiKey ? "110" : "100",
-            "sorting": "relevance",
+            "purity": "100",
+            "sorting": "toplist",
             "order": "desc",
             "topRange": "1M",
             "atleast": "",
             "resolutions": "",
             "ratios": "",
             "colors": ""
-        };
+        });
     }
 
-    function downloadWallpaper(wallpaper: var): void {
-        if (!wallpaper || !wallpaper.path) {
+    function extFor(wallpaper: var): string {
+        if (!wallpaper)
+            return "jpg";
+        const ft = String(wallpaper.file_type || "").toLowerCase();
+        if (ft === "image/png")
+            return "png";
+        if (ft === "image/jpeg" || ft === "image/jpg")
+            return "jpg";
+        if (ft === "image/webp")
+            return "webp";
+        const fullPath = String(wallpaper.path || wallpaper.url || "");
+        const urlMatch = fullPath.match(/\.([a-zA-Z]{3,4})(?:\?|$)/);
+        if (urlMatch) {
+            const ext = urlMatch[1].toLowerCase();
+            return ext === "jpeg" ? "jpg" : ext;
+        }
+        return "jpg";
+    }
+
+    function localPathFor(wallpaper: var): string {
+        if (!wallpaper || !wallpaper.id)
+            return "";
+        return `${Paths.wallsdir}/wallhaven-${wallpaper.id}.${extFor(wallpaper)}`;
+    }
+
+    function isDownloaded(wallpaper: var): bool {
+        const p = localPathFor(wallpaper);
+        return p !== "" && CUtils.fileExists(p);
+    }
+
+    function _startDownload(wallpaper: var, applyAfter: bool): void {
+        if (!wallpaper || !wallpaper.path || !wallpaper.id) {
             console.error("Wallhaven: Invalid wallpaper data");
+            downloadFailed("", qsTr("Invalid wallpaper data"));
             return;
         }
 
-        // Extract extension from file path or URL, default to jpg
-        const fullPath = wallpaper.path || wallpaper.url || "";
-        const urlMatch = fullPath.match(/\.([a-zA-Z]{3,4})(?:\?|$)/);
-        let ext = urlMatch ? urlMatch[1] : "";
-        // Normalize to lowercase and handle jpeg -> jpg
-        if (ext) {
-            ext = ext.toLowerCase();
-            if (ext === "jpeg")
-                ext = "jpg";
-        } else {
-            ext = "jpg";
+        const wallId = String(wallpaper.id);
+        const dstPath = localPathFor(wallpaper);
+
+        if (CUtils.fileExists(dstPath)) {
+            if (applyAfter) {
+                Wallpapers.setWallpaper(dstPath);
+                Toaster.toast(qsTr("Wallpaper applied"), Paths.shortenHome(dstPath), "wallpaper", Toast.Success);
+            } else {
+                Toaster.toast(qsTr("Already saved"), Paths.shortenHome(dstPath), "check_circle", Toast.Info);
+            }
+            downloadComplete(wallId, dstPath);
+            return;
         }
 
-        const tmpPath = `${Paths.cache}/wallhaven-${wallpaper.id}.tmp`;
-        const dstPath = `${Paths.wallsdir}/wallhaven-${wallpaper.id}.${ext}`;
+        if (downloadingId !== "") {
+            Toaster.toast(qsTr("Download in progress"), qsTr("Wait for the current download to finish"), "downloading", Toast.Info);
+            return;
+        }
+
+        const ext = extFor(wallpaper);
+        const tmpPath = `${Paths.cache}/wallhaven-${wallId}.tmp`;
 
         currentWallpaper = {
-            id: wallpaper.id,
-            ext: ext
+            "id": wallId,
+            "ext": ext
         };
-        downloadProc.wallpaperId = wallpaper.id;
-        downloadProc.tmpPath = tmpPath;
+        downloadProc.wallpaperId = wallId;
         downloadProc.dstPath = dstPath;
+        downloadProc.applyAfter = applyAfter;
+        downloadProc.command = [
+            "sh",
+            "-c",
+            'mkdir -p "$(dirname "$1")" "$(dirname "$2")" && if curl -fLsS --connect-timeout 15 --max-time 120 -o "$1" "$3" && test -s "$1"; then mv -f "$1" "$2"; else rm -f "$1"; exit 1; fi',
+            "sh",
+            tmpPath,
+            dstPath,
+            String(wallpaper.path)
+        ];
 
-        console.log("Wallhaven: Downloading", wallpaper.path, "to", tmpPath);
-        console.log("Wallhaven: Will move to", dstPath, "(ext:", ext, ")");
-
-        downloadProc.command = ["sh", "-c", "curl -L -s -o '" + tmpPath + "' '" + wallpaper.path + "'"];
+        root.downloadingId = wallId;
+        console.log("Wallhaven: Downloading", wallpaper.path, "to", dstPath);
         downloadProc.running = true;
+    }
+
+    function downloadWallpaper(wallpaper: var): void {
+        _startDownload(wallpaper, true);
+    }
+
+    function saveWallpaper(wallpaper: var): void {
+        _startDownload(wallpaper, false);
+    }
+
+    FileView {
+        id: prefsStore
+
+        path: `${Paths.config}/wallhaven.json`
+        preload: true
+        printErrors: false
+        watchChanges: false
+
+        JsonAdapter {
+            id: prefsAdapter
+
+            property string apiKey: ""
+        }
     }
 
     IpcHandler {
         function doSearch(query: string): void {
-            search(query);
+            search(query, 1);
         }
 
         function doRandom(query: string): void {
@@ -293,43 +434,31 @@ Singleton {
         id: downloadProc
 
         property string wallpaperId: ""
-        property string tmpPath: ""
         property string dstPath: ""
+        property bool applyAfter: true
 
         // qmllint disable signal-handler-parameters
         onExited: code => {
-            if (code !== 0) {
-                downloadFailed(wallpaperId, "Download failed: " + code);
-                return;
-            }
-            if (currentWallpaper) {
-                const src = downloadProc.tmpPath;
-                const dst = downloadProc.dstPath;
-                console.log("Wallhaven: Download complete, moving to", dst);
-                moveProc.source = src;
-                moveProc.destination = dst;
-                moveProc.command = ["sh", "-c", "test -f '" + src + "' && mv '" + src + "' '" + dst + "'"];
-                moveProc.running = true;
-            }
-            currentWallpaper = null;
-        }
-    }
+            const id = wallpaperId;
+            const dst = dstPath;
+            const shouldApply = applyAfter;
+            root.downloadingId = "";
+            root.currentWallpaper = null;
 
-    Process {
-        id: moveProc
-
-        property string source: ""
-        property string destination: ""
-
-        // qmllint disable signal-handler-parameters
-        onExited: code => {
-            const id = downloadProc.wallpaperId;
-            const dst = downloadProc.dstPath;
-            console.log("Wallhaven: moveProc exited with code", code);
-            if (code === 0) {
-                downloadComplete(id, dst);
+            if (code === 0 && CUtils.fileExists(dst)) {
+                root.downloadNonce += 1;
+                if (shouldApply) {
+                    Wallpapers.setWallpaper(dst);
+                    Toaster.toast(qsTr("Wallpaper applied"), Paths.shortenHome(dst), "wallpaper", Toast.Success);
+                } else {
+                    Toaster.toast(qsTr("Wallpaper saved"), Paths.shortenHome(dst), "download_done", Toast.Success);
+                }
+                root.downloadComplete(id, dst);
             } else {
-                downloadFailed(id, "Failed to save wallpaper (exit " + code + ")");
+                const err = qsTr("Download failed (HTTP/network error, code %1)").arg(code);
+                console.error("Wallhaven:", err);
+                Toaster.toast(qsTr("Wallhaven download failed"), err, "error", Toast.Error);
+                root.downloadFailed(id, err);
             }
         }
     }

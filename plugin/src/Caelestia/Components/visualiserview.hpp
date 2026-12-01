@@ -28,6 +28,7 @@ class VisualiserView : public QQuickItem {
     Q_PROPERTY(qreal heightScale READ heightScale WRITE setHeightScale NOTIFY heightScaleChanged)
     Q_PROPERTY(qreal rounding READ rounding WRITE setRounding NOTIFY roundingChanged)
     Q_PROPERTY(qreal spacing READ spacing WRITE setSpacing NOTIFY spacingChanged)
+    Q_PROPERTY(qreal centerGap READ centerGap WRITE setCenterGap NOTIFY centerGapChanged)
     Q_PROPERTY(QString gradientMode READ gradientMode WRITE setGradientMode NOTIFY gradientModeChanged)
     Q_PROPERTY(QColor primaryColor READ primaryColor WRITE setPrimaryColor NOTIFY primaryColorChanged)
     Q_PROPERTY(QColor secondaryColor READ secondaryColor WRITE setSecondaryColor NOTIFY secondaryColorChanged)
@@ -83,6 +84,9 @@ public:
     [[nodiscard]] qreal spacing() const;
     void setSpacing(qreal spacing);
 
+    [[nodiscard]] qreal centerGap() const;
+    void setCenterGap(qreal centerGap);
+
     [[nodiscard]] QString gradientMode() const;
     void setGradientMode(const QString& gradientMode);
 
@@ -135,6 +139,7 @@ signals:
     void heightScaleChanged();
     void roundingChanged();
     void spacingChanged();
+    void centerGapChanged();
     void gradientModeChanged();
     void primaryColorChanged();
     void secondaryColorChanged();
@@ -181,6 +186,7 @@ private:
     qreal m_heightScale = 0.40;
     qreal m_rounding = 1.0;
     qreal m_spacing = 1.0;
+    qreal m_centerGap = 0.2;
     QString m_gradientMode;
     QColor m_primaryColor;
     QColor m_secondaryColor;

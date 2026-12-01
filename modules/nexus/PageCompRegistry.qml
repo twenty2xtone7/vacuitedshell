@@ -238,6 +238,9 @@ QtObject {
                 Component {
                     AiHermesPanel {}
                 }
+                Component {
+                    BarPowerHub {}
+                }
             }
         },
         Component {

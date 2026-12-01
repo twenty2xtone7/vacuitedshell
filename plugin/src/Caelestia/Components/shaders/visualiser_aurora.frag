@@ -143,7 +143,8 @@ void main() {
         float halfGap = params1.w * 0.5;
         float distCenter = abs(uSpan - 0.5);
         uFreq = clamp((distCenter - halfGap) / max(0.5 - halfGap, 0.01), 0.0, 1.0);
-        splitMask = smoothstep(0.0, halfGap + 0.08, distCenter);
+        float gapBlend = smoothstep(0.0, 0.02, halfGap);
+        splitMask = mix(1.0, smoothstep(0.0, halfGap + 0.08, distCenter), gapBlend);
     }
 
     int barCount = int(params0.x + 0.5);

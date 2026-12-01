@@ -165,6 +165,7 @@ Item {
                         heightScale: root.vis.heightScale
                         rounding: Tokens.rounding.medium * root.vis.rounding
                         spacing: Tokens.spacing.extraSmall * root.vis.spacing
+                        centerGap: root.vis.centerGap
                         gradientMode: root.vis.gradientMode
                         primaryColor: root.primaryCol
                         secondaryColor: root.secondaryCol
@@ -192,7 +193,7 @@ Item {
                         secondaryColor: root.secondaryCol
                         rounding: Tokens.rounding.medium * root.vis.rounding
                         spacing: Tokens.spacing.extraSmall * root.vis.spacing
-                        centerGap: root.vis.centerGap
+                        centerGap: root.vis.layout === "symmetric" ? 0 : root.vis.centerGap
                         animationDuration: Math.max(40, root.vis.decayMs)
                     }
                 }
