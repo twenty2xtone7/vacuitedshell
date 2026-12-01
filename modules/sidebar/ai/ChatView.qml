@@ -18,6 +18,7 @@ Item {
     // constant, so without this the visible messages drift as the viewport and
     // bubble heights change.
     property bool atBottom: true
+    property bool followBottom: true
     property bool userAway: false
     property int topIndex: 0
     property bool applyingAnchor: false
@@ -32,14 +33,17 @@ Item {
 
         root.atBottom = nearBottom;
         if (nearBottom) {
+            root.followBottom = true;
             // Delay clearing so transient growth in Hermes does not make the
             // jump pill blink; it settles hidden once we are really at rest.
             hideJump.restart();
         } else {
             hideJump.stop();
             const movedUp = listView.contentY < root.lastContentY - 1;
-            if (movedUp && (listView.moving || listView.dragging || listView.flicking))
+            if (movedUp && (listView.moving || listView.dragging || listView.flicking)) {
                 root.userAway = true;
+                root.followBottom = false;
+            }
         }
         root.lastContentY = listView.contentY;
 
@@ -90,6 +94,7 @@ Item {
         target: AiEngine
         function onScrollToBottomRequested() {
             root.atBottom = true;
+            root.followBottom = true;
             root.userAway = false;
             hideJump.stop();
             listView.positionViewAtEnd();
@@ -97,6 +102,7 @@ Item {
         function onIsThinkingChanged() {
             if (AiEngine.isThinking) {
                 root.atBottom = true;
+                root.followBottom = true;
                 root.userAway = false;
                 hideJump.stop();
                 Qt.callLater(() => listView.positionViewAtEnd());
@@ -112,7 +118,10 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         onContentYChanged: root.updateAnchor()
         onContentHeightChanged: {
-            if (AiEngine.isThinking)
+            // Follow a growing answer only while the user has not taken over
+            // the list. The !moving check is what keeps a drag/wheel from being
+            // yanked back to the bottom mid-gesture.
+            if (root.followBottom && !listView.moving)
                 Qt.callLater(() => listView.positionViewAtEnd());
         }
 
@@ -332,6 +341,7 @@ Item {
             color: Colours.palette.m3onSurface
             onClicked: {
                 root.atBottom = true;
+                root.followBottom = true;
                 root.userAway = false;
                 hideJump.stop();
                 listView.positionViewAtEnd();
