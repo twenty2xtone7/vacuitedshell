@@ -13,14 +13,64 @@ Item {
 
     signal suggestionSelected(string promptText)
 
+    // Keep the same message anchored while the container changes size (the
+    // expand/collapse morph or the composer growing). A ListView keeps contentY
+    // constant, so without this the visible messages drift as the viewport and
+    // bubble heights change.
+    property bool atBottom: true
+    property int topIndex: 0
+    property bool applyingAnchor: false
+    property bool anchorQueued: false
+
+    function updateAnchor(): void {
+        if (root.applyingAnchor)
+            return;
+        const max = Math.max(0, listView.contentHeight - listView.height);
+        root.atBottom = max <= 0 || listView.contentY >= max - 2;
+        if (!root.atBottom) {
+            const index = listView.indexAt(listView.width / 2, listView.contentY + 2);
+            if (index >= 0)
+                root.topIndex = index;
+        }
+    }
+
+    function queueAnchor(): void {
+        if (root.anchorQueued)
+            return;
+        root.anchorQueued = true;
+        Qt.callLater(() => {
+            root.anchorQueued = false;
+            root.applyAnchor();
+        });
+    }
+
+    function applyAnchor(): void {
+        if (listView.contentHeight <= 0)
+            return;
+        root.applyingAnchor = true;
+        if (root.atBottom || listView.contentHeight <= listView.height)
+            listView.positionViewAtEnd();
+        else if (root.topIndex >= 0 && root.topIndex < AiEngine.chatHistory.count)
+            listView.positionViewAtIndex(root.topIndex, ListView.Beginning);
+        root.applyingAnchor = false;
+    }
+
+    Component.onCompleted: root.updateAnchor()
+
+    onWidthChanged: root.queueAnchor()
+    onHeightChanged: root.queueAnchor()
+
     Connections {
         target: AiEngine
         function onScrollToBottomRequested() {
+            root.atBottom = true;
             listView.positionViewAtEnd();
         }
         function onIsThinkingChanged() {
-            if (AiEngine.isThinking)
+            if (AiEngine.isThinking) {
+                root.atBottom = true;
                 Qt.callLater(() => listView.positionViewAtEnd());
+            }
         }
     }
 
@@ -30,6 +80,7 @@ Item {
         spacing: Tokens.spacing.medium
         model: AiEngine.chatHistory
         boundsBehavior: Flickable.StopAtBounds
+        onContentYChanged: root.updateAnchor()
         onContentHeightChanged: {
             if (AiEngine.isThinking)
                 Qt.callLater(() => listView.positionViewAtEnd());
