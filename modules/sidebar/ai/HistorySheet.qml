@@ -54,8 +54,9 @@ Item {
                         fontStyle: Tokens.font.icon.small
                     }
 
-                    StyledTextField {
+                    TextFieldBase {
                         Layout.fillWidth: true
+                        Layout.fillHeight: true
                         verticalAlignment: TextInput.AlignVCenter
                         placeholderText: qsTr("Search chats…")
                         text: AiEngine.sessionSearch
@@ -356,11 +357,11 @@ Item {
 
                 StyledRect {
                     Layout.fillWidth: true
-                    implicitHeight: 38
+                    implicitHeight: 40
                     radius: Tokens.rounding.small
                     color: Colours.layer(Colours.palette.m3surfaceVariant, 2)
 
-                    StyledTextField {
+                    TextFieldBase {
                         id: renameInput
                         anchors.fill: parent
                         anchors.leftMargin: Tokens.padding.medium
