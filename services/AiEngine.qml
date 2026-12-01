@@ -1623,7 +1623,17 @@ Singleton {
             return;
         }
         if (type === "status") {
-            appendHermesNotice(msg.text || "");
+            // Hermes emits provider notices when Hindsight saves memory. Those
+            // are internal bookkeeping and should not appear as chat bubbles.
+            var notice = msg.text || "";
+            var lower = notice.toLowerCase();
+            if (lower.indexOf("hindsight") !== -1)
+                return;
+            if (lower.indexOf("memory") !== -1
+                && (lower.indexOf("sav") !== -1 || lower.indexOf("stor") !== -1
+                    || lower.indexOf("remember") !== -1 || lower.indexOf("wrote") !== -1))
+                return;
+            appendHermesNotice(notice);
             return;
         }
         if (msg.ok !== true) {
