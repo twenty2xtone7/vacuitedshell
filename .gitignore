@@ -2,6 +2,7 @@
 /result
 /.qmlls.ini
 build/
+services/hermes-bridge/target/
 .cache/
 logs
 docs/
