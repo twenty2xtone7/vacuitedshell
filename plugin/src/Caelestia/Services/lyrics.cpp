@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <utility>
 
 #include "config/rootnodes.hpp"
 #include "config/serviceconfig.hpp"
@@ -1073,16 +1074,25 @@ int Lyrics::newRequestId() {
 }
 
 void Lyrics::cancelInFlight() {
-    for (auto it = m_pendingReplies.begin(); it != m_pendingReplies.end(); ++it) {
-        const auto& replies = it.value();
+    // Start a new epoch before aborting so any finished handler that still
+    // fires sees a stale request id and cannot start another fetch while we
+    // are walking the pending list.
+    ++m_currentRequestId;
+
+    auto pending = std::move(m_pendingReplies);
+    m_pendingReplies.clear();
+
+    for (const auto& replies : pending) {
         for (const auto& ptr : replies) {
             if (auto* const reply = ptr.data()) {
+                // abort() can emit finished synchronously; block it so the
+                // handlers cannot mutate state or delete the reply under us.
+                const QSignalBlocker blocker(reply);
                 reply->abort();
                 reply->deleteLater();
             }
         }
     }
-    m_pendingReplies.clear();
 }
 
 void Lyrics::trackReply(int reqId, QNetworkReply* reply) {
@@ -1105,7 +1115,7 @@ void Lyrics::doLoad() {
 
     cancelInFlight();
     m_autoGraceTimer->stop();
-    const int reqId = newRequestId();
+    const int reqId = m_currentRequestId;
 
     m_appliedGraceOrFinal = false;
     setLoading(true);
