@@ -229,14 +229,8 @@ Singleton {
         root.lastPipY = move_y;
         root.lastPipMoveTime = Date.now();
 
-        if (Hypr.usingLua) {
-            Hypr.dispatch(`hl.dsp.window.resize({ x = ${x_resize}, y = ${y_resize}, window = "${addr}" })`);
-            Hypr.dispatch(`hl.dsp.window.move({ x = ${move_x}, y = ${move_y}, relative = false, window = "${addr}" })`);
-            Hypr.dispatch(`hl.dsp.window.set_prop({ prop = "keep_aspect_ratio", value = "true", window = "${addr}" })`);
-        } else {
-            Hypr.dispatch(`resizewindowpixel exact ${x_resize} ${y_resize},${addr}`);
-            Hypr.dispatch(`movewindowpixel exact ${move_x} ${move_y},${addr}`);
-            Hypr.dispatch(`setprop ${addr} keep_aspect_ratio true`);
-        }
+        Hypr.dispatch(`hl.dsp.window.resize({ x = ${x_resize}, y = ${y_resize}, window = "${addr}" })`);
+        Hypr.dispatch(`hl.dsp.window.move({ x = ${move_x}, y = ${move_y}, relative = false, window = "${addr}" })`);
+        Hypr.dispatch(`hl.dsp.window.set_prop({ prop = "keep_aspect_ratio", value = "true", window = "${addr}" })`);
     }
 }

@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell.Hyprland
 import Caelestia.Config
+import qs.services
 
 QtObject {
     id: root
@@ -22,6 +23,7 @@ QtObject {
                 title: client.title || "",
                 class: ipc?.class || "",
                 workspace: client.workspace?.name || "",
+                workspaceAddress: client.workspace?.address || "",
                 monitor: client.monitor?.name || "",
                 wayland: client.wayland,
                 size: ipc?.size || [0, 0],
@@ -37,14 +39,14 @@ QtObject {
     function query(search: string): var {
         let results = items;
         if (GlobalConfig.launcher.windowSwitcherActiveWorkspaceOnly) {
-            const monitor = Hyprland.focusedMonitor;
-            const specialWs = monitor?.lastIpcObject?.specialWorkspace?.name;
+            const monitor = Hypr.focusedMonitor;
+            const specialWs = Hypr.specialWorkspaceFor(monitor);
             if (specialWs) {
-                results = results.filter(w => w.workspace === specialWs);
+                results = results.filter(w => w.workspaceAddress === specialWs.address);
             } else {
-                const activeWs = monitor?.activeWorkspace?.name;
+                const activeWs = monitor?.activeWorkspace;
                 if (activeWs) {
-                    results = results.filter(w => w.workspace === activeWs);
+                    results = results.filter(w => w.workspaceAddress === activeWs.address);
                 }
             }
         }
@@ -56,7 +58,7 @@ QtObject {
     }
 
     function focusWindow(address: string): void {
-        Hyprland.dispatch(Hyprland.usingLua ? `hl.dsp.focus({ window = "address:0x${address}" })` : `focuswindow address:0x${address}`);
+        Hypr.dispatch(`hl.dsp.focus({ window = "address:0x${address}" })`);
     }
 
     Component.onCompleted: {

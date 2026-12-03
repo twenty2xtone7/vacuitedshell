@@ -17,7 +17,7 @@ Item {
     required property var list
 
     function clicked(): void {
-        Hyprland.dispatch(Hyprland.usingLua ? `hl.dsp.focus({ window = "address:0x${root.modelData.address}" })` : `focuswindow address:0x${root.modelData.address}`);
+        Hypr.dispatch(`hl.dsp.focus({ window = "address:0x${root.modelData.address}" })`);
         root.list.screenState.launcher = false;
     }
 

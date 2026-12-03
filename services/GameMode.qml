@@ -109,11 +109,7 @@ Singleton {
         Hypr.extras.applyOptions(options);
 
         if (gameModeConfig.disableWindowTransparency) {
-            if (Hypr.usingLua) {
-                Hypr.extras.batchMessage([`eval hl.window_rule({ match = { class = ".*" }, opaque = true })`]);
-            } else {
-                Hypr.extras.batchMessage([`keyword windowrule opaque on, match:class .*`]);
-            }
+            Hypr.extras.batchMessage([`eval hl.window_rule({ match = { class = ".*" }, opaque = true })`]);
         }
     }
 

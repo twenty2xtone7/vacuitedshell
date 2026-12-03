@@ -39,13 +39,13 @@ Scope {
             lock.lock.locked = false;
         else if (action === "dpms off") {
             if (!IdleInhibitor.preventSleep) {
-                Hypr.dispatch(Hypr.usingLua ? `hl.dsp.dpms({ action = "disable" })` : action);
+                Hypr.dispatch('hl.dsp.dpms({ action = "disable" })');
                 ScreenTime.setDpmsAsleep(true);
                 dpmsRefreshTimer.restart();
             }
         }
         else if (action === "dpms on") {
-            Hypr.dispatch(Hypr.usingLua ? `hl.dsp.dpms({ action = "enable" })` : action);
+            Hypr.dispatch('hl.dsp.dpms({ action = "enable" })');
             ScreenTime.setDpmsAsleep(false);
             dpmsRefreshTimer.restart();
         }

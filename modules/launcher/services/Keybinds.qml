@@ -93,21 +93,13 @@ QtObject {
         }
         keybinds = [];
         initialized = false;
-        if (Hypr.usingLua) {
-            luaReader.running = true;
-        } else {
-            fallbackReader.running = true;
-        }
+        luaReader.running = true;
     }
 
     function reload() {
         keybinds = [];
         initialized = false;
-        if (Hypr.usingLua) {
-            luaReader.running = true;
-        } else {
-            fallbackReader.running = true;
-        }
+        luaReader.running = true;
     }
 
     function query(searchText) {
@@ -133,7 +125,7 @@ QtObject {
         }
 
         // 2. Direct Lua evaluation in Hyprland
-        if (Hypr.usingLua && item.lua) {
+        if (item.lua) {
             Quickshell.execDetached(["hyprctl", "eval", item.lua]);
             return;
         }
@@ -147,19 +139,11 @@ QtObject {
             Quickshell.execDetached(["sh", "-c", action.slice(5)]);
         } else if (action.startsWith("global ")) {
             const name = action.slice(7).trim();
-            if (Hypr.usingLua) {
-                Quickshell.execDetached(["hyprctl", "dispatch", `hl.dsp.global("${name}")`]);
-            } else {
-                Quickshell.execDetached(["hyprctl", "dispatch", action]);
-            }
+            Quickshell.execDetached(["hyprctl", "dispatch", `hl.dsp.global("${name}")`]);
         } else if (action.startsWith("eval ")) {
             Quickshell.execDetached(["hyprctl", "eval", action.slice(5)]);
         } else {
-            if (Hypr.usingLua) {
-                Quickshell.execDetached(["hyprctl", "dispatch", `hl.dsp.${action}()`]);
-            } else {
-                Quickshell.execDetached(["hyprctl", "dispatch", action]);
-            }
+            Quickshell.execDetached(["hyprctl", "dispatch", `hl.dsp.${action}()`]);
         }
     }
 
