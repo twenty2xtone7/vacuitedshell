@@ -33,10 +33,11 @@ Item {
             }
         }
     }
+    readonly property bool showClipboard: search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}clipboard `) || search.text === `${GlobalConfig.launcher.actionPrefix}clipboard`
     readonly property bool showWindowSwitcher: search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}windows `) || search.text === `${GlobalConfig.launcher.actionPrefix}windows`
     readonly property bool showKeybinds: search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}keybinds `) || search.text === `${GlobalConfig.launcher.actionPrefix}keybinds`
     readonly property bool showAnimations: search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}animations `) || search.text === `${GlobalConfig.launcher.actionPrefix}animations`
-    readonly property var currentList: showWallpapers ? wallpaperList.item : (showWindowSwitcher ? windowSwitcherList.item : (showAnimations ? animationsList.item : (showKeybinds ? keybindsList.item : appList.item)))
+    readonly property var currentList: showClipboard ? clipboardList.item : (showWallpapers ? wallpaperList.item : (showWindowSwitcher ? windowSwitcherList.item : (showAnimations ? animationsList.item : (showKeybinds ? keybindsList.item : appList.item))))
 
     property string currentWallpaperTab: "Main"
 
@@ -47,7 +48,7 @@ Item {
         }
         return res;
     }
-    property string animState: showAnimations ? "animations" : (showWindowSwitcher ? "windowSwitcher" : (showKeybinds ? "keybinds" : (showWallpapers ? "wallpapers" : "apps")))
+    property string animState: showClipboard ? "clipboard" : (showAnimations ? "animations" : (showWindowSwitcher ? "windowSwitcher" : (showKeybinds ? "keybinds" : (showWallpapers ? "wallpapers" : "apps"))))
 
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.bottom: parent.bottom
@@ -145,6 +146,19 @@ Item {
                 active: true
             }
 
+        },
+        State {
+            name: "clipboard"
+
+            PropertyChanges {
+                target: root
+                implicitWidth: clipboardList.item ? clipboardList.item.implicitWidth : Math.round(root.Tokens.sizes.launcher.itemWidth * 1.5)
+                implicitHeight: Math.min(root.maxHeight, clipboardList.item ? clipboardList.item.implicitHeight : 444)
+            }
+            PropertyChanges {
+                target: clipboardList
+                active: true
+            }
         },
         State {
             name: "animations"
@@ -379,11 +393,26 @@ Item {
         }
     }
 
+    Loader {
+        id: clipboardList
+
+        active: false
+        visible: active
+
+        anchors.fill: parent
+
+        sourceComponent: ClipboardList {
+            search: root.search
+            screenState: root.screenState
+            maxHeight: root.maxHeight
+        }
+    }
+
     Row {
         id: empty
 
-        opacity: root.currentList?.count === 0 ? 1 : 0
-        scale: root.currentList?.count === 0 ? 1 : 0.5
+        opacity: root.state !== "clipboard" && root.currentList?.count === 0 ? 1 : 0
+        scale: root.state !== "clipboard" && root.currentList?.count === 0 ? 1 : 0.5
 
         spacing: Tokens.spacing.medium
         padding: Tokens.padding.large
