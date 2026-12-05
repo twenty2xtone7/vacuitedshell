@@ -28,8 +28,8 @@ Item {
     function updateAnchor(): void {
         if (root.applyingAnchor)
             return;
-        const max = Math.max(0, listView.contentHeight - listView.height);
-        const nearBottom = max <= 0 || listView.contentY >= max - 24;
+        const extent = listView.contentHeight - listView.height;
+        const nearBottom = extent <= 0 || listView.contentY >= listView.originY + extent - 2;
 
         root.atBottom = nearBottom;
         if (nearBottom) {
@@ -92,20 +92,22 @@ Item {
 
     Connections {
         target: AiEngine
-        function onScrollToBottomRequested() {
-            root.atBottom = true;
-            root.followBottom = true;
-            root.userAway = false;
-            hideJump.stop();
-            listView.positionViewAtEnd();
-        }
-        function onIsThinkingChanged() {
-            if (AiEngine.isThinking) {
+        function onScrollToBottomRequested(force) {
+            if (force) {
                 root.atBottom = true;
                 root.followBottom = true;
                 root.userAway = false;
                 hideJump.stop();
-                Qt.callLater(() => listView.positionViewAtEnd());
+            }
+            if (root.followBottom && !listView.moving)
+                listView.positionViewAtEnd();
+        }
+        function onIsThinkingChanged() {
+            if (AiEngine.isThinking && root.followBottom) {
+                Qt.callLater(() => {
+                    if (root.followBottom && !listView.moving)
+                        listView.positionViewAtEnd();
+                });
             }
         }
     }
@@ -116,13 +118,36 @@ Item {
         spacing: Tokens.spacing.medium
         model: AiEngine.chatHistory
         boundsBehavior: Flickable.StopAtBounds
+        onDraggingChanged: {
+            if (dragging) {
+                root.followBottom = false;
+                root.userAway = true;
+                hideJump.stop();
+            }
+        }
+        WheelHandler {
+            target: null
+            blocking: false
+            onWheel: event => {
+                if (event.angleDelta.y > 0 || event.pixelDelta.y > 0) {
+                    root.followBottom = false;
+                    root.userAway = true;
+                    hideJump.stop();
+                }
+                event.accepted = false;
+            }
+        }
         onContentYChanged: root.updateAnchor()
         onContentHeightChanged: {
             // Follow a growing answer only while the user has not taken over
             // the list. The !moving check is what keeps a drag/wheel from being
             // yanked back to the bottom mid-gesture.
-            if (root.followBottom && !listView.moving)
-                Qt.callLater(() => listView.positionViewAtEnd());
+            if (root.followBottom && !listView.moving) {
+                Qt.callLater(() => {
+                    if (root.followBottom && !listView.moving)
+                        listView.positionViewAtEnd();
+                });
+            }
         }
 
         // Empty State (Logo + Personalized Greeting)
@@ -282,6 +307,7 @@ Item {
                             width: Math.min(implicitWidth, listView.width * 0.85 - Tokens.padding.medium * 2)
                             textFormat: Text.MarkdownText
                             text: AiEngine.currentThoughtText
+                            cursorVisible: false
                             color: Colours.palette.m3onSurfaceVariant
                             font: Tokens.font.body.small
                             wrapMode: Text.Wrap
@@ -308,12 +334,11 @@ Item {
         }
     }
 
-    // Jump-to-latest pill, shown once the user scrolls away from the newest
-    // message. Kept at the top-right of the chat column like the opencode UI.
+    // Keep navigation outside the scrolling list so it stays above the composer.
     StyledRect {
         id: jumpToLatest
 
-        readonly property bool shown: root.userAway && AiEngine.chatHistory.count > 0 && !shellPermissionCard.visible
+        readonly property bool shown: !root.atBottom && AiEngine.chatHistory.count > 0 && !shellPermissionCard.visible
 
         anchors.bottom: parent.bottom
         anchors.right: parent.right
@@ -340,6 +365,7 @@ Item {
             radius: Tokens.rounding.full
             color: Colours.palette.m3onSurface
             onClicked: {
+                listView.cancelFlick();
                 root.atBottom = true;
                 root.followBottom = true;
                 root.userAway = false;

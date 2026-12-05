@@ -32,7 +32,11 @@ def admin_payload(request):
 
 
 def log(message):
-    print("hermes-bridge: " + message.rstrip(), file=sys.stderr, flush=True)
+    try:
+        print("hermes-bridge: " + message.rstrip(), file=sys.stderr, flush=True)
+    except BrokenPipeError:
+        # The bridge can outlive the shell that was reading its log pipe.
+        sys.stderr = open(os.devnull, "w")
 
 
 def read_exact(stream, size):
@@ -494,7 +498,7 @@ class Bridge:
                     "message": request.get("message") or "",
                     "model": request.get("model") or "",
                 }
-                for key in ("system_message", "history"):
+                for key in ("system_message", "history", "image_data_url"):
                     if key in request:
                         extra[key] = request[key]
                 deltas = []
@@ -556,6 +560,7 @@ class Bridge:
             result.setdefault("ok", True)
             write_line(stream, result)
         except Exception as error:
+            log("request failed type=%s id=%s\n%s" % (kind, request_id, traceback.format_exc()))
             write_line(stream, {"ok": False, "id": request_id, "error": str(error)})
 
     def close(self):

@@ -3,6 +3,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
 import Caelestia.Config
 import qs.components
 import qs.components.controls
@@ -39,6 +41,46 @@ ColumnLayout {
 
     function focusInput() {
         inputArea.forceActiveFocus();
+    }
+
+    Process {
+        id: clipboardImport
+        command: ["python3", Quickshell.shellDir + "/assets/scripts/ai_clipboard.py"]
+        property string chatId: ""
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (clipboardImport.chatId !== AiEngine.currentChatId)
+                    return;
+                try {
+                    const result = JSON.parse(text);
+                    if (result.kind === "image") {
+                        AiEngine.attachedImageBase64 = result.image_base64;
+                        AiEngine.attachedImagePreviewPath = result.preview_path;
+                        AiEngine.imageAttachmentLabel = qsTr("Pasted image attached");
+                        root.pasteError = "";
+                    } else if (result.kind === "text") {
+                        inputArea.paste();
+                    } else {
+                        root.pasteError = result.error || qsTr("Could not paste image");
+                        inputArea.paste();
+                    }
+                } catch (error) {
+                    root.pasteError = qsTr("Could not read clipboard");
+                    inputArea.paste();
+                }
+            }
+        }
+    }
+
+    property string pasteError: ""
+
+    StyledText {
+        Layout.fillWidth: true
+        visible: root.pasteError !== ""
+        text: root.pasteError
+        color: Colours.palette.m3error
+        font: Tokens.font.label.small
+        wrapMode: Text.Wrap
     }
 
     function setPromptText(txt, autoSend = false) {
@@ -169,7 +211,7 @@ ColumnLayout {
     StyledRect {
         Layout.fillWidth: true
         visible: AiEngine.attachedImageBase64.length > 0 || AiEngine.isCapturingScreenshot
-        implicitHeight: visible ? 34 : 0
+        implicitHeight: visible ? 54 : 0
         radius: Tokens.rounding.medium
         color: Colours.tPalette.m3secondaryContainer
 
@@ -180,16 +222,27 @@ ColumnLayout {
             spacing: Tokens.spacing.small
 
             MaterialIcon {
+                visible: AiEngine.attachedImagePreviewPath === ""
                 text: AiEngine.isCapturingScreenshot ? "hourglass_top" : "screenshot_monitor"
                 fontStyle: Tokens.font.icon.small
                 color: Colours.palette.m3onSecondaryContainer
+            }
+
+            Image {
+                visible: AiEngine.attachedImagePreviewPath !== ""
+                source: visible ? "file://" + AiEngine.attachedImagePreviewPath : ""
+                Layout.preferredWidth: 42
+                Layout.preferredHeight: 42
+                fillMode: Image.PreserveAspectFit
+                sourceSize.width: 84
+                sourceSize.height: 84
             }
 
             StyledText {
                 Layout.fillWidth: true
                 text: AiEngine.isCapturingScreenshot
                     ? qsTr("Capturing display screenshot...")
-                    : qsTr("Display screenshot attached")
+                    : AiEngine.imageAttachmentLabel
                 font: Tokens.font.label.small
                 color: Colours.palette.m3onSecondaryContainer
                 elide: Text.ElideRight
@@ -583,6 +636,15 @@ ColumnLayout {
                             }
 
                             Keys.onPressed: event => {
+                                if (event.matches(StandardKey.Paste)) {
+                                    event.accepted = true;
+                                    if (!clipboardImport.running) {
+                                        clipboardImport.chatId = AiEngine.currentChatId;
+                                        root.pasteError = "";
+                                        clipboardImport.running = true;
+                                    }
+                                    return;
+                                }
                                 if (event.key === Qt.Key_Escape && AiEngine.isExpanded
                                     && !AiEngine.selectorOpen && !slashMenu.isOpen) {
                                     AiEngine.setExpanded(false);

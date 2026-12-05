@@ -7,6 +7,8 @@ accepts stream_callback on both; deltas are emitted when that callback fires.
 The Python bridge supervises this worker and exposes the shell's Unix socket API.
 """
 
+import base64
+import binascii
 import json
 import os
 import sys
@@ -407,6 +409,24 @@ def handle(req):
     system_message = req.get("system_message")
     history = req.get("history")
     log("turn start conv=%s chars=%d" % (conversation_id, len(user_message)))
+    image_data_url = req.get("image_data_url")
+    if image_data_url is not None and image_data_url != "":
+        error = "image_data_url must be a base64 PNG, JPEG, WebP, or GIF data URL"
+        if not isinstance(image_data_url, str):
+            raise ValueError(error)
+        header, _, payload = image_data_url.partition(",")
+        if header not in ("data:image/png;base64", "data:image/jpeg;base64",
+                          "data:image/webp;base64", "data:image/gif;base64") or not payload:
+            raise ValueError(error)
+        try:
+            base64.b64decode(payload, validate=True)
+        except (binascii.Error, ValueError):
+            raise ValueError(error) from None
+        # run_conversation accepts OpenAI-style content parts, not an images kwarg.
+        user_message = [
+            {"type": "text", "text": user_message},
+            {"type": "image_url", "image_url": {"url": image_data_url}},
+        ]
 
     agent, stored, _ = _agent_for(conversation_id, model)
     log("agent ready conv=%s" % conversation_id)

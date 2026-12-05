@@ -85,6 +85,11 @@ FAKE_WORKER = textwrap.dedent(
                     emit({"v": 1, "type": "status", "id": req_id, "text": "Hindsight — saving"})
                     continue
                 answer = "echo:" + message
+            if message == "IMAGE-CHECK":
+                answer = json.dumps({
+                    "present": "image_data_url" in req,
+                    "image_data_url": req.get("image_data_url"),
+                })
             conv = req.get("conversation_id") or "default"
             emit({"v": 1, "type": "delta", "id": req_id, "text": answer})
             messages = list(history.get(conv) or req.get("history") or [])
@@ -123,8 +128,10 @@ class HermesBridge(unittest.TestCase):
             [sys.executable, BRIDGE, "--socket", self.socket_path],
             env=env,
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
         )
+        assert self.process.stderr is not None
+        self.addCleanup(self.process.stderr.close)
         self.addCleanup(self.stop_bridge)
         self.stream = self.connect()
         self.addCleanup(self.stream.close)
@@ -201,6 +208,81 @@ class HermesBridge(unittest.TestCase):
 
         with open(os.path.join(self.home, "worker.log"), encoding="utf-8") as log:
             self.assertIn("fake worker stdout noise", log.read())
+
+    def test_image_data_url_reaches_worker_unchanged(self):
+        image = "data:image/png;base64,iVBORw0KGgo="
+        response, _ = self.exchange({
+            "type": "chat", "id": "image", "message": "IMAGE-CHECK",
+            "image_data_url": image,
+        })
+        self.assertTrue(response.get("ok"), response)
+        self.assertEqual(json.loads(response["text"]), {
+            "present": True, "image_data_url": image,
+        })
+
+    def test_chat_without_image_does_not_add_attachment_field(self):
+        response, _ = self.exchange({
+            "type": "chat", "id": "text", "message": "IMAGE-CHECK",
+        })
+        self.assertEqual(json.loads(response["text"]), {
+            "present": False, "image_data_url": None,
+        })
+
+    def test_real_worker_receives_image_through_bridge(self):
+        sys.path.insert(0, SERVICES)
+        import hermes_bridge
+
+        stub = os.path.join(self.home, "stub")
+        os.mkdir(stub)
+        with open(os.path.join(stub, "run_agent.py"), "w", encoding="utf-8") as source:
+            source.write(textwrap.dedent("""
+                class AIAgent:
+                    def __init__(self, **kwargs):
+                        pass
+                    def run_conversation(self, user_message, system_message=None,
+                                         conversation_history=None, stream_callback=None):
+                        stream_callback("attached")
+                        return {"final_response": "attached", "messages": [
+                            {"role": "user", "content": user_message},
+                            {"role": "assistant", "content": "attached"},
+                        ]}
+            """))
+        bridge = hermes_bridge.Bridge({
+            "HERMES_PYTHON": sys.executable,
+            "HERMES_WORKER": os.path.join(SERVICES, "hermes_worker.py"),
+            "HERMES_ROOT": self.home, "HERMES_PYTHONPATH": stub,
+            "HERMES_WORKER_LOG": os.path.join(self.home, "integration.log"),
+            "HERMES_MODEL": "", "HERMES_BASE_URL": "", "HERMES_API_KEY": "",
+        })
+        self.addCleanup(bridge.worker.kill)
+        image = "data:image/png;base64,aW1hZ2U="
+        class Client:
+            def __init__(self):
+                self.frames = []
+            def sendall(self, data):
+                self.frames.append(json.loads(data))
+        client = Client()
+        bridge.dispatch({
+            "type": "chat", "id": "integration-image", "message": "Describe this",
+            "image_data_url": image,
+        }, client)
+        self.assertEqual([item["type"] for item in client.frames], ["delta", "done"])
+        self.assertTrue(client.frames[-1]["ok"])
+        self.assertEqual(client.frames[-1]["messages"][0]["content"], [
+            {"type": "text", "text": "Describe this"},
+            {"type": "image_url", "image_url": {"url": image}},
+        ])
+
+    def test_chat_survives_closed_launcher_log_pipe(self):
+        assert self.process.stderr is not None
+        self.process.stderr.close()
+        self.stream.settimeout(5)
+        response, deltas = self.exchange({
+            "type": "chat", "id": "orphan-chat", "message": "hello",
+        })
+        self.assertTrue(response.get("ok"), response)
+        self.assertEqual(response["text"], "echo:hello")
+        self.assertEqual(deltas, ["echo:hello"])
 
     def test_reasoning_streams_as_its_own_frame(self):
         self.send({"type": "chat", "id": "reason-chat", "message": "REASON"})

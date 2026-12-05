@@ -75,6 +75,7 @@ Singleton {
     // --- Vision / Screenshot Attachment State ---
     property string attachedImageBase64: ""
     property string attachedImagePreviewPath: ""
+    property string imageAttachmentLabel: qsTr("Image attached")
     property bool isCapturingScreenshot: false
     property string lastCapturedImageBase64: ""
 
@@ -244,7 +245,7 @@ Singleton {
         return n;
     }
 
-    signal scrollToBottomRequested()
+    signal scrollToBottomRequested(bool force)
 
     function isSectionExpanded(sec) {
         if (modelQuery.length > 0) return sec.models.length > 0;
@@ -474,6 +475,7 @@ Singleton {
 
     function captureScreenshotAttachment() {
         if (isCapturingScreenshot) return;
+        imageAttachmentLabel = qsTr("Display screenshot attached");
         isCapturingScreenshot = true;
         var scriptPath = Quickshell.shellDir + "/assets/scripts/ai_tools.py";
         var cmd = 'python3 "' + scriptPath + '" --tool take_screenshot --args \'{}\'';
@@ -770,6 +772,7 @@ Singleton {
         pendingShellApproval = null;
         _shellApprovalQueue = [];
         chatHistory.clear();
+        _hermesMessages = [];
         isHistoryOpen = false;
         if (!isInitializing)
             flushHistory();
@@ -802,6 +805,7 @@ Singleton {
         pendingShellApproval = null;
         _shellApprovalQueue = [];
         chatHistory.clear();
+        _hermesMessages = [];
         if (currentChatId) {
             for (var i = 0; i < allChatSessions.length; i++) {
                 if (allChatSessions[i].id === currentChatId) {
@@ -894,7 +898,7 @@ Singleton {
         isHistoryOpen = false;
         if (!isInitializing)
             flushHistory();
-        scrollToBottomRequested();
+        scrollToBottomRequested(true);
     }
 
     function relativeTime(ts) {
@@ -1462,7 +1466,7 @@ Singleton {
             "thoughtText": "",
             "toolCallsJson": "[]"
         });
-        scrollToBottomRequested();
+        scrollToBottomRequested(false);
         saveHistory(true);
     }
 
@@ -1495,7 +1499,10 @@ Singleton {
     function sendHermesPrompt(promptText, displayText) {
         if (isTyping) return;
         var text = (promptText || "").trim();
-        if (!text && readyAttachmentCount === 0) return;
+        if (!text && readyAttachmentCount === 0 && !attachedImageBase64) return;
+        var imageDataUrl = attachedImageBase64 ? "data:image/png;base64," + attachedImageBase64 : "";
+        if (!text && imageDataUrl)
+            text = "Please describe the attached image.";
         if (!currentChatId)
             currentChatId = "hermes_" + Date.now();
 
@@ -1508,6 +1515,8 @@ Singleton {
         var bubble = displayText && displayText.length > 0 ? displayText : text;
         if (attachment.names.length > 0)
             bubble += "\n\nAttached: " + attachment.names.join(", ");
+        if (imageDataUrl)
+            bubble += "\n\n[Image attached]";
         chatHistory.append({
             "isUser": true,
             "text": bubble,
@@ -1522,7 +1531,7 @@ Singleton {
             "thoughtText": "",
             "toolCallsJson": "[]"
         });
-        scrollToBottomRequested();
+        scrollToBottomRequested(true);
         clearAttachments();
         isTyping = true;
         isThinking = true;
@@ -1539,11 +1548,13 @@ Singleton {
             "id": "h" + Date.now(),
             "conversation_id": currentChatId,
             "message": outbound,
+            "image_data_url": imageDataUrl,
             // Empty = let Hermes resolve its own model. Native's model stays Native's.
             "model": hermesModel,
             "history": _hermesMessages || []
         };
         _hermesActiveId = req.id;
+        clearScreenshotAttachment();
         hermesSend(JSON.stringify(req));
     }
 
@@ -1557,7 +1568,7 @@ Singleton {
             "thoughtText": "",
             "toolCallsJson": "[]"
         });
-        scrollToBottomRequested();
+        scrollToBottomRequested(true);
         hermesSend(JSON.stringify({
             "type": "steer",
             "id": "st" + Date.now(),
@@ -1590,7 +1601,7 @@ Singleton {
         var last = chatHistory.count - 1;
         var current = chatHistory.get(last).text || "";
         chatHistory.setProperty(last, "text", current + text);
-        scrollToBottomRequested();
+        scrollToBottomRequested(false);
     }
 
     function handleHermesLine(line) {
@@ -1685,7 +1696,7 @@ Singleton {
         activeToolCalls = list;
         currentActionText = "Running " + (msg.name || "tool") + "...";
         persistHermesTools();
-        scrollToBottomRequested();
+        scrollToBottomRequested(false);
     }
 
     function hermesToolEnd(msg) {
@@ -1716,7 +1727,7 @@ Singleton {
         if (isTyping)
             currentActionText = "Thinking...";
         persistHermesTools();
-        scrollToBottomRequested();
+        scrollToBottomRequested(false);
     }
 
     function isMemoryNotice(text) {
@@ -1746,7 +1757,7 @@ Singleton {
             "thoughtText": "",
             "toolCallsJson": "[]"
         });
-        scrollToBottomRequested();
+        scrollToBottomRequested(false);
     }
 
     function appendHermesReasoning(text) {
@@ -1758,7 +1769,7 @@ Singleton {
             chatHistory.setProperty(chatHistory.count - 1, "thoughtText", currentThoughtText);
             chatHistory.setProperty(chatHistory.count - 1, "isFinished", false);
         }
-        scrollToBottomRequested();
+        scrollToBottomRequested(false);
     }
 
     function finishHermes(ok, replyText, messages, errorText) {
@@ -1811,7 +1822,7 @@ Singleton {
             chatHistory.setProperty(last, "isFinished", true);
         }
         saveHistory(true);
-        scrollToBottomRequested();
+        scrollToBottomRequested(false);
         if (_hermesSwitchQueued)
             setHermesMode(_hermesSwitchTarget);
     }
@@ -1980,7 +1991,7 @@ Singleton {
                 "toolCallsJson": "[]"
             });
 
-            scrollToBottomRequested();
+            scrollToBottomRequested(true);
             saveHistory(true);
         } else {
             if (chatHistory.count > 0) {
@@ -2008,7 +2019,7 @@ Singleton {
             currentActionText = "Thinking...";
         }
 
-        scrollToBottomRequested();
+        scrollToBottomRequested(false);
 
         var messages = [];
         var enableTools = _forceToolsActive || GlobalConfig.ai.enableCelestialMode || GlobalConfig.ai.agenticMode;
@@ -2596,7 +2607,7 @@ Singleton {
                 chatHistory.setProperty(chatHistory.count - 1, "thoughtText", displayThought.trim());
                 chatHistory.setProperty(chatHistory.count - 1, "text", displayContent.trim());
             }
-            scrollToBottomRequested();
+            scrollToBottomRequested(false);
         }
 
         function fireRequest(attempt) {

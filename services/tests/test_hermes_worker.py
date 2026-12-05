@@ -51,6 +51,12 @@ STUB = textwrap.dedent(
 
         def run_conversation(self, user_message, system_message=None,
                              conversation_history=None, stream_callback=None):
+            content = user_message
+            image_count = 0
+            if isinstance(content, list):
+                image_count = sum(part.get("type") == "image_url" for part in content)
+                user_message = "".join(part.get("text", "") for part in content
+                                       if part.get("type") == "text")
             if "SLEEP" in user_message:
                 time.sleep(30)
             if user_message.startswith("model-check"):
@@ -81,13 +87,15 @@ STUB = textwrap.dedent(
                 self.reasoning_callback("weighing ")
                 self.reasoning_callback("options")
                 answer = "alpha"
+            elif user_message == "IMAGE-CHECK":
+                answer = "images=" + str(image_count)
             else:
                 answer = "alpha"
             for chunk in (answer[:2], answer[2:]):
                 if stream_callback:
                     stream_callback(chunk)
             history = list(conversation_history or [])
-            history.append({"role": "user", "content": user_message})
+            history.append({"role": "user", "content": content})
             history.append({"role": "assistant", "content": answer})
             return {"final_response": answer, "messages": history}
 
@@ -156,7 +164,8 @@ class WorkerProtocol(unittest.TestCase):
                 stream.close()
 
     def start_duplex(self):
-        proc, ipc, _control = self.start_duplex_with_control()
+        proc, ipc, control = self.start_duplex_with_control()
+        self.addCleanup(control.close)
         return proc, ipc
 
     def start_duplex_with_control(self):
@@ -221,6 +230,86 @@ class WorkerProtocol(unittest.TestCase):
             proc.stdin.flush()
             self.assertEqual(read_frame(proc.stdout)["type"], "shutdown_ack")
             self.assertEqual(proc.wait(timeout=10), 0)
+        finally:
+            self.stop(proc)
+
+    def test_image_data_url_becomes_native_multimodal_content(self):
+        proc = self.start()
+        try:
+            self.assertEqual(read_frame(proc.stdout)["type"], "ready")
+            previous = None
+            for index, mime in enumerate(("png", "jpeg", "webp", "gif")):
+                with self.subTest(mime=mime):
+                    image = "data:image/" + mime + ";base64,aW1hZ2U="
+                    proc.stdin.write(frame({
+                        "type": "chat", "id": str(index), "conversation_id": "images",
+                        "message": "IMAGE-CHECK", "image_data_url": image,
+                    }))
+                    proc.stdin.flush()
+                    deltas = []
+                    while True:
+                        response = read_frame(proc.stdout)
+                        if response["type"] != "delta":
+                            break
+                        deltas.append(response["text"])
+                    self.assertEqual(response["type"], "done", response)
+                    self.assertEqual("".join(deltas), "images=1")
+                    content = [
+                        {"type": "text", "text": "IMAGE-CHECK"},
+                        {"type": "image_url", "image_url": {"url": image}},
+                    ]
+                    self.assertEqual(response["messages"][-2]["content"], content)
+                    if previous is not None:
+                        self.assertEqual(response["messages"][:-2], previous)
+                    previous = response["messages"]
+        finally:
+            self.stop(proc)
+
+    def test_invalid_image_data_url_is_rejected_before_agent_turn(self):
+        proc = self.start()
+        try:
+            self.assertEqual(read_frame(proc.stdout)["type"], "ready")
+            for image in (42, {"url": "secret"}, "https://example.test/a.png",
+                          "data:text/html;base64,aGk=", "data:image/png;base64,%%%",
+                          "data:image/png;base64,"):
+                with self.subTest(image=image):
+                    proc.stdin.write(frame({
+                        "type": "chat", "id": "bad-image", "message": "IMAGE-CHECK",
+                        "image_data_url": image,
+                    }))
+                    proc.stdin.flush()
+                    while True:
+                        response = read_frame(proc.stdout)
+                        if response["type"] != "delta":
+                            break
+                    self.assertEqual(response["type"], "error", response)
+                    self.assertIn("image_data_url", response["error"])
+                    self.assertNotIn(str(image), response["error"])
+        finally:
+            self.stop(proc)
+
+    def test_image_only_turn_and_empty_optional_attachment(self):
+        proc = self.start()
+        try:
+            self.assertEqual(read_frame(proc.stdout)["type"], "ready")
+            image = "data:image/png;base64,aW1hZ2U="
+            for attachment in (image, None, ""):
+                with self.subTest(attachment=attachment):
+                    proc.stdin.write(frame({
+                        "type": "chat", "id": "image-only", "message": "",
+                        "image_data_url": attachment,
+                    }))
+                    proc.stdin.flush()
+                    while True:
+                        response = read_frame(proc.stdout)
+                        if response["type"] != "delta":
+                            break
+                    self.assertEqual(response["type"], "done", response)
+                    expected = [
+                        {"type": "text", "text": ""},
+                        {"type": "image_url", "image_url": {"url": image}},
+                    ] if attachment else ""
+                    self.assertEqual(response["messages"][-2]["content"], expected)
         finally:
             self.stop(proc)
 

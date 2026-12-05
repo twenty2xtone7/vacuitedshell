@@ -446,16 +446,8 @@ Item {
                     textFormat: Text.MarkdownText
 
                     property string fullThought: bubbleLayout.delegateThought
-                    property bool cursorVisible: true
-
-                    Timer {
-                        running: !delegateItem.isFinished
-                        repeat: true
-                        interval: 400
-                        onTriggered: thoughtContent.cursorVisible = !thoughtContent.cursorVisible
-                    }
-
-                    text: delegateItem.isFinished ? fullThought : fullThought + (cursorVisible ? "▌" : "")
+                    text: fullThought
+                    cursorVisible: false
                     color: Colours.palette.m3onSurfaceVariant
                     font: Tokens.font.body.small
                     wrapMode: Text.Wrap
@@ -481,19 +473,8 @@ Item {
                 width: Math.min(implicitWidth, bubbleRect.maxBubbleWidth - Tokens.padding.medium * 2)
 
                 property string fullText: delegateItem.text !== undefined ? delegateItem.text : ""
-                property bool cursorVisible: true
-
-                Timer {
-                    running: !delegateItem.isFinished
-                    repeat: true
-                    interval: 400
-                    onTriggered: messageText.cursorVisible = !messageText.cursorVisible
-                }
-
-                text: {
-                    const base = delegateItem.isFinished ? fullText : fullText + (cursorVisible ? "▌" : "");
-                    return delegateItem.markdownToRich(base);
-                }
+                text: delegateItem.markdownToRich(fullText)
+                cursorVisible: false
                 color: delegateItem.isUser ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
                 font: Tokens.font.body.small
                 wrapMode: Text.Wrap
