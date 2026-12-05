@@ -218,6 +218,13 @@ Item {
         readonly property color blendedActiveColor: root.mixColor(root.inactiveColor, root.activeColor, focusProgress)
         readonly property color blendedUnsungColor: root.mixColor(root.inactiveColor, root.unsungColor, focusProgress)
 
+        // A swept line used to take the accent colour, which in some schemes is darker
+        // than the grey it replaces and reads as the line dimming. When that is the case
+        // the sung text keeps plain onSurface contrast instead.
+        readonly property real accentLuminance: 0.2126 * root.activeColor.r + 0.7152 * root.activeColor.g + 0.0722 * root.activeColor.b
+        readonly property real plainLuminance: 0.2126 * Colours.palette.m3onSurface.r + 0.7152 * Colours.palette.m3onSurface.g + 0.0722 * Colours.palette.m3onSurface.b
+        readonly property color blendedSungColor: accentLuminance >= plainLuminance ? blendedActiveColor : Qt.alpha(Colours.palette.m3onSurface, 1.0)
+
         y: GameMode.enabled ? 0 : (root.isActive ? 0 : (root.isPast ? -3 : 4) * root.lyricsScale)
         width: parent.width
         implicitHeight: lineCol.implicitHeight
@@ -398,7 +405,7 @@ Item {
                             return "white";
                         if (root.lineSyncedSweep && !GameMode.enabled && root.isActive && root.lineSweepProgress < 0.998)
                             return contentLayer.blendedUnsungColor;
-                        return contentLayer.blendedActiveColor;
+                        return contentLayer.blendedSungColor;
                     }
 
                     layer.enabled: root.lineShaderActive && lineFallbackText.width > 0 && lineFallbackText.height > 0
@@ -408,7 +415,7 @@ Item {
                         property real progress: root.lineSweepProgress
                         property real feather: Math.max(0.03, Math.min(0.18, 18.0 / Math.max(40.0, lineFallbackText.width)))
                         property real glowBoost: root.glowStrength * 0.75 * Math.sin(Math.max(0.0, Math.min(1.0, root.lineSweepProgress)) * Math.PI)
-                        property color activeColor: contentLayer.blendedActiveColor
+                        property color activeColor: contentLayer.blendedSungColor
                         property color unsungColor: contentLayer.blendedUnsungColor
                         property color glowColor: root.glowColor
 
@@ -480,7 +487,7 @@ Item {
                                     fontFamily: root.fontFamily
                                     fontPointSize: root.bgPointSize
                                     fontWeight: root.fontWeight
-                                    activeColor: Qt.alpha(contentLayer.blendedActiveColor, 0.85)
+                                    activeColor: Qt.alpha(contentLayer.blendedSungColor, 0.85)
                                     unsungColor: Qt.alpha(contentLayer.blendedUnsungColor, 0.74)
                                     glowColor: root.glowColor
                                     glowBoost: root.glowStrength * 0.5

@@ -28,6 +28,12 @@ Item {
     property bool isFirstWord: false
     property bool isLastWord: false
 
+    // Never dim a word that has just been sung: an accent darker than plain text keeps
+    // onSurface contrast instead.
+    readonly property real accentLuminance: 0.2126 * activeColor.r + 0.7152 * activeColor.g + 0.0722 * activeColor.b
+    readonly property real plainLuminance: 0.2126 * Colours.palette.m3onSurface.r + 0.7152 * Colours.palette.m3onSurface.g + 0.0722 * Colours.palette.m3onSurface.b
+    readonly property color sungColor: accentLuminance >= plainLuminance ? activeColor : Qt.alpha(Colours.palette.m3onSurface, 1.0)
+
     readonly property string wordStr: String(groupData?.text ?? "")
     readonly property real startTime: Number(groupData?.start ?? 0)
     readonly property real endTime: Number(groupData?.end ?? startTime)
@@ -145,7 +151,7 @@ Item {
         rightPadding: root.isBackground ? 3 : 1
         topPadding: 1
         bottomPadding: 1
-        color: root.isSweeping ? "white" : (root.progress >= 1.0 ? root.activeColor : root.unsungColor)
+        color: root.isSweeping ? "white" : (root.progress >= 1.0 ? root.sungColor : root.unsungColor)
 
         layer.enabled: root.isSweeping && wordText.implicitWidth > 0 && wordText.implicitHeight > 0
         layer.smooth: true
@@ -154,7 +160,7 @@ Item {
             property real progress: root.progress
             property real feather: root.feather
             property real glowBoost: root.effectiveGlowBoost
-            property color activeColor: root.activeColor
+            property color activeColor: root.sungColor
             property color unsungColor: root.unsungColor
             property color glowColor: root.glowColor
 
