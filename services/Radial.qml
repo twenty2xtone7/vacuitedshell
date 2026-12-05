@@ -69,6 +69,8 @@ Singleton {
     readonly property string anchor: menu.anchor ?? "center"
     readonly property bool holdToActivate: menu.holdToActivate ?? false
     readonly property string centerAction: menu.centerAction ?? "close"
+    readonly property string style: menu.style ?? "slots"
+    readonly property real segmentThickness: Math.max(46, radius * 0.56)
     readonly property string openAnimation: menu.openAnimation ?? "expand"
     readonly property string closeAnimation: menu.closeAnimation ?? "collapse"
     readonly property string selectionAnimation: menu.selectionAnimation ?? "pop"
@@ -433,7 +435,7 @@ Singleton {
         closing = false;
         screenName = screen ?? screenName;
         holdMode = asHold ?? holdToActivate;
-        selectedIndex = -1;
+        selectedIndex = style === "segments" && items.length > 0 ? 0 : -1;
         renderOpen = true;
         open = true;
     }

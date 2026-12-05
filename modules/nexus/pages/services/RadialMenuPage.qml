@@ -64,6 +64,11 @@ PageBase {
         }
     ]
 
+    readonly property list<MenuItem> styleItems: [
+        MenuItem { text: Tr.tr("Floating slots"); value: "slots" },
+        MenuItem { text: Tr.tr("Segmented arc"); value: "segments" }
+    ]
+
     readonly property list<MenuItem> openAnimationItems: [
         MenuItem { text: Tr.tr("Expand from centre"); value: "expand" },
         MenuItem { text: Tr.tr("Fade in"); value: "fade" },
@@ -126,6 +131,14 @@ PageBase {
             subtext: Tr.tr("Allow the radial menu shortcut and IPC action")
             checked: Radial.enabled
             onToggled: Radial.setMenuValue("enabled", checked)
+        }
+
+        SelectRow {
+            label: Tr.tr("Style")
+            subtext: Tr.tr("How radial items are drawn")
+            menuItems: root.styleItems
+            active: root.animationItemFor(root.styleItems, Radial.style)
+            onSelected: item => Radial.setMenuValue("style", item.value)
         }
 
         StepperRow {

@@ -46,6 +46,7 @@ Variants {
 
         readonly property real itemSize: contentItem.Tokens.padding.extraLargeIncreased * 2
         readonly property real edgePadding: contentItem.Tokens.padding.extraLarge
+        readonly property bool segmented: Radial.style === "segments"
         property int nightPanelIndex: -1
 
         // Menu origin, derived from the configured anchor
@@ -101,6 +102,23 @@ Variants {
                 offset.x + (maxX - minX < 0 ? 0 : Math.max(minX - ax, Math.min(maxX - ax, 0))),
                 offset.y + (maxY - minY < 0 ? 0 : Math.max(minY - ay, Math.min(maxY - ay, 0)))
             );
+        }
+
+        // Returns the segment under a screen-space point, or -1 when the
+        // pointer is in the centre hole or outside the arc band.
+        function segmentAt(px: real, py: real): int {
+            const count = Radial.items.length;
+            if (!segmented || count === 0 || radius <= 0)
+                return -1;
+            const dx = px - origin.x;
+            const dy = py - origin.y;
+            const dist = Math.hypot(dx, dy);
+            const thickness = Radial.segmentThickness;
+            if (dist < Math.max(1, radius - thickness / 2 - 4) || dist > radius + thickness / 2 + 8)
+                return -1;
+            const step = 360 / count;
+            const raw = Math.atan2(dy, dx) * 180 / Math.PI - Radial.startAngle;
+            return Math.round(((raw % 360) + 360) % 360 / step) % count;
         }
 
         // Night mode's right-click surface. The slot itself only reports the
@@ -175,22 +193,45 @@ Variants {
             acceptedButtons: Qt.AllButtons
             enabled: Radial.open
 
-            onClicked: Radial.hide()
-            onExited: Radial.selectedIndex = -1
+            onClicked: {
+                if (win.segmented) {
+                    const idx = win.segmentAt(mouseX, mouseY);
+                    if (idx >= 0) {
+                        Radial.activate(idx);
+                        return;
+                    }
+                }
+                Radial.hide();
+            }
+            onExited: if (!win.segmented) Radial.selectedIndex = -1
             onPositionChanged: {
-                const dx = mouseX - win.origin.x;
-                const dy = mouseY - win.origin.y;
-                const dist = Math.hypot(dx, dy);
-                const count = Radial.items.length;
-                if (dist < win.itemSize * 0.6 || count === 0) {
-                    Radial.selectedIndex = -1;
+                if (!win.segmented) {
+                    const dx = mouseX - win.origin.x;
+                    const dy = mouseY - win.origin.y;
+                    const dist = Math.hypot(dx, dy);
+                    const count = Radial.items.length;
+                    if (dist < win.itemSize * 0.6 || count === 0) {
+                        Radial.selectedIndex = -1;
+                        return;
+                    }
+                    let angle = Math.atan2(dy, dx) * 180 / Math.PI - Radial.startAngle;
+                    const step = 360 / count;
+                    angle = ((Math.round(angle / step) * step) % 360 + 360) % 360;
+                    Radial.selectedIndex = Math.min(count - 1, Math.round(angle / step));
                     return;
                 }
-                let angle = Math.atan2(dy, dx) * 180 / Math.PI - Radial.startAngle;
-                const step = 360 / count;
-                angle = ((Math.round(angle / step) * step) % 360 + 360) % 360;
-                Radial.selectedIndex = Math.min(count - 1, Math.round(angle / step));
+                const index = win.segmentAt(mouseX, mouseY);
+                if (index >= 0)
+                    Radial.selectedIndex = index;
             }
+        }
+
+        // Segmented style floats on a soft scrim; the wallpaper otherwise
+        // swallows the dark wedges.
+        Rectangle {
+            anchors.fill: parent
+            visible: win.segmented
+            color: Qt.rgba(0, 0, 0, 0.42)
         }
 
         // Items and centre button live in a container anchored at the origin
@@ -224,17 +265,36 @@ Variants {
             Repeater {
                 model: Radial.items
 
-                delegate: Slot {
+                delegate: Item {
+                    id: delegateRoot
+
                     required property var modelData
+                    required property int index
 
-                    itemData: modelData
-                    count: Radial.items.length
-                    radius: win.radius
-                    clampOffset: win.clampOffset
-                    selected: Radial.selectedIndex === index
-                    expanded: Radial.selectedIndex === index
+                    width: 1
+                    height: 1
 
-                    onContextRequested: win.openNightPanel(index)
+                    Segment {
+                        visible: win.segmented
+                        itemData: delegateRoot.modelData
+                        index: delegateRoot.index
+                        count: Radial.items.length
+                        radius: win.radius
+                        selected: Radial.selectedIndex === delegateRoot.index
+                    }
+
+                    Slot {
+                        visible: !win.segmented
+                        itemData: delegateRoot.modelData
+                        index: delegateRoot.index
+                        count: Radial.items.length
+                        radius: win.radius
+                        clampOffset: win.clampOffset
+                        selected: Radial.selectedIndex === delegateRoot.index
+                        expanded: Radial.selectedIndex === delegateRoot.index
+
+                        onContextRequested: win.openNightPanel(delegateRoot.index)
+                    }
                 }
             }
 
@@ -242,6 +302,7 @@ Variants {
             StyledRect {
                 id: centre
 
+                visible: !win.segmented
                 width: win.itemSize * 0.62
                 height: win.itemSize * 0.62
                 x: -width / 2
