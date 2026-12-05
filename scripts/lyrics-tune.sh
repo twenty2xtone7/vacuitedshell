@@ -79,6 +79,12 @@ show() {
 }
 
 deploy() {
+    # A QML_PATH override means we are editing something other than the live sources
+    # (a scratch copy); never install that over the user's shell.
+    if [[ -n ${QML_PATH:-} ]]; then
+        printf 'Edited %s — QML_PATH set, so nothing was installed.\n' "$QML"
+        return
+    fi
     if ((DEPLOY == 0)); then
         printf '\nEdited %s — not deploying (--no-deploy).\n' "$QML"
         return
