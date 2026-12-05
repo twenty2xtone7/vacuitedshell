@@ -31,6 +31,11 @@ Item {
                 resolvedId: Lyrics.resolvedVideoId,
                 title: Lyrics.trackTitle,
                 sourceKey: Lyrics.sourceKey,
+                colors: {
+                    sung: String(root.resolvedSungColor),
+                    unsung: String(root.resolvedUnsungColor),
+                    inactive: String(root.resolvedInactiveColor)
+                },
                 providers: Lyrics.providerStates
             });
         }
@@ -147,6 +152,12 @@ Item {
     readonly property bool hasCustomActiveColor: String(lyricsOptions?.activeColor ?? "") !== ""
     readonly property color autoActiveColor: (stylePreset === "minimal" || stylePreset === "editorial") ? safeOnSurface : safePrimary
     readonly property color resolvedActiveColor: resolveRoleColor(String(lyricsOptions?.activeColor ?? ""), autoActiveColor)
+    // What a sung word is painted with: never darker than plain text, so the sweep only
+    // ever brightens. Glow keeps the accent itself.
+    readonly property color resolvedSungColor: {
+        const lum = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+        return lum(resolvedActiveColor) >= lum(Colours.palette.m3onSurface) ? resolvedActiveColor : Colours.palette.m3onSurface;
+    }
 
     readonly property color autoUnsungColor: {
         if (hasCustomActiveColor)
@@ -183,9 +194,14 @@ Item {
         // Becoming the active line must not make its waiting words dimmer than the line
         // was while inactive: they only have to be dimmer than the sung text, which the
         // sweep then reveals. An explicit unsung colour from the settings wins.
-        if (hasCustomActiveColor || String(lyricsOptions?.unsungColor ?? "") !== "")
+        // An explicit unsung colour is the listener's call; a custom *accent* is not a
+        // reason to dim the waiting words below an inactive line.
+        if (String(lyricsOptions?.unsungColor ?? "") !== "")
             return chosen;
-        return colourWeight(chosen) >= colourWeight(resolvedInactiveColor) ? chosen : resolvedInactiveColor;
+        // The waiting text is as legible as an inactive line ever was, at full opacity:
+        // only the sung text above it may be brighter.
+        const floor = Qt.alpha(resolvedInactiveColor, 1.0);
+        return colourWeight(chosen) >= colourWeight(floor) ? chosen : floor;
     }
     readonly property color resolvedGlowColor: (stylePreset === "minimal" || stylePreset === "editorial") ? safePrimary : resolvedActiveColor
 
@@ -1085,7 +1101,7 @@ Item {
                                     activePointSize: root.activePointSize
                                     inactivePointSize: root.inactivePointSize
                                     fontWeight: root.resolvedFontWeight
-                                    activeColor: root.resolvedActiveColor
+                                    activeColor: root.resolvedSungColor
                                     unsungColor: root.resolvedUnsungColor
                                     inactiveColor: root.resolvedInactiveColor
                                     glowColor: root.resolvedGlowColor
@@ -1121,7 +1137,7 @@ Item {
                                     progress: lineSlot.dist < 0 ? 1.0 : (lineSlot.dist > 0 ? 0.0 : Math.max(0.0, Math.min(1.0, (root.effectiveTime - gStart) / gDur)))
                                     alignment: root.alignment
                                     lyricsScale: root.lyricsScale
-                                    activeColor: root.resolvedActiveColor
+                                    activeColor: root.resolvedSungColor
                                     unsungColor: root.resolvedUnsungColor
                                     glowColor: root.resolvedGlowColor
                                     glowStrength: root.glowStrength
