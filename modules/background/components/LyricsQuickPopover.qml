@@ -119,6 +119,10 @@ Item {
             return "NetEase";
         case LyricsBackend.LRCLIB:
             return "LRCLIB";
+        case LyricsBackend.Unison:
+            return "Unison";
+        case LyricsBackend.Portato:
+            return "Better Lyrics Portato";
         default:
             return qsTr("Automatic");
         }
