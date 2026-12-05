@@ -346,6 +346,24 @@ Item {
             return Colours.palette.m3secondaryContainer;
         case "tertiaryContainer":
             return Colours.palette.m3tertiaryContainer;
+        // The darker half of the palette, for accents that must sit back on a bright
+        // wallpaper without disappearing into it.
+        case "onSurfaceVariant":
+            return Colours.palette.m3onSurfaceVariant;
+        case "inverseOnSurface":
+            return Colours.palette.m3inverseOnSurface;
+        case "inversePrimary":
+            return Colours.palette.m3inversePrimary;
+        case "outline":
+            return Colours.palette.m3outline;
+        case "outlineVariant":
+            return Colours.palette.m3outlineVariant;
+        case "surfaceVariant":
+            return Colours.palette.m3surfaceVariant;
+        case "surfaceContainerHighest":
+            return Colours.palette.m3surfaceContainerHighest;
+        case "surfaceDim":
+            return Colours.palette.m3surfaceDim;
         default:
             return fallback;
         }

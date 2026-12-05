@@ -94,7 +94,7 @@ PageBase {
         MenuItem { text: qsTr("Black") }
     ]
 
-    readonly property list<string> colorRoleValues: ["", "primary", "secondary", "tertiary", "onSurface", "inverseSurface", "primaryContainer", "secondaryContainer", "tertiaryContainer"]
+    readonly property list<string> colorRoleValues: ["", "primary", "secondary", "tertiary", "onSurface", "inverseSurface", "primaryContainer", "secondaryContainer", "tertiaryContainer", "onSurfaceVariant", "inverseOnSurface", "inversePrimary", "outline", "outlineVariant", "surfaceVariant", "surfaceContainerHighest", "surfaceDim"]
     readonly property list<MenuItem> activeColorItems: [
         MenuItem { text: qsTr("Auto") },
         MenuItem { text: qsTr("Primary") },
@@ -104,7 +104,15 @@ PageBase {
         MenuItem { text: qsTr("Inverse Surface") },
         MenuItem { text: qsTr("Primary Container") },
         MenuItem { text: qsTr("Secondary Container") },
-        MenuItem { text: qsTr("Tertiary Container") }
+        MenuItem { text: qsTr("Tertiary Container") },
+        MenuItem { text: qsTr("On Surface Variant") },
+        MenuItem { text: qsTr("Inverse On Surface") },
+        MenuItem { text: qsTr("Inverse Primary") },
+        MenuItem { text: qsTr("Outline") },
+        MenuItem { text: qsTr("Outline Variant") },
+        MenuItem { text: qsTr("Surface Variant") },
+        MenuItem { text: qsTr("Surface Container Highest") },
+        MenuItem { text: qsTr("Surface Dim") }
     ]
     readonly property list<MenuItem> unsungColorItems: [
         MenuItem { text: qsTr("Auto") },
@@ -115,7 +123,15 @@ PageBase {
         MenuItem { text: qsTr("Inverse Surface") },
         MenuItem { text: qsTr("Primary Container") },
         MenuItem { text: qsTr("Secondary Container") },
-        MenuItem { text: qsTr("Tertiary Container") }
+        MenuItem { text: qsTr("Tertiary Container") },
+        MenuItem { text: qsTr("On Surface Variant") },
+        MenuItem { text: qsTr("Inverse On Surface") },
+        MenuItem { text: qsTr("Inverse Primary") },
+        MenuItem { text: qsTr("Outline") },
+        MenuItem { text: qsTr("Outline Variant") },
+        MenuItem { text: qsTr("Surface Variant") },
+        MenuItem { text: qsTr("Surface Container Highest") },
+        MenuItem { text: qsTr("Surface Dim") }
     ]
     readonly property list<MenuItem> inactiveColorItems: [
         MenuItem { text: qsTr("Auto") },
@@ -126,7 +142,15 @@ PageBase {
         MenuItem { text: qsTr("Inverse Surface") },
         MenuItem { text: qsTr("Primary Container") },
         MenuItem { text: qsTr("Secondary Container") },
-        MenuItem { text: qsTr("Tertiary Container") }
+        MenuItem { text: qsTr("Tertiary Container") },
+        MenuItem { text: qsTr("On Surface Variant") },
+        MenuItem { text: qsTr("Inverse On Surface") },
+        MenuItem { text: qsTr("Inverse Primary") },
+        MenuItem { text: qsTr("Outline") },
+        MenuItem { text: qsTr("Outline Variant") },
+        MenuItem { text: qsTr("Surface Variant") },
+        MenuItem { text: qsTr("Surface Container Highest") },
+        MenuItem { text: qsTr("Surface Dim") }
     ]
 
     readonly property list<string> secondaryTextModeValues: ["off", "auto", "translation", "romanization"]
