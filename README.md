@@ -32,7 +32,7 @@
 - **Desktop Widgets**: 15 snapping modular widgets with duplication, quick inline editing, and customizable tile shapes.
 - **Surface Modes**: 4 card styles (`Glass`, `Blur`, `Frosted`, and `Material`) that blur the wallpaper behind them and fade out when windows cover the desktop.
 - **Desktop Clocks**: 5 clock styles (`Classic`, `Cookie`, `Pixel`, `Stacked`, and `Smooth`) with inline editing and automatic spin pause when covered.
-- **Desktop Lyrics**: Word-synced karaoke lyrics with 4 styles (`Apple Flow`, `Minimal`, `Editorial`, `Neon Glow`), multi-provider lookup (`Boidu`, `LyricsPlus`, `LRCLIB`, `NetEase`, local), and inline controls.
+- **Desktop Lyrics**: Word-synced karaoke lyrics with 4 styles (`Apple Flow`, `Minimal`, `Editorial`, `Neon Glow`), multi-provider lookup (`Boidu`, `LyricsPlus`, `Unison`, `Better Lyrics Portato`, `LRCLIB`, `NetEase`, local), and inline controls.
 - **Audio Visualiser**: GPU shader visualiser (`Aurora`, `Bars`, `Wave`, `Dots`, `Glow`) with edge or centered layouts.
 
 ### Wallpaper Engine
