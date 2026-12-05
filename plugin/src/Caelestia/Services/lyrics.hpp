@@ -1,36 +1,26 @@
 #pragma once
 
+// Lyrics for the song that's playing: every provider the better-lyrics extension has,
+// the listener's order and per-song pins, per-source offsets, translations and the disk
+// cache. The provider client is a port of ytm-rs `src/lyrics.rs`; the pieces it builds on
+// live next to this file (parsers, stream, prefs, translation, cache).
+
 #include <qhash.h>
 #include <qjsonobject.h>
 #include <qnetworkaccessmanager.h>
 #include <qnetworkreply.h>
 #include <qpointer.h>
+#include <qset.h>
 #include <qtimer.h>
 #include <qvariant.h>
 
 #include "lyriccandidate.hpp"
+#include "lyricscache.hpp"
+#include "lyricsmodel.hpp"
+#include "lyricsprefs.hpp"
+#include "lyricstranslate.hpp"
 
 namespace caelestia::shell::services {
-
-struct LyricSyllable {
-    qreal start = 0.0;
-    qreal end = 0.0;
-    QString text;
-    bool trailingSpace = false;
-};
-
-struct LyricLine {
-    qreal time = 0.0;
-    qreal endTime = 0.0;
-    QString text;
-    QVector<LyricSyllable> words;
-    QVector<LyricSyllable> bgWords;
-    QString bgText;
-    QString translation;
-    QString romanization;
-    QString agent;
-    bool oppositeTurn = false;
-};
 
 class Lyrics : public QObject {
     Q_OBJECT
@@ -42,9 +32,18 @@ class Lyrics : public QObject {
     Q_PROPERTY(bool isWordSynced READ isWordSynced NOTIFY lyricsChanged)
     Q_PROPERTY(bool hasTranslation READ hasTranslation NOTIFY lyricsChanged)
     Q_PROPERTY(bool hasRomanization READ hasRomanization NOTIFY lyricsChanged)
+    Q_PROPERTY(QString lyricsLanguage READ lyricsLanguage NOTIFY lyricsChanged)
+    Q_PROPERTY(QVariantMap credits READ credits NOTIFY lyricsChanged)
     Q_PROPERTY(caelestia::shell::config::LyricsBackend::Enum backend READ backend NOTIFY backendChanged)
+    Q_PROPERTY(QString sourceKey READ sourceKey NOTIFY backendChanged)
+    Q_PROPERTY(QString sourceLabel READ sourceLabel NOTIFY backendChanged)
     Q_PROPERTY(caelestia::shell::config::LyricsBackend::Enum preferredBackend READ preferredBackend WRITE
             setPreferredBackend NOTIFY preferredBackendChanged)
+    Q_PROPERTY(QStringList providerOrder READ providerOrder WRITE setProviderOrder NOTIFY
+            providerOrderChanged)
+    Q_PROPERTY(QString translationTarget READ translationTarget WRITE setTranslationTarget NOTIFY
+            translationTargetChanged)
+    Q_PROPERTY(bool translating READ translating NOTIFY translationStateChanged)
     Q_PROPERTY(QList<caelestia::shell::services::LyricCandidate> lyricCandidates READ lyricCandidates NOTIFY
             lyricCandidatesChanged)
     Q_PROPERTY(caelestia::shell::services::LyricCandidate selectedCandidate READ selectedCandidate WRITE
@@ -56,6 +55,8 @@ class Lyrics : public QObject {
     Q_PROPERTY(qreal offset READ offset WRITE setOffset NOTIFY offsetChanged)
     Q_PROPERTY(QString trackArtist READ trackArtist NOTIFY trackChanged)
     Q_PROPERTY(QString trackTitle READ trackTitle NOTIFY trackChanged)
+    Q_PROPERTY(QString trackVideoId READ trackVideoId NOTIFY trackChanged)
+    Q_PROPERTY(QString resolvedVideoId READ resolvedVideoId NOTIFY trackChanged)
 
 public:
     explicit Lyrics(QObject* parent = nullptr);
@@ -65,9 +66,18 @@ public:
     [[nodiscard]] bool isWordSynced() const;
     [[nodiscard]] bool hasTranslation() const;
     [[nodiscard]] bool hasRomanization() const;
+    [[nodiscard]] QString lyricsLanguage() const;
+    [[nodiscard]] QVariantMap credits() const;
     [[nodiscard]] LyricsBackend backend() const;
+    [[nodiscard]] QString sourceKey() const;
+    [[nodiscard]] QString sourceLabel() const;
     [[nodiscard]] LyricsBackend preferredBackend() const;
     void setPreferredBackend(LyricsBackend value);
+    [[nodiscard]] QStringList providerOrder() const;
+    void setProviderOrder(const QStringList& value);
+    [[nodiscard]] QString translationTarget() const;
+    void setTranslationTarget(const QString& value);
+    [[nodiscard]] bool translating() const;
     [[nodiscard]] QList<LyricCandidate> lyricCandidates() const;
     [[nodiscard]] LyricCandidate selectedCandidate() const;
     void setSelectedCandidate(const LyricCandidate& value);
@@ -79,14 +89,23 @@ public:
     void setOffset(qreal value);
     [[nodiscard]] QString trackArtist() const;
     [[nodiscard]] QString trackTitle() const;
+    [[nodiscard]] QString trackVideoId() const;
+    /// The id actually used for lookups: the session's entry for this title, not the
+    /// player's (which can lag a track behind).
+    [[nodiscard]] QString resolvedVideoId() const { return resolveVideoId(); }
 
     [[nodiscard]] Q_INVOKABLE int indexForTime(qreal time) const;
     [[nodiscard]] Q_INVOKABLE qreal timeForIndex(int index) const;
     [[nodiscard]] Q_INVOKABLE QVariantMap instrumentalGapAt(qreal time) const;
 
     Q_INVOKABLE void selectProvider(int backendEnum);
-    Q_INVOKABLE void setTrack(
-        const QString& artist, const QString& title, const QString& album = {}, qreal duration = 0.0);
+    /// Pick a source by its provider key ("lrclib-synced"); answers whether it is loaded.
+    Q_INVOKABLE bool selectSource(const QString& key);
+    Q_INVOKABLE void moveProvider(const QString& key, int index);
+    Q_INVOKABLE void setProviderEnabled(const QString& key, bool on);
+    Q_INVOKABLE QString lyricsAsLrc();
+    Q_INVOKABLE void setTrack(const QString& artist, const QString& title, const QString& album = {},
+        qreal duration = 0.0, const QString& videoId = {});
     Q_INVOKABLE void clearTrack();
     Q_INVOKABLE void refresh();
 
@@ -94,6 +113,9 @@ signals:
     void lyricsChanged();
     void backendChanged();
     void preferredBackendChanged();
+    void providerOrderChanged();
+    void translationTargetChanged();
+    void translationStateChanged();
     void lyricCandidatesChanged();
     void selectedCandidateChanged();
     void sourceStateChanged();
@@ -104,91 +126,70 @@ signals:
     void trackChanged();
 
 private:
-    struct ProviderEntry {
-        QString status = QStringLiteral("idle"); // idle | loading | ready | not_found | error
-        QVector<LyricLine> lines;
-        LyricCandidate candidate;
-        QString detail;
-        bool hasWordSync = false;
-        bool hasTranslation = false;
-        bool hasRomanization = false;
-    };
-
     void setBackend(LyricsBackend value);
     void setLoading(bool value);
     void setManualSource(bool value);
-    void setLines(QVector<LyricLine> lines, LyricsBackend source);
     void clearLines();
-    void appendCandidates(const QList<LyricCandidate>& add);
-    void clearCandidates();
-
-    void resetProviderStates(bool markOnlineLoading);
-    void updateProviderEntry(LyricsBackend backend, const ProviderEntry& entry);
-    void evaluateSelection(int reqId, bool graceExpired = false);
-    void applyProviderResult(LyricsBackend backend, const ProviderEntry& entry);
-    [[nodiscard]] int scoreProvider(LyricsBackend backend, const ProviderEntry& entry) const;
-    [[nodiscard]] bool anyWordCapableLoading() const;
-    [[nodiscard]] bool anyProviderLoading() const;
 
     void scheduleLoad();
     void doLoad();
     void cancelInFlight();
-    int newRequestId();
+    void addSources(const QVector<LyricSource>& sources);
+    void addSource(LyricSource source);
+    void evaluate();
+    void applySource(LyricProvider provider, bool manual);
+    void setStatus(LyricProvider p, const QString& status, const QString& detail = {},
+        const QString& detailExtra = {});
+    [[nodiscard]] bool anyLoading() const;
 
-    void runLocalLookup();
-    void fetchBoidu(int reqId, const QString& artistOverride = {}, bool isRetry = false);
-    void fetchLyricsPlus(int reqId, int mirrorIdx = 0, const QString& artistOverride = {}, bool isRetry = false);
-    void fetchLrclib(int reqId);
-    void fetchNetEase(int reqId);
+    void fetchLocal();
+    void fetchStream(bool retried = false);
+    void fetchUnison();
+    void fetchLrclibSearch();
+    void fetchNetease();
+    void fetchNeteaseLyrics(qint64 id);
+    void fetchYoutube();
+    void fetchLyricsPlus(int mirror = 0);
+    void fetchBoiduDirect();
+    void fetchPortatoDirect();
 
-    void searchLrclibCandidates(int reqId);
-    void searchNetEaseCandidates(int reqId);
+    void maybeTranslate();
+    void onExtras(qint64 id, const QStringList& roman, const QStringList& trans, bool complete,
+        bool fromCache);
 
-    void fetchLrclibById(const QString& id, int reqId);
-    void fetchNetEaseLyricsById(const QString& id, int reqId, bool selectAfterLoad = false);
+    void loadPrefs();
+    void savePrefs();
+    void migrateLegacyMap();
+    [[nodiscard]] QString trackKey() const;
+    [[nodiscard]] QString resolveVideoId() const;
+    [[nodiscard]] QString cachedTitleFor(const QString& videoId) const;
+    [[nodiscard]] QString bestKey() const;
 
-    QNetworkReply* getJson(
-        const QUrl& url, const QHash<QByteArray, QByteArray>& headers = {}, bool noCookies = false);
-    void trackReply(int reqId, QNetworkReply* reply);
+    [[nodiscard]] QNetworkReply* get(const QUrl& url,
+        const QVector<QPair<QByteArray, QByteArray>>& headers = {});
+    [[nodiscard]] QNetworkReply* post(const QUrl& url, const QByteArray& body,
+        const QVector<QPair<QByteArray, QByteArray>>& headers = {});
+    void dropReply(QNetworkReply* reply);
 
     void onPreferredBackendConfigChanged();
     void onLyricsDirChanged();
 
-    void loadLyricsMap();
-    void persistTrackPrefs();
-
-    [[nodiscard]] static QString lyricsDir();
-    [[nodiscard]] static QString lyricsMapPath();
-    [[nodiscard]] QString trackKey() const;
-    [[nodiscard]] QString providerCacheKey() const;
-    [[nodiscard]] static QString backendKey(LyricsBackend value);
-    [[nodiscard]] static QString backendLabel(LyricsBackend value);
-    [[nodiscard]] static LyricsBackend backendFromKey(const QString& key);
-
     [[nodiscard]] static const QString& stateDir();
     [[nodiscard]] static const QString& cacheDir();
-    [[nodiscard]] static QString cachePathFor(LyricsBackend backend, const QString& id);
-    [[nodiscard]] static QString readCachedPayload(LyricsBackend backend, const QString& id);
-    static void writeCachedPayload(LyricsBackend backend, const QString& id, const QString& text);
+    [[nodiscard]] static QString lyricsDir();
+    [[nodiscard]] static QString findLocalLyricsFile(const QString& dir, const QString& artist,
+        const QString& title);
 
     [[nodiscard]] static QString cleanArtistQuery(const QString& artist);
     [[nodiscard]] static QString primaryArtistQuery(const QString& artist);
     [[nodiscard]] static QString cleanTitleQuery(const QString& title);
-
-    [[nodiscard]] static QVector<LyricLine> parseLrc(const QString& text);
-    [[nodiscard]] static QVector<LyricLine> parseYrc(const QString& text);
-    [[nodiscard]] static QVector<LyricLine> parseTtml(const QString& xml);
-    [[nodiscard]] static QVector<LyricLine> parseLyricsPlusJson(
-        const QByteArray& raw, QString* outSourceDetail = nullptr);
-    [[nodiscard]] static QVector<LyricLine> parseNetEaseJson(const QByteArray& raw, bool* outIsWord = nullptr);
-    [[nodiscard]] static QVector<LyricLine> parseLocalFile(const QString& path);
-    [[nodiscard]] static QString findLocalLyricsFile(const QString& dir, const QString& artist, const QString& title);
-
+    [[nodiscard]] static QString backendKey(LyricsBackend value);
+    [[nodiscard]] static QString backendLabel(LyricsBackend value);
     [[nodiscard]] static QVariantList buildRichLines(const QVector<LyricLine>& lines);
 
-    QNetworkAccessManager* m_nam;
-    QTimer* m_loadDebounce;
-    QTimer* m_autoGraceTimer;
+    QNetworkAccessManager* m_nam = nullptr;
+    QTimer* m_loadDebounce = nullptr;
+    QTimer* m_autoGrace = nullptr;
 
     QVector<LyricLine> m_lines;
     QStringList m_lyrics;
@@ -196,6 +197,7 @@ private:
     bool m_isWordSynced = false;
     bool m_hasTranslation = false;
     bool m_hasRomanization = false;
+    QString m_language;
 
     LyricsBackend m_backend = LyricsBackend::Auto;
     LyricsBackend m_preferredBackend = LyricsBackend::Auto;
@@ -205,21 +207,35 @@ private:
     bool m_loading = false;
     bool m_hasLyrics = false;
     qreal m_offset = 0.0;
+    bool m_settingOffset = false;
 
     QString m_artist;
     QString m_title;
     QString m_album;
     qreal m_duration = 0.0;
+    QString m_videoId;
+    QString m_loadedKey;
+    mutable QHash<QString, QString> m_idTitleCache;
+    // Resolving the id reads and parses ytm-rs's whole session; it only changes with the
+    // title, so keep the answer instead of doing that on every lookup.
+    mutable QString m_resolvedTitle;
+    mutable QString m_resolvedId;
 
-    int m_currentRequestId = 0;
-    QHash<int, QList<QPointer<QNetworkReply>>> m_pendingReplies;
-    QHash<LyricsBackend, ProviderEntry> m_providerResults;
-    LyricsBackend m_pinnedProvider = LyricsBackend::Auto;
-    bool m_appliedGraceOrFinal = false;
+    QVector<LyricSource> m_sources;
+    LyricProvider m_active = LyricProvider::LyricsPlusSynced;
+    QHash<LyricProvider, QString> m_status;
+    QHash<LyricProvider, QString> m_detail;
 
-    QJsonObject m_lyricsMap;
-    bool m_lyricsMapLoaded = false;
-    bool m_settingFromPrefs = false;
+    LyricsPrefs m_prefs;
+    LyricsDiskCache m_disk;
+    LyricsTranslation* m_translation = nullptr;
+    qint64 m_txId = 0;
+    bool m_translating = false;
+
+    qint64 m_req = 0;
+    QSet<QNetworkReply*> m_inflight;
+    bool m_graceDone = false;
+    bool m_wroteCache = false;
 };
 
 } // namespace caelestia::shell::services

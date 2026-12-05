@@ -20,7 +20,20 @@ namespace caelestia::shell::config {
 
 ENUM(BarWorkspaceDisplay, Shapes, Text, Icons)
 ENUM(BarWorkspaceCapitalisation, Preserve, Upper, Lower)
-ENUM(LyricsBackend, Auto, Local, Boidu, LyricsPlus, NetEase, LRCLIB)
+ENUM(LyricsBackend,
+    Auto,
+    Local,
+    Boidu,
+    LyricsPlus,
+    NetEase,
+    LRCLIB,
+    Unison,
+    Portato,
+    // Added with the full better-lyrics port; appended so stored values keep their meaning.
+    BiniLyrics,
+    Legato,
+    Youtube,
+    OriginalRetimed)
 ENUM(GpuType, Auto, Nvidia, Generic, None)
 ENUM(NotifsFullscreen, On, Off)
 ENUM(TemperatureUnit, Auto, Celsius, Fahrenheit, Kelvin)

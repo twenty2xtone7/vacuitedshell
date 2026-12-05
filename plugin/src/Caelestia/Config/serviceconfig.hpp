@@ -44,6 +44,13 @@ class ServiceConfig : public settings::ObjectNode {
             vmap({ { u"from"_s, u"com.github.th_ch.youtube_music"_s }, { u"to"_s, u"YT Music"_s } }),
         }))
     CONFIG_GLOBAL_ENUM_PROPERTY(LyricsBackend, lyricsBackend, LyricsBackend::Auto)
+    // The extension's own `preferredProviderList`: keys in order, "d_" for switched off.
+    CONFIG_GLOBAL_PROPERTY(QString, lyricsProviderOrder, {})
+    // Lyrics language to translate into, and the clock corrections the lyrics view adds.
+    CONFIG_GLOBAL_PROPERTY(QString, lyricsTargetLang, u"en"_s)
+    CONFIG_GLOBAL_PROPERTY(qreal, lyricsOffset, 0.0)
+    CONFIG_GLOBAL_PROPERTY(qreal, lyricsTrimWord, 0.0)
+    CONFIG_GLOBAL_PROPERTY(qreal, lyricsTrimLine, 0.0)
     // Bluetooth auto-reconnect
     CONFIG_GLOBAL_PROPERTY(QStringList, bluetoothAutoReconnectDevices, {})
     // Discord ARPC settings
