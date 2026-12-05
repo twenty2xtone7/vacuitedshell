@@ -171,8 +171,22 @@ Item {
         return Qt.alpha(safeSecondary, 0.76);
     }
 
-    readonly property color resolvedUnsungColor: resolveRoleColor(String(lyricsOptions?.unsungColor ?? ""), autoUnsungColor)
+    // Perceived weight of a colour as it lands on the desktop: its luminance cut by its
+    // alpha, since the unsung and inactive greys differ mostly in opacity.
+    function colourWeight(c: color): real {
+        return (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * c.a;
+    }
+
     readonly property color resolvedInactiveColor: resolveRoleColor(String(lyricsOptions?.inactiveColor ?? ""), autoInactiveColor)
+    readonly property color resolvedUnsungColor: {
+        const chosen = resolveRoleColor(String(lyricsOptions?.unsungColor ?? ""), autoUnsungColor);
+        // Becoming the active line must not make its waiting words dimmer than the line
+        // was while inactive: they only have to be dimmer than the sung text, which the
+        // sweep then reveals. An explicit unsung colour from the settings wins.
+        if (hasCustomActiveColor || String(lyricsOptions?.unsungColor ?? "") !== "")
+            return chosen;
+        return colourWeight(chosen) >= colourWeight(resolvedInactiveColor) ? chosen : resolvedInactiveColor;
+    }
     readonly property color resolvedGlowColor: (stylePreset === "minimal" || stylePreset === "editorial") ? safePrimary : resolvedActiveColor
 
     readonly property real activePointSize: {
