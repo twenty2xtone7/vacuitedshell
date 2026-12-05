@@ -11,7 +11,7 @@ import qs.modules.nexus.common
 PageBase {
     id: root
 
-    // Lyrics backends, ordered to match config::LyricsBackend (Auto, Local, Boidu, LyricsPlus, NetEase, LRCLIB)
+    // Lyrics backends, ordered to match config::LyricsBackend.
     readonly property list<MenuItem> lyricsItems: [
         MenuItem {
             text: Tr.trCtx("Auto", "lyrics backend")
@@ -30,6 +30,24 @@ PageBase {
         },
         MenuItem {
             text: "LRCLIB"
+        },
+        MenuItem {
+            text: "Unison"
+        },
+        MenuItem {
+            text: "Better Lyrics Portato"
+        },
+        MenuItem {
+            text: "BiniLyrics"
+        },
+        MenuItem {
+            text: "KuGou (Legato)"
+        },
+        MenuItem {
+            text: "YouTube Music"
+        },
+        MenuItem {
+            text: "Original (retimed)"
         }
     ]
 

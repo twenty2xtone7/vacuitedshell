@@ -5,6 +5,7 @@ import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 import Caelestia.Config
 import Caelestia.Services
 import qs.components
@@ -16,6 +17,24 @@ import "lyrics"
 
 Item {
     id: root
+
+    IpcHandler {
+        target: "lyrics"
+
+        function status(): string {
+            return JSON.stringify({
+                hasLyrics: Lyrics.hasLyrics,
+                loading: Lyrics.loading,
+                backend: Lyrics.backend,
+                lineCount: Lyrics.lyrics.length,
+                videoId: Lyrics.trackVideoId,
+                resolvedId: Lyrics.resolvedVideoId,
+                title: Lyrics.trackTitle,
+                sourceKey: Lyrics.sourceKey,
+                providers: Lyrics.providerStates
+            });
+        }
+    }
 
     required property ShellScreen screen
     required property Item wallpaper
@@ -529,7 +548,7 @@ Item {
         if (p) {
             const trackKey = `${p.trackArtist ?? ""}\0${p.trackTitle ?? ""}`;
             const safeLen = (typeof p.length === "number" && isFinite(p.length) && p.length >= 5) ? p.length : 0;
-            Lyrics.setTrack(p.trackArtist, p.trackTitle, p.trackAlbum, safeLen);
+            Lyrics.setTrack(p.trackArtist, p.trackTitle, p.trackAlbum, safeLen, Players.getVideoId(p));
             const pos = Number(p.position ?? 0);
             if (isFinite(pos) && (trackKey !== root._lastTrackKey || Math.abs(pos - root.smoothPosition) > 1.2)) {
                 root._lastRawMprisPos = -1;
