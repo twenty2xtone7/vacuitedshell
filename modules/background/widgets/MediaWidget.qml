@@ -69,7 +69,7 @@ Item {
                 Lyrics.clearTrack();
             return;
         }
-        Lyrics.setTrack(player.trackArtist ?? "", player.trackTitle ?? "", player.trackAlbum ?? "", player.length ?? 0);
+        Lyrics.setTrack(player.trackArtist ?? "", player.trackTitle ?? "", player.trackAlbum ?? "", player.length ?? 0, Players.getVideoId(player));
     }
 
     implicitWidth: WidgetMetrics.widthFor(effectiveSize, s)

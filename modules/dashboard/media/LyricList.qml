@@ -21,7 +21,7 @@ Item {
     function reloadTrack() {
         const p = Players.active;
         if (p) {
-            Lyrics.setTrack(p.trackArtist, p.trackTitle, p.trackAlbum, p.length);
+            Lyrics.setTrack(p.trackArtist, p.trackTitle, p.trackAlbum, p.length, Players.getVideoId(p));
         } else {
             Lyrics.clearTrack();
         }

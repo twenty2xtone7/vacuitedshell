@@ -46,6 +46,16 @@ Singleton {
         return root.appVolumePlayers.some(id => identity.includes(id.toLowerCase()));
     }
 
+    function getVideoId(player: MprisPlayer): string {
+        if (!player)
+            return "";
+        const url = String(player.metadata["xesam:url"] ?? "");
+        const fromUrl = url.match(/(?:[?&]v=|youtu\.be\/|youtube\.com\/(?:shorts|live)\/)([\w-]{11})/)?.[1];
+        if (fromUrl)
+            return fromUrl;
+        return String(player.trackArtUrl ?? "").match(/img\.youtube\.com\/vi\/([\w-]{11})/)?.[1] ?? "";
+    }
+
     function getArtUrl(player: MprisPlayer): string {
         if (!player)
             return "";
