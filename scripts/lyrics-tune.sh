@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
-# lyrics-tune — adjust the three desktop-lyrics brightness knobs in one place.
+# lyrics-tune — adjust the desktop-lyrics brightness knobs in one place.
 #
 #   lyrics-tune                 interactive fzf: pick knobs, then their alphas
 #   lyrics-tune --show          print the current values and exit
-#   lyrics-tune --set sung=0.9,unsung=0.85,inactive=0.6      apply directly
-#   lyrics-tune --reset         back to 1.0 / 1.0 / 0.64
+#   lyrics-tune --set sung=0.9,inactive=0.6      apply directly
+#   lyrics-tune --reset         back to 1.0 / 0.64
 #   --no-deploy                 edit the sources only, don't install or restart
 #
 # Knobs (modules/background/DesktopLyrics.qml):
 #   sung      opacity of the text a sweep has already passed (clamped to onSurface)
-#   unsung    opacity of the waiting words inside the active line
-#   inactive  opacity of the background lines' accent, apple/neon/editorial styles
+#   inactive  opacity of the inactive tone, shared by the background lines and by
+#             the waiting words of the active line (apple/auto colours: `.76` below)
+#
+# Waiting words are not a separate colour: they are the inactive tone, so a line's
+# tone never changes when it becomes active.
 
 set -euo pipefail
 
@@ -38,44 +41,44 @@ current() {
 import re, sys
 src = open(sys.argv[1]).read()
 
-def grab(pattern, default, cast=float):
-    m = re.search(pattern, src)
-    return cast(m.group(1)) if m else default
+def grab(pattern, default, last=False):
+    hits = re.findall(pattern, src)
+    if not hits:
+        return default
+    return float(hits[-1] if last else hits[0])
 
 sung = grab(r'resolvedActiveColor : Qt\.alpha\(Colours\.palette\.m3onSurface, ([0-9.]+)\)', 1.0)
-unsung = grab(r'const floor = Qt\.alpha\(resolvedInactiveColor, ([0-9.]+)\)', 1.0)
-inactive = grab(r'stylePreset === "editorial" \? [0-9.]+ : ([0-9.]+)\)', 0.64)
-print(f"{sung:.2f} {unsung:.2f} {inactive:.2f}")
+inactive = grab(r'return Qt\.alpha\(safeSecondary, ([0-9.]+)\)', 0.76, last=True)
+print(f"{sung:.2f} {inactive:.2f}")
 PY
 }
 
 apply() {
-    local sung=$1 unsung=$2 inactive=$3
-    SING=$sung UNSUNG=$unsung INACT=$inactive python3 - "$QML" <<'PY'
+    local sung=$1 inactive=$2
+    SING=$sung INACT=$inactive python3 - "$QML" <<'PY'
 import os, re, sys
 path = sys.argv[1]
 src = open(path).read()
-sung, unsung, inactive = os.environ["SING"], os.environ["UNSUNG"], os.environ["INACT"]
+sung, inactive = os.environ["SING"], os.environ["INACT"]
 
-# sung: normalise the clamped branch so the alpha is always explicit
+# sung: normalise the clamped branch so its alpha is always explicit
 src = re.sub(r'(resolvedActiveColor : )(?:Qt\.alpha\(Colours\.palette\.m3onSurface(?:, [0-9.]+)?\)|Colours\.palette\.m3onSurface)',
              lambda m: f"{m.group(1)}Qt.alpha(Colours.palette.m3onSurface, {sung})", src, count=1)
-# unsung floor
-src = re.sub(r'(const floor = Qt\.alpha\(resolvedInactiveColor, )[0-9.]+(\))',
-             lambda m: f"{m.group(1)}{unsung}{m.group(2)}", src, count=1)
-# inactive accent (apple/neon branch)
-src = re.sub(r'(stylePreset === "editorial" \? [0-9.]+ : )[0-9.]+(\))',
-             lambda m: f"{m.group(1)}{inactive}{m.group(2)}", src, count=1)
+# inactive tone as auto colours use it: rewrite the last safeSecondary branch (apple),
+# leaving the editorial/minimal/neon ones alone
+hits = list(re.finditer(r'return Qt\.alpha\(safeSecondary, [0-9.]+\)', src))
+if hits:
+    last = hits[-1]
+    src = src[:last.start()] + f'return Qt.alpha(safeSecondary, {inactive})' + src[last.end():]
 
 open(path, "w").write(src)
 PY
 }
 
 show() {
-    read -r s u i < <(current)
+    read -r s i < <(current)
     printf '  sung      %.2f   (swept text)\n' "$s"
-    printf '  unsung    %.2f   (waiting words in the active line)\n' "$u"
-    printf '  inactive  %.2f   (background lines)\n' "$i"
+    printf '  inactive  %.2f   (background lines and waiting words)\n' "$i"
 }
 
 deploy() {
@@ -115,14 +118,13 @@ except Exception: print("resolved: (lyrics not reporting)")' || true
 
 interactive() {
     command -v fzf >/dev/null || die "fzf is required for the interactive mode"
-    read -r s u i < <(current)
-    local picked knobs=() sung=$s unsung=$u inactive=$i name val
+    read -r s i < <(current)
+    local picked knobs=() sung=$s inactive=$i name val choice
 
     picked=$(printf '%s\n' \
         "$(printf 'sung\t%.2f\talpha of the text the sweep already passed' "$s")" \
-        "$(printf 'unsung\t%.2f\talpha of the waiting words in the active line' "$u")" \
-        "$(printf 'inactive\t%.2f\talpha of the background lines' "$i")" |
-        fzf --multi --height=12 --reverse --delimiter='\t' --with-nth=1,2,3 \
+        "$(printf 'inactive\t%.2f\talpha of the inactive tone (lines and waiting words)' "$i")" |
+        fzf --multi --height=10 --reverse --delimiter='\t' --with-nth=1,2,3 \
             --header 'tab selects · enter confirms · esc cancels' \
             --prompt 'lyrics knobs> ') || exit 0
 
@@ -131,11 +133,9 @@ interactive() {
     for name in "${knobs[@]}"; do
         case $name in
         sung) val=$sung; label='sung (swept text)' ;;
-        unsung) val=$unsung; label='unsung (waiting words)' ;;
-        inactive) val=$inactive; label='inactive (background lines)' ;;
+        inactive) val=$inactive; label='inactive (lines and waiting words)' ;;
         *) continue ;;
         esac
-        local choice
         choice=$(printf '%s\n' "${PRESETS[@]}" |
             fzf --height=14 --reverse --print-query \
                 --header "$label · now $val · type 0-1 or pick one" \
@@ -143,27 +143,26 @@ interactive() {
         [[ $choice =~ ^(0(\.[0-9]+)?|1(\.0+)?)$ ]] || die "not an alpha between 0 and 1: $choice"
         case $name in
         sung) sung=$choice ;;
-        unsung) unsung=$choice ;;
         inactive) inactive=$choice ;;
         esac
     done
 
     printf '\nNew values:\n'
-    printf '  sung      %s\n  unsung    %s\n  inactive  %s\n' "$sung" "$unsung" "$inactive"
+    printf '  sung      %s\n  inactive  %s\n' "$sung" "$inactive"
     printf '\nApply? [y/N] '
     read -r answer
     [[ $answer == [yY]* ]] || exit 0
 
-    apply "$sung" "$unsung" "$inactive"
+    apply "$sung" "$inactive"
     deploy
 }
 
 case ${1:-} in
 --show) show ;;
---reset) apply 1.0 1.0 0.64; deploy ;;
+--reset) apply 1.0 0.64; deploy ;;
 --set)
-    [[ -n ${2:-} ]] || die 'usage: --set sung=0.9,unsung=0.85,inactive=0.6'
-    read -r s u i < <(current)
+    [[ -n ${2:-} ]] || die 'usage: --set sung=0.9,inactive=0.6'
+    read -r s i < <(current)
     IFS=, read -ra pairs <<<"$2"
     for pair in "${pairs[@]}"; do
         key=${pair%%=*}
@@ -171,16 +170,14 @@ case ${1:-} in
         [[ $val =~ ^(0(\.[0-9]+)?|1(\.0+)?)$ ]] || die "bad alpha for $key: $val"
         case $key in
         sung) s=$val ;;
-        unsung) u=$val ;;
         inactive) i=$val ;;
-        *) die "unknown knob: $key (sung, unsung, inactive)" ;;
+        *) die "unknown knob: $key (sung, inactive)" ;;
         esac
     done
-    apply "$s" "$u" "$i"
+    apply "$s" "$i"
     deploy
     ;;
-
--h | --help) sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
+-h | --help) sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
 '') interactive ;;
 *) die "unknown option: $1 (try --help)" ;;
 esac

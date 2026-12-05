@@ -159,17 +159,6 @@ Item {
         return lum(resolvedActiveColor) >= lum(Colours.palette.m3onSurface) ? resolvedActiveColor : Colours.palette.m3onSurface;
     }
 
-    readonly property color autoUnsungColor: {
-        if (hasCustomActiveColor)
-            return Qt.alpha(resolvedActiveColor, stylePreset === "neon" ? 0.44 : 0.40);
-        if (stylePreset === "neon")
-            return Qt.alpha(safeTertiary, 0.48);
-        if (stylePreset === "editorial")
-            return Qt.alpha(safeSecondary, 0.48);
-        if (stylePreset === "minimal")
-            return Qt.alpha(safeOnSurface, 0.40);
-        return Qt.alpha(safeOnSurface, 0.45);
-    }
     readonly property color autoInactiveColor: {
         if (hasCustomActiveColor)
             return Qt.alpha(resolvedActiveColor, stylePreset === "editorial" ? 0.54 : 0.64);
@@ -182,27 +171,11 @@ Item {
         return Qt.alpha(safeSecondary, 0.76);
     }
 
-    // Perceived weight of a colour as it lands on the desktop: its luminance cut by its
-    // alpha, since the unsung and inactive greys differ mostly in opacity.
-    function colourWeight(c: color): real {
-        return (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * c.a;
-    }
-
     readonly property color resolvedInactiveColor: resolveRoleColor(String(lyricsOptions?.inactiveColor ?? ""), autoInactiveColor)
-    readonly property color resolvedUnsungColor: {
-        const chosen = resolveRoleColor(String(lyricsOptions?.unsungColor ?? ""), autoUnsungColor);
-        // Becoming the active line must not make its waiting words dimmer than the line
-        // was while inactive: they only have to be dimmer than the sung text, which the
-        // sweep then reveals. An explicit unsung colour from the settings wins.
-        // An explicit unsung colour is the listener's call; a custom *accent* is not a
-        // reason to dim the waiting words below an inactive line.
-        if (String(lyricsOptions?.unsungColor ?? "") !== "")
-            return chosen;
-        // The waiting text is as legible as an inactive line ever was, at full opacity:
-        // only the sung text above it may be brighter.
-        const floor = Qt.alpha(resolvedInactiveColor, 1.0);
-        return colourWeight(chosen) >= colourWeight(floor) ? chosen : floor;
-    }
+    // The waiting words of the active line use the inactive colour itself, so becoming active
+    // never changes a line's tone: only the sweep brightens it.
+    readonly property color resolvedUnsungColor: resolvedInactiveColor
+
     readonly property color resolvedGlowColor: (stylePreset === "minimal" || stylePreset === "editorial") ? safePrimary : resolvedActiveColor
 
     readonly property real activePointSize: {

@@ -114,25 +114,6 @@ PageBase {
         MenuItem { text: qsTr("Surface Container Highest") },
         MenuItem { text: qsTr("Surface Dim") }
     ]
-    readonly property list<MenuItem> unsungColorItems: [
-        MenuItem { text: qsTr("Auto") },
-        MenuItem { text: qsTr("Primary") },
-        MenuItem { text: qsTr("Secondary") },
-        MenuItem { text: qsTr("Tertiary") },
-        MenuItem { text: qsTr("On Surface") },
-        MenuItem { text: qsTr("Inverse Surface") },
-        MenuItem { text: qsTr("Primary Container") },
-        MenuItem { text: qsTr("Secondary Container") },
-        MenuItem { text: qsTr("Tertiary Container") },
-        MenuItem { text: qsTr("On Surface Variant") },
-        MenuItem { text: qsTr("Inverse On Surface") },
-        MenuItem { text: qsTr("Inverse Primary") },
-        MenuItem { text: qsTr("Outline") },
-        MenuItem { text: qsTr("Outline Variant") },
-        MenuItem { text: qsTr("Surface Variant") },
-        MenuItem { text: qsTr("Surface Container Highest") },
-        MenuItem { text: qsTr("Surface Dim") }
-    ]
     readonly property list<MenuItem> inactiveColorItems: [
         MenuItem { text: qsTr("Auto") },
         MenuItem { text: qsTr("Primary") },
@@ -491,18 +472,6 @@ PageBase {
             }
         }
 
-        SelectRow {
-            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
-            Layout.fillWidth: true
-            label: qsTr("Unsung word color")
-            menuItems: root.unsungColorItems
-            active: root.unsungColorItems[root.indexOrDefault(root.colorRoleValues, String(root.lyricsOptions.unsungColor ?? ""), 0)]
-            onSelected: item => {
-                const idx = root.unsungColorItems.indexOf(item);
-                if (idx !== -1)
-                    root.setLyricsOption("unsungColor", root.colorRoleValues[idx]);
-            }
-        }
 
         SelectRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
