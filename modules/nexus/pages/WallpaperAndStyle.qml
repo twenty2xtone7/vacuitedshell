@@ -326,6 +326,18 @@ PageBase {
             onToggled: GlobalConfig.appearance.islands = checked
         }
 
+        // Shell-wide UI scale (the DPI-style knob). It multiplies every size, spacing, padding,
+        // rounding and font token, so small displays can shrink the whole shell instead of only
+        // some panels. Range 70% - 120%, snapped to 5% steps.
+        SliderRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            Layout.fillWidth: true
+            label: qsTr("Shell scale")
+            value: (Config.appearance.scale - 0.7) / 0.5
+            valueLabel: Math.round(Config.appearance.scale * 100) + "%"
+            onMoved: v => GlobalConfig.appearance.scale = Math.round((0.7 + v * 0.5) * 20) / 20
+        }
+
         ToggleRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             Layout.fillWidth: true

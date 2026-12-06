@@ -14,6 +14,14 @@ using util::i18n::mark;
 using util::i18n::markN;
 
 void loaded(ConfigKind kind, settings::RootNode* layer, const QString& screen) {
+    if (kind == ConfigKind::Shell) {
+        // Point the scaled size tokens at this layer's token root so per-monitor
+        // shell-tokens.json overrides keep applying (an empty screen name resolves to the global
+        // root, which is where they were bound at construction).
+        auto* const config = static_cast<ConfigRoot*>(layer);
+        config->appearance()->sizes()->bindTokens(TokensSingleton::instance()->forScreen(screen)->sizes());
+    }
+
     if (kind != ConfigKind::Shell || !screen.isEmpty())
         return;
 
@@ -70,6 +78,16 @@ void ConfigRoot::bindTokens() {
     m_appearance->spacing()->bindTokens(tokens->spacing());
     m_appearance->padding()->bindTokens(tokens->padding());
     m_appearance->anim()->durations()->bindTokens(tokens->animDurations());
+    m_appearance->sizes()->bindTokens(TokensSingleton::instance()->sizes());
+
+    // appearance.scale multiplies every token family, so each wrapper must re-emit its values when
+    // the scale changes or the running shell would keep the old sizes.
+    connect(m_appearance, &AppearanceConfig::scaleChanged, m_appearance->rounding(),
+        &AppearanceRounding::valuesChanged);
+    connect(m_appearance, &AppearanceConfig::scaleChanged, m_appearance->spacing(),
+        &AppearanceSpacing::valuesChanged);
+    connect(m_appearance, &AppearanceConfig::scaleChanged, m_appearance->padding(),
+        &AppearancePadding::valuesChanged);
 
     m_fontTokens->bindFont(m_appearance->font());
 }

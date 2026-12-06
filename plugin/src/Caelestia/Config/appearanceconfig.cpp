@@ -1,10 +1,22 @@
 #include "appearanceconfig.hpp"
 
+#include <algorithm>
+
 #include "tokens.hpp"
 
 namespace caelestia::shell::config {
 
 namespace {
+
+// Shell-wide scale, read from the owning AppearanceConfig and clamped so a bad value cannot
+// collapse the desktop.
+qreal shellScaleOf(const QObject* node) {
+    const auto* config = qobject_cast<const AppearanceConfig*>(node->parent());
+    if (!config)
+        return 1;
+
+    return std::clamp<qreal>(config->scale(), 0.5, 1.5);
+}
 
 // Helper: connect all changed signals from a token object to a single valuesChanged signal,
 // plus connect the local scaleChanged signal.
@@ -32,35 +44,35 @@ void AppearanceRounding::bindTokens(RoundingTokens* tokens) {
 }
 
 int AppearanceRounding::extraSmall() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraSmall() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->extraSmall() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AppearanceRounding::small() const {
-    return m_tokens ? static_cast<int>(m_tokens->small() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->small() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AppearanceRounding::medium() const {
-    return m_tokens ? static_cast<int>(m_tokens->medium() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->medium() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AppearanceRounding::large() const {
-    return m_tokens ? static_cast<int>(m_tokens->large() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->large() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AppearanceRounding::largeIncreased() const {
-    return m_tokens ? static_cast<int>(m_tokens->largeIncreased() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->largeIncreased() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AppearanceRounding::extraLarge() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraLarge() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->extraLarge() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AppearanceRounding::extraLargeIncreased() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraLargeIncreased() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->extraLargeIncreased() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AppearanceRounding::extraExtraLarge() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraExtraLarge() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->extraExtraLarge() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AppearanceRounding::full() const {
@@ -75,35 +87,35 @@ void AppearanceSpacing::bindTokens(SpacingTokens* tokens) {
 }
 
 int AppearanceSpacing::extraSmall() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraSmall() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->extraSmall() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AppearanceSpacing::small() const {
-    return m_tokens ? static_cast<int>(m_tokens->small() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->small() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AppearanceSpacing::medium() const {
-    return m_tokens ? static_cast<int>(m_tokens->medium() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->medium() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AppearanceSpacing::large() const {
-    return m_tokens ? static_cast<int>(m_tokens->large() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->large() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AppearanceSpacing::largeIncreased() const {
-    return m_tokens ? static_cast<int>(m_tokens->largeIncreased() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->largeIncreased() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AppearanceSpacing::extraLarge() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraLarge() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->extraLarge() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AppearanceSpacing::extraLargeIncreased() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraLargeIncreased() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->extraLargeIncreased() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AppearanceSpacing::extraExtraLarge() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraExtraLarge() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->extraExtraLarge() * m_scale * shellScaleOf(this)) : 0;
 }
 
 // AppearancePadding
@@ -114,35 +126,35 @@ void AppearancePadding::bindTokens(PaddingTokens* tokens) {
 }
 
 int AppearancePadding::extraSmall() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraSmall() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->extraSmall() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AppearancePadding::small() const {
-    return m_tokens ? static_cast<int>(m_tokens->small() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->small() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AppearancePadding::medium() const {
-    return m_tokens ? static_cast<int>(m_tokens->medium() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->medium() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AppearancePadding::large() const {
-    return m_tokens ? static_cast<int>(m_tokens->large() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->large() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AppearancePadding::largeIncreased() const {
-    return m_tokens ? static_cast<int>(m_tokens->largeIncreased() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->largeIncreased() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AppearancePadding::extraLarge() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraLarge() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->extraLarge() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AppearancePadding::extraLargeIncreased() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraLargeIncreased() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->extraLargeIncreased() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AppearancePadding::extraExtraLarge() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraExtraLarge() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->extraExtraLarge() * m_scale * shellScaleOf(this)) : 0;
 }
 
 // AnimDurations
@@ -153,43 +165,43 @@ void AnimDurations::bindTokens(AnimDurationTokens* tokens) {
 }
 
 int AnimDurations::small() const {
-    return m_tokens ? static_cast<int>(m_tokens->small() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->small() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AnimDurations::normal() const {
-    return m_tokens ? static_cast<int>(m_tokens->normal() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->normal() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AnimDurations::large() const {
-    return m_tokens ? static_cast<int>(m_tokens->large() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->large() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AnimDurations::extraLarge() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraLarge() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->extraLarge() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AnimDurations::expressiveFastSpatial() const {
-    return m_tokens ? static_cast<int>(m_tokens->expressiveFastSpatial() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->expressiveFastSpatial() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AnimDurations::expressiveDefaultSpatial() const {
-    return m_tokens ? static_cast<int>(m_tokens->expressiveDefaultSpatial() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->expressiveDefaultSpatial() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AnimDurations::expressiveSlowSpatial() const {
-    return m_tokens ? static_cast<int>(m_tokens->expressiveSlowSpatial() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->expressiveSlowSpatial() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AnimDurations::expressiveFastEffects() const {
-    return m_tokens ? static_cast<int>(m_tokens->expressiveFastEffects() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->expressiveFastEffects() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AnimDurations::expressiveDefaultEffects() const {
-    return m_tokens ? static_cast<int>(m_tokens->expressiveDefaultEffects() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->expressiveDefaultEffects() * m_scale * shellScaleOf(this)) : 0;
 }
 
 int AnimDurations::expressiveSlowEffects() const {
-    return m_tokens ? static_cast<int>(m_tokens->expressiveSlowEffects() * m_scale) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->expressiveSlowEffects() * m_scale * shellScaleOf(this)) : 0;
 }
 
 } // namespace caelestia::shell::config

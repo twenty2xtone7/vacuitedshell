@@ -6,6 +6,7 @@ qml_module(caelestia-config
         rootnodes.cpp
         configattached.cpp
         appearanceconfig.cpp
+        appearancesizes.cpp
         borderconfig.cpp
         font.cpp
         fontbuilder.cpp

@@ -5,6 +5,7 @@
 #include <qquickattachedpropertypropagator.h>
 
 #include "anim.hpp"
+#include "appearancesizes.hpp"
 #include "rootnodes.hpp"
 
 namespace caelestia::shell::config {
@@ -22,7 +23,7 @@ class Tokens : public QQuickAttachedPropertyPropagator, public QQmlParserStatus 
     Q_PROPERTY(const caelestia::shell::config::AppearancePadding* padding READ padding NOTIFY sourceChanged)
     Q_PROPERTY(
         const caelestia::shell::config::AppearanceTransparency* transparency READ transparency NOTIFY sourceChanged)
-    Q_PROPERTY(const caelestia::shell::config::SizeTokens* sizes READ sizes NOTIFY sourceChanged)
+    Q_PROPERTY(const caelestia::shell::config::AppearanceSizes* sizes READ sizes NOTIFY sourceChanged)
     Q_PROPERTY(const caelestia::shell::config::FontTokens* font READ font NOTIFY sourceChanged)
     Q_PROPERTY(const caelestia::shell::config::AnimTokens* anim READ anim CONSTANT)
 
@@ -37,7 +38,7 @@ public:
     [[nodiscard]] const AppearancePadding* padding() const;
     [[nodiscard]] static const AppearanceTransparency* transparency();
 
-    [[nodiscard]] const SizeTokens* sizes() const;
+    [[nodiscard]] const AppearanceSizes* sizes() const;
     [[nodiscard]] const FontTokens* font() const;
     [[nodiscard]] static const AnimTokens* anim();
 

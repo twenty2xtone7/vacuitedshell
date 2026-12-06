@@ -84,12 +84,9 @@ const AppearanceTransparency* Tokens::transparency() {
     return ConfigSingleton::instance()->appearance()->transparency(); // Transparency is always global
 }
 
-const SizeTokens* Tokens::sizes() const {
-    if (m_tokens)
-        return m_tokens->sizes();
-    if ((m_complete || !qobject_cast<QQuickItem*>(parent())) && parent())
-        qCWarning(lcConfig, "Tokens.sizes accessed without a screen set on %s", parent()->metaObject()->className());
-    return TokensSingleton::instance()->sizes();
+const AppearanceSizes* Tokens::sizes() const {
+    const auto* a = resolveAppearance(m_config, m_complete, "sizes", parent());
+    return a ? a->sizes() : nullptr;
 }
 
 const FontTokens* Tokens::font() const {

@@ -1,5 +1,7 @@
 #include "font.hpp"
 
+#include <algorithm>
+
 #include "appearanceconfig.hpp"
 
 namespace caelestia::shell::config {
@@ -241,6 +243,11 @@ void FontTokens::bindFont(AppearanceFont* font) {
 
         connect(font, &AppearanceFont::clockChanged, this, &FontTokens::rebuildClock);
         connect(font, &AppearanceFont::scaleChanged, this, &FontTokens::rebuildScale);
+        // The shell-wide scale lives on the owning config, so follow it too.
+        if (const auto* config = qobject_cast<const AppearanceConfig*>(font->parent())) {
+            disconnect(config, &AppearanceConfig::scaleChanged, this, nullptr);
+            connect(config, &AppearanceConfig::scaleChanged, this, &FontTokens::rebuildScale);
+        }
         connect(font, &AppearanceFont::workspacesChanged, this, &FontTokens::workspacesChanged);
     } else {
         rebuildScale();
@@ -257,7 +264,12 @@ void FontTokens::bindFont(AppearanceFont* font) {
 }
 
 void FontTokens::rebuildScale() {
-    const qreal s = m_font ? m_font->scale() : 1;
+    qreal s = m_font ? m_font->scale() : 1;
+    // Font sizes follow the shell-wide scale as well, otherwise text would stay oversized in a
+    // scaled-down shell.
+    if (m_font)
+        if (const auto* config = qobject_cast<const AppearanceConfig*>(m_font->parent()))
+            s *= std::clamp<qreal>(config->scale(), 0.5, 1.5);
     m_headline->setScale(s);
     m_title->setScale(s);
     m_body->setScale(s);

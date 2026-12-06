@@ -5,6 +5,7 @@
 #include <qvariantmap.h>
 
 #include "settings/objectnode.hpp"
+#include "appearancesizes.hpp"
 #include "common.hpp"
 
 namespace caelestia::shell::config {
@@ -273,10 +274,14 @@ class AppearanceTransparency : public settings::ObjectNode {
 class AppearanceConfig : public settings::ObjectNode {
     CONFIG_NODE(AppearanceConfig, settings::ObjectNode)
 
+    // Shell-wide UI scale, the DPI-style knob (0.5 - 1.5, 1 = the token design size). It is
+    // per-monitor like every other appearance value, so each display can be tuned separately.
+    CONFIG_PROPERTY(qreal, scale, 1)
     CONFIG_PROPERTY(qreal, deformScale, 1)
     CONFIG_SUBOBJECT(AppearanceRounding, rounding)
     CONFIG_SUBOBJECT(AppearanceSpacing, spacing)
     CONFIG_SUBOBJECT(AppearancePadding, padding)
+    CONFIG_SUBOBJECT(AppearanceSizes, sizes)
     CONFIG_SUBOBJECT(AppearanceFont, font)
     CONFIG_SUBOBJECT(AppearanceAnim, anim)
     CONFIG_SUBOBJECT(AppearanceTransparency, transparency)
