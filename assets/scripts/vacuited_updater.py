@@ -46,7 +46,7 @@ UPDATE_LOCK_PATH = CACHE_DIR / "update.lock"
 UPDATE_PID_PATH = CACHE_DIR / "update.pid"
 BUILD_DIR = CACHE_HOME / "vacuited" / "shell-build"
 
-SHELL_REPO_SLUG = "vacuited/shell"
+SHELL_REPO_SLUG = "twenty2xtone7/vacuitedshell"
 CLI_REPO_SLUG = "vacuited/cli"
 SHELL_REPO_URL = f"https://github.com/{SHELL_REPO_SLUG}.git"
 CLI_REPO_URL = f"https://github.com/{CLI_REPO_SLUG}.git"
@@ -552,7 +552,7 @@ def inspect_component(
     status["hasUpdate"] = True
     cache_key = f"{comp_name}:{installed}:{plugin}:{remote_head}"
     cached = cache.get(cache_key)
-    if isinstance(cached, dict) and not (force and cached.get("rateLimited")):
+    if not force and isinstance(cached, dict) and not cached.get("rateLimited"):
         for k in (
             "aheadBy",
             "commits",
@@ -576,6 +576,16 @@ def inspect_component(
         status["commits"] = parse_gh_commits(raw_commits, limit=25)
         status["compareUrl"] = str(data.get("html_url") or f"https://github.com/{repo_slug}/compare/{installed}...main")
         files = data.get("files") if isinstance(data.get("files"), list) else []
+
+        if int(data.get("ahead_by") or 0) == 0 and int(data.get("behind_by") or 0) > 0:
+            # Remote main is behind the installed commit: the local commits are simply not pushed
+            # yet, so there is nothing to pull. Without this, a personal fork whose remote lags
+            # behind the working tree always reports an "update" that would move it backwards.
+            status["hasUpdate"] = False
+            status["aheadBy"] = 0
+            status["commits"] = []
+            status["compareUrl"] = f"https://github.com/{repo_slug}/commits/main"
+            return status
 
         if comp_name == "shell":
             if plugin and plugin != installed:
@@ -610,24 +620,23 @@ def inspect_component(
             status["needsPluginRebuild"] = True
 
         if code == 404:
-            fallback, fcode, ferr = github_get_json(
-                f"https://api.github.com/repos/{repo_slug}/commits?sha=main&per_page=10"
-            )
-            if isinstance(fallback, list):
-                status["commits"] = parse_gh_commits(list(reversed(fallback)), limit=10)
-                status["aheadBy"] = len(status["commits"])
-                status["compareUrl"] = f"https://github.com/{repo_slug}/commits/main"
-                status["checkError"] = ""
-            elif fcode in (403, 429):
-                status["rateLimited"] = True
-                status["checkError"] = ferr
+            # The installed commit is unknown to the remote, which is exactly what a personal fork
+            # looks like while local commits are still unpushed. Offering an "update" here would
+            # download an older tree over the working copy, so report no update and leave the
+            # comparison link for manual inspection.
+            status["hasUpdate"] = False
+            status["aheadBy"] = 0
+            status["commits"] = []
+            status["compareUrl"] = f"https://github.com/{repo_slug}/commits/main"
+            status["checkError"] = ""
+            return status
 
     cache[cache_key] = {
         "installedCommit": installed,
         "pluginCommit": plugin,
         "remoteCommit": remote_head,
         "remoteShort": status["remoteShort"],
-        "hasUpdate": True,
+        "hasUpdate": status["hasUpdate"],
         "aheadBy": status["aheadBy"],
         "commits": status["commits"],
         "compareUrl": status["compareUrl"],
