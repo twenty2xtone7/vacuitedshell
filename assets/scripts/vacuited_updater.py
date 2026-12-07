@@ -653,6 +653,9 @@ def inspect_component(
             status["commits"] = []
             status["compareUrl"] = f"https://github.com/{repo_slug}/commits/main"
             status["checkError"] = ""
+            # Nothing is being pulled, so do not leave a "rebuild the C++ plugin" action behind
+            # (the else branch above sets it for real compare failures).
+            status["needsPluginRebuild"] = False
             cache_component(cache, cache_key, status, installed, plugin, remote_head)
             return status
 
