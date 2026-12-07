@@ -484,6 +484,28 @@ def make_component_status(
     return base
 
 
+def cache_component(
+    cache: dict[str, Any], cache_key: str, status: dict[str, Any], installed: str, plugin: str, remote_head: str
+) -> None:
+    """Store a component status under its cache key so later non-forced checks reuse it."""
+    cache[cache_key] = {
+        "installedCommit": installed,
+        "pluginCommit": plugin,
+        "remoteCommit": remote_head,
+        "remoteShort": status["remoteShort"],
+        "hasUpdate": status["hasUpdate"],
+        "aheadBy": status["aheadBy"],
+        "commits": status["commits"],
+        "compareUrl": status["compareUrl"],
+        "needsPluginRebuild": status["needsPluginRebuild"],
+        "touchesHardwareHelper": status["touchesHardwareHelper"],
+        "touchesShaders": status["touchesShaders"],
+        "touchesDeps": status["touchesDeps"],
+        "rateLimited": status["rateLimited"],
+        "checkError": status["checkError"],
+    }
+
+
 def inspect_component(
     comp_name: str,
     repo_slug: str,
@@ -554,6 +576,7 @@ def inspect_component(
     cached = cache.get(cache_key)
     if not force and isinstance(cached, dict) and not cached.get("rateLimited"):
         for k in (
+            "hasUpdate",
             "aheadBy",
             "commits",
             "compareUrl",
@@ -585,6 +608,7 @@ def inspect_component(
             status["aheadBy"] = 0
             status["commits"] = []
             status["compareUrl"] = f"https://github.com/{repo_slug}/commits/main"
+            cache_component(cache, cache_key, status, installed, plugin, remote_head)
             return status
 
         if comp_name == "shell":
@@ -629,24 +653,10 @@ def inspect_component(
             status["commits"] = []
             status["compareUrl"] = f"https://github.com/{repo_slug}/commits/main"
             status["checkError"] = ""
+            cache_component(cache, cache_key, status, installed, plugin, remote_head)
             return status
 
-    cache[cache_key] = {
-        "installedCommit": installed,
-        "pluginCommit": plugin,
-        "remoteCommit": remote_head,
-        "remoteShort": status["remoteShort"],
-        "hasUpdate": status["hasUpdate"],
-        "aheadBy": status["aheadBy"],
-        "commits": status["commits"],
-        "compareUrl": status["compareUrl"],
-        "needsPluginRebuild": status["needsPluginRebuild"],
-        "touchesHardwareHelper": status["touchesHardwareHelper"],
-        "touchesShaders": status["touchesShaders"],
-        "touchesDeps": status["touchesDeps"],
-        "rateLimited": status["rateLimited"],
-        "checkError": status["checkError"],
-    }
+    cache_component(cache, cache_key, status, installed, plugin, remote_head)
     return status
 
 
