@@ -326,22 +326,28 @@ Singleton {
             toggle("session");
             break;
         case "openNexus":
-            Hypr.dispatch("caelestia:nexus");
+            // There is no caelestia:nexus global shortcut; the shell exposes Nexus over IPC.
+            Quickshell.execDetached(["qs", "-c", "caelestia", "ipc", "call", "nexus", "open"]);
             break;
         case "screenshot":
             Quickshell.execDetached(["caelestia", "screenshot"]);
             break;
         case "googleLens":
-            Quickshell.execDetached(["caelestia", "search"]);
+            // Shell-side upload: the CLI's `search` uploaded to a file host that no longer exists.
+            Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/lens.sh`]);
             break;
         case "ocr":
-            Hypr.dispatch("caelestia:ocr");
+            // Call the picker directly instead of dispatching caelestia:ocr through Hyprland:
+            // a Lua-configured Hyprland rejects the plain `global ...` dispatcher string, and the
+            // IPC call also survives a compositor restart that the shell did not see.
+            Quickshell.execDetached(["qs", "-c", "caelestia", "ipc", "call", "picker", "openOcr"]);
             break;
         case "scanqr":
             Quickshell.execDetached(["bash", `${Quickshell.shellDir}/assets/scanqr.sh`]);
             break;
         case "clipboard":
-            Hypr.dispatch("caelestia:clipboard");
+            // Same as `caelestia clipboard`: there is no caelestia:clipboard shortcut.
+            Quickshell.execDetached(["qs", "-c", "caelestia", "ipc", "call", "launcher", "openClipboard"]);
             break;
         case "emoji":
             Quickshell.execDetached(["caelestia", "emoji", "-p"]);
