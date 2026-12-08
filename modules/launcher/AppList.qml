@@ -29,7 +29,7 @@ StyledListView {
     function stateForText(text: string): string {
         const prefix = GlobalConfig.launcher.actionPrefix;
         if (text.startsWith(prefix)) {
-            const actionPrefixes = ["calc", "scheme", "variant", "emoji", "clipboard", "windows", "fan"];
+            const actionPrefixes = ["calc", "scheme", "variant", "emoji", "windows", "fan"];
             for (const action of actionPrefixes)
                 if (text.startsWith(`${prefix}${action} `))
                     return action;
@@ -54,22 +54,6 @@ StyledListView {
             const prefix = GlobalConfig.launcher.actionPrefix;
             const queryText = text.slice((prefix + "emoji ").length);
             return Emojis.query(queryText);
-        }
-        case "clipboard": {
-            const prefix = GlobalConfig.launcher.actionPrefix;
-            const queryText = text.slice((prefix + "clipboard ").length).toLowerCase().trim();
-            const list = Clipboard.getSortedItems();
-            if (!queryText)
-                return list.slice(0, 100);
-            const results = [];
-            for (let i = 0; i < list.length; i++) {
-                if (list[i].preview.toLowerCase().includes(queryText)) {
-                    results.push(list[i]);
-                    if (results.length >= 100)
-                        break;
-                }
-            }
-            return results;
         }
         case "windows":
             return Windows.items;
@@ -115,8 +99,6 @@ StyledListView {
             Schemes.reload();
         if (state === "emoji")
             Emojis.reload();
-        if (state === "clipboard")
-            Clipboard.reload();
             
         if (state !== "scheme" && state !== "variant") {
             Colours.showPreview = false;
@@ -193,13 +175,6 @@ StyledListView {
 
             PropertyChanges {
                 root.delegate: emojiItem
-            }
-        },
-        State {
-            name: "clipboard"
-
-            PropertyChanges {
-                root.delegate: clipItem
             }
         },
         State {
@@ -373,14 +348,6 @@ StyledListView {
         id: emojiItem
 
         EmojiItem {
-            list: root
-        }
-    }
-
-    Component {
-        id: clipItem
-
-        ClipItem {
             list: root
         }
     }

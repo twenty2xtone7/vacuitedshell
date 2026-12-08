@@ -87,7 +87,7 @@ Singleton {
     }
 
     function _appendLog(line: string, level: string): void {
-        const text = String(line ?? "").trimEnd();
+        const text = String(line ?? "").replace(/\s+$/, "");
         if (!text)
             return;
         const next = root.logLines.slice();

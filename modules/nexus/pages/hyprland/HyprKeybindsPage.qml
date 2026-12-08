@@ -21,15 +21,7 @@ PageBase {
     property var vars: ({})
     
     Component.onCompleted: {
-        if (Hypr.usingLua) {
-            Quickshell.execDetached(["hyprctl", "eval", "hl.define_submap('record', function() hl.bind('XF86LaunchA', hl.dsp.submap('reset')) end)"]);
-        } else {
-            Hypr.extras.batchMessage([
-                "keyword submap record",
-                "keyword bind ,XF86LaunchA,submap,reset",
-                "keyword submap reset"
-            ]);
-        }
+        Quickshell.execDetached(["hyprctl", "eval", "hl.define_submap('record', function() hl.bind('XF86LaunchA', hl.dsp.submap('reset')) end)"]);
         loadVars();
     }
     
@@ -266,18 +258,9 @@ PageBase {
                 kroot.recording = !kroot.recording;
                 if (kroot.recording) {
                     focusItem.forceActiveFocus();
-                    if (Hypr.usingLua) {
-                        Quickshell.execDetached(["hyprctl", "eval", "hl.define_submap('record', function() hl.bind('XF86LaunchA', hl.dsp.submap('reset')) end); hl.dispatch(hl.dsp.submap('record'))"]);
-                    } else {
-                        Hypr.extras.batchMessage([
-                            "keyword submap record",
-                            "keyword bind ,XF86LaunchA,submap,reset",
-                            "keyword submap reset"
-                        ]);
-                        Hypr.dispatch("submap record");
-                    }
+                    Quickshell.execDetached(["hyprctl", "eval", "hl.define_submap('record', function() hl.bind('XF86LaunchA', hl.dsp.submap('reset')) end); hl.dispatch(hl.dsp.submap('record'))"]);
                 } else {
-                    Hypr.dispatch(Hypr.usingLua ? 'hl.dsp.submap("reset")' : "submap reset");
+                    Hypr.dispatch('hl.dsp.submap("reset")');
                 }
             }
         }
@@ -389,7 +372,7 @@ PageBase {
                 let k = event.key;
                 if (k === Qt.Key_Escape) {
                     kroot.recording = false;
-                    Hypr.dispatch(Hypr.usingLua ? 'hl.dsp.submap("reset")' : "submap reset");
+                    Hypr.dispatch('hl.dsp.submap("reset")');
                     event.accepted = true;
                     return;
                 }
@@ -442,7 +425,7 @@ PageBase {
                     let finalBind = mods.join(" + ");
                     root.saveVar(kroot.varKey, finalBind);
                     kroot.recording = false;
-                    Hypr.dispatch(Hypr.usingLua ? 'hl.dsp.submap("reset")' : "submap reset");
+                    Hypr.dispatch('hl.dsp.submap("reset")');
                     event.accepted = true;
                 } else if (isModKey) {
                     modifierOnly = true;
@@ -467,7 +450,7 @@ PageBase {
                     let finalBind = lastMods.join(" + ");
                     root.saveVar(kroot.varKey, finalBind);
                     kroot.recording = false;
-                    Hypr.dispatch(Hypr.usingLua ? 'hl.dsp.submap("reset")' : "submap reset");
+                    Hypr.dispatch('hl.dsp.submap("reset")');
                     event.accepted = true;
                 }
             }

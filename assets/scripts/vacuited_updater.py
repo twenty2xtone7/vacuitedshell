@@ -1405,13 +1405,46 @@ def cmd_update(args: argparse.Namespace) -> int:
 
             _check_cancelled()
             emit_progress("Building & installing Vacuited CLI", 20 if do_shell else 55, "cli")
+            cli_err_lines: list[str] = []
+            last_cli_line = ""
+
+            def on_cli_line(line: str) -> None:
+                nonlocal last_cli_line
+                stripped = line.strip()
+                if not stripped:
+                    return
+                last_cli_line = stripped
+                low = stripped.lower()
+                if (
+                    stripped.startswith("[-]")
+                    or low.startswith("error:")
+                    or low.startswith("sudo:")
+                    or re.search(r"\b[a-z_]*error:", low)
+                ):
+                    if stripped == "[-] Fix the missing prerequisites and re-run." and cli_err_lines:
+                        return
+                    cli_err_lines.append(stripped)
+
             rc = run_streamed(
                 ["bash", str(CLI_CACHE / "install.sh"), "--yes", "--skip-deps", "--no-path"],
                 cwd=CLI_CACHE,
                 component="cli",
+                on_line=on_cli_line,
             )
             if rc != 0:
-                raise RuntimeError(f"CLI install failed with exit code {rc}")
+                detail = (cli_err_lines[-1] if cli_err_lines else last_cli_line)[:180]
+                msg = f"CLI install failed (exit {rc}): {detail}" if detail else f"CLI install failed with exit code {rc}"
+                cli_term_cmd = f"cd {shlex.quote(str(CLI_CACHE))} && ./install.sh --skip-deps --no-path"
+                emit(
+                    {
+                        "type": "error",
+                        "ok": False,
+                        "message": msg,
+                        "canTerminalFallback": True,
+                        "terminalCommand": cli_term_cmd,
+                    }
+                )
+                return 1
             ensure_user_login_path()
 
             _, tag_cli_ver = read_repo_meta(CLI_CACHE)

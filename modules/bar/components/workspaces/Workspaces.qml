@@ -14,13 +14,16 @@ ClipRect {
     required property ShellScreen screen
     required property bool fullscreen
 
-    readonly property bool onSpecial: (GlobalConfig.bar.workspaces.perMonitorWorkspaces ? Hypr.monitorFor(screen) : Hypr.focusedMonitor)?.lastIpcObject.specialWorkspace?.name !== ""
-    readonly property int activeWsId: GlobalConfig.bar.workspaces.perMonitorWorkspaces ? (Hypr.monitorFor(screen).activeWorkspace?.id ?? 1) : Hypr.activeWsId
+    readonly property bool onSpecial: !!Hypr.specialWorkspaceFor(GlobalConfig.bar.workspaces.perMonitorWorkspaces ? Hypr.monitorFor(screen) : Hypr.focusedMonitor)
+    readonly property int activeWsId: GlobalConfig.bar.workspaces.perMonitorWorkspaces ? Math.max(1, Number(Hypr.monitorFor(screen)?.activeWorkspace?.address) || 0) : Math.max(1, Hypr.activeWsNumber)
 
     readonly property var occupied: {
         const occ = {};
-        for (const ws of Hypr.workspaces.values)
-            occ[ws.id] = ws.lastIpcObject.windows > 0;
+        for (const ws of Hypr.workspaces.values) {
+            const num = Number(ws.address);
+            if (Number.isInteger(num) && num > 0)
+                occ[num] = ws.lastIpcObject.windows > 0;
+        }
         return occ;
     }
 
@@ -106,10 +109,10 @@ ClipRect {
                 const ws = (layout.childAt(event.x, event.y) as Workspace)?.ws;
                 if (!ws)
                     return;
-                if (Hypr.activeWsId !== ws)
-                    Hypr.dispatch(Hypr.usingLua ? `hl.dsp.focus({ workspace = "${ws}" })` : `workspace ${ws}`);
+                if (Hypr.focusedWorkspace?.address !== String(ws))
+                    Hypr.focusWorkspace(ws);
                 else
-                    Hypr.dispatch(Hypr.usingLua ? 'hl.dsp.workspace.toggle_special("special")' : "togglespecialworkspace special");
+                    Hypr.toggleSpecial("special");
             }
         }
 

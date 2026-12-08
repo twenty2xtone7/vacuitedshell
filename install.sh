@@ -519,15 +519,20 @@ font_missing_pkgs() {
 
 remove_conflicting_shell_pkgs() {
     [ "$IS_ARCH" -eq 1 ] || return 0
-    local pkg
+    local pkg real_pkg seen=""
     for pkg in caelestia-shell caelestia-shell-git; do
-        if pacman -Qq "$pkg" >/dev/null 2>&1; then
-            warn "System package '$pkg' is installed and conflicts with vacuited-shell."
-            if confirm "Remove conflicting package '$pkg' now?" y; then
-                run_priv pacman -Rdd "${YES_FLAG[@]+"${YES_FLAG[@]}"}" "$pkg"
-            else
-                warn "Keeping '$pkg'; files in $QT_QML_DIR/Caelestia may conflict with pacman."
-            fi
+        real_pkg="$(pacman -Qq "$pkg" 2>/dev/null || true)"
+        real_pkg="${real_pkg%%$'\n'*}"
+        [ -n "$real_pkg" ] || continue
+        case ":$seen:" in
+            *":$real_pkg:"*) continue ;;
+        esac
+        seen="${seen:+$seen:}$real_pkg"
+        warn "System package '$real_pkg' is installed and conflicts with vacuited-shell."
+        if confirm "Remove conflicting package '$real_pkg' now?" y; then
+            run_priv pacman -Rdd "${YES_FLAG[@]+"${YES_FLAG[@]}"}" "$real_pkg"
+        else
+            warn "Keeping '$real_pkg'; files in $QT_QML_DIR/Caelestia may conflict with pacman."
         fi
     done
 }
@@ -585,7 +590,7 @@ install_deps_arch() {
         confirm "Install missing AUR packages now?" y || die "Cannot continue without required AUR dependencies."
         detect_aur_helper || bootstrap_aur_helper
 
-        local aur_conflicts=() need_qs_git=0 need_m3_git=0 cs_ver="" helper_help=""
+        local aur_conflicts=() need_qs_git=0 need_m3_git=0 cs_ver="" helper_help="" qs_pkg="" m3_pkg="" cs_pkg=""
         local aur_flags=(--needed "${YES_FLAG[@]+"${YES_FLAG[@]}"}")
         for p in "${aur_need[@]}"; do
             case "$p" in
@@ -593,16 +598,28 @@ install_deps_arch() {
                 qt6-m3shapes-git) need_m3_git=1 ;;
             esac
         done
-        if [ "$need_qs_git" -eq 1 ] && pacman -Qq quickshell >/dev/null 2>&1 && ! pacman -Qq quickshell-git >/dev/null 2>&1; then
-            aur_conflicts+=(quickshell)
+        if [ "$need_qs_git" -eq 1 ]; then
+            qs_pkg="$(pacman -Qq quickshell 2>/dev/null || true)"
+            qs_pkg="${qs_pkg%%$'\n'*}"
+            if [ -n "$qs_pkg" ] && [ "$qs_pkg" != "quickshell-git" ]; then
+                aur_conflicts+=("$qs_pkg")
+            fi
         fi
-        if [ "$need_m3_git" -eq 1 ] && pacman -Qq qt6-m3shapes >/dev/null 2>&1 && ! pacman -Qq qt6-m3shapes-git >/dev/null 2>&1; then
-            aur_conflicts+=(qt6-m3shapes)
+        if [ "$need_m3_git" -eq 1 ]; then
+            m3_pkg="$(pacman -Qq qt6-m3shapes 2>/dev/null || true)"
+            m3_pkg="${m3_pkg%%$'\n'*}"
+            if [ -n "$m3_pkg" ] && [ "$m3_pkg" != "qt6-m3shapes-git" ]; then
+                aur_conflicts+=("$m3_pkg")
+            fi
         fi
-        if [ "$need_m3_git" -eq 1 ] && pacman -Qq caelestia-shell >/dev/null 2>&1; then
-            cs_ver="$(pacman -Q caelestia-shell 2>/dev/null | awk '{print $2}' || true)"
-            if [ -n "$cs_ver" ] && command -v vercmp >/dev/null 2>&1 && [ "$(vercmp "$cs_ver" "2.4.0")" -lt 0 ]; then
-                aur_conflicts+=(caelestia-shell)
+        if [ "$need_m3_git" -eq 1 ]; then
+            cs_pkg="$(pacman -Qq caelestia-shell 2>/dev/null || true)"
+            cs_pkg="${cs_pkg%%$'\n'*}"
+            if [ -n "$cs_pkg" ]; then
+                cs_ver="$(pacman -Q "$cs_pkg" 2>/dev/null | awk '{print $2}' || true)"
+                if [ -n "$cs_ver" ] && command -v vercmp >/dev/null 2>&1 && [ "$(vercmp "$cs_ver" "2.4.0")" -lt 0 ]; then
+                    aur_conflicts+=("$cs_pkg")
+                fi
             fi
         fi
 
@@ -632,7 +649,7 @@ install_deps_arch() {
         log "All required dependencies are installed."
     fi
 
-    if ! pacman -Qq quickshell-git >/dev/null 2>&1 && [ "$DRY_RUN" -eq 0 ]; then
+    if [ "$(pacman -Qq quickshell-git 2>/dev/null || true)" != "quickshell-git" ] && [ "$DRY_RUN" -eq 0 ]; then
         warn "quickshell-git is not installed. This shell targets the git version of Quickshell; the stable package may lack features."
     fi
 

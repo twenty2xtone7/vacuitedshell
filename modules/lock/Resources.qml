@@ -179,12 +179,15 @@ StyledRect {
         function exec(): void {
             if (!SessionManager.exec(command)) {
                 if (command.length > 0) {
-                    if (command[0] === "hyprshutdown") {
-                        const postIdx = command.indexOf("--post-cmd");
+                    const exe = String(command[0]);
+                    if (exe === "hyprshutdown" || exe.endsWith("/hyprshutdown")) {
+                        const postIdx = command.indexOf("--post-cmd") !== -1 ? command.indexOf("--post-cmd") : command.indexOf("-p");
                         const fallbackCmd = (postIdx !== -1 && postIdx + 1 < command.length) ? command[postIdx + 1] : "hyprctl dispatch exit";
-                        Quickshell.execDetached(["sh", "-c", 'if command -v hyprshutdown >/dev/null 2>&1; then exec "$@"; else eval "$CAELESTIA_FALLBACK"; fi', "sh", ...command], {
-                            environment: { "CAELESTIA_FALLBACK": fallbackCmd }
-                        });
+                        Quickshell.execDetached([
+                            "sh", "-c",
+                            'fallback="$1"; shift; if ([ -x "$1" ] || command -v "$1" >/dev/null 2>&1) && "$1" --help >/dev/null 2>&1; then exec "$@"; elif [ -x /usr/bin/hyprshutdown ] && /usr/bin/hyprshutdown --help >/dev/null 2>&1; then shift; exec /usr/bin/hyprshutdown "$@"; elif command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown --help >/dev/null 2>&1; then shift; exec hyprshutdown "$@"; else eval "$fallback"; fi',
+                            "sh", fallbackCmd, ...command
+                        ]);
                         return;
                     }
                     let hasShellOp = command.some(arg => arg === "&&" || arg === "||" || arg === ";" || arg === "|" || arg === ">" || arg === "<");
