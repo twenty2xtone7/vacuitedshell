@@ -31,6 +31,11 @@ ItemList {
     list.anchors.top: scanningIndicator.bottom
 
     model: ScriptModel {
+        // Same reason as the bar popout: key rows by SSID so a strength change
+        // updates the existing delegate instead of rebuilding it.
+        objectProp: "ssid"
+        comparisonMode: ObjectComparison.Identity
+
         values: {
             const connecting = Nmcli.connectingSsid();
             // Lower rank sorts higher in the list
@@ -107,6 +112,7 @@ ItemList {
             spacing: Tokens.spacing.medium
 
             MaterialIcon {
+                animate: true
                 text: Icons.getNetworkIcon(network.modelData.strength)
                 color: network.modelData.active ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
                 fontStyle: Tokens.font.icon.medium

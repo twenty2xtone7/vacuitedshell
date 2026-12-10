@@ -78,6 +78,12 @@ ColumnLayout {
     Repeater {
         visible: root.view === "wireless"
         model: ScriptModel {
+            // Keep a row's delegate alive while its strength changes. Without a
+            // stable key the strength-sorted list looks new on every poll, so
+            // every row is rebuilt (and loses its count animation).
+            objectProp: "ssid"
+            comparisonMode: ObjectComparison.Identity
+
             values: [...Nmcli.networks].sort((a, b) => {
                 if (a.active !== b.active)
                     return b.active - a.active;
@@ -91,6 +97,13 @@ ColumnLayout {
             required property Nmcli.AccessPoint modelData
             readonly property bool isConnecting: root.connectingToSsid === modelData.ssid
             readonly property bool loading: networkItem.isConnecting
+            property real animatedStrength: networkItem.modelData.strength
+
+            Behavior on animatedStrength {
+                Anim {
+                    type: Anim.SlowEffects
+                }
+            }
 
             visible: root.view === "wireless"
             Layout.preferredHeight: visible ? implicitHeight : 0
@@ -117,7 +130,8 @@ ColumnLayout {
             }
 
             MaterialIcon {
-                text: Icons.getNetworkIcon(networkItem.modelData.strength)
+                animate: true
+                text: Icons.getNetworkIcon(Math.round(networkItem.animatedStrength))
                 color: networkItem.modelData.active ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
             }
 
@@ -139,7 +153,7 @@ ColumnLayout {
 
             StyledText {
                 Layout.rightMargin: Tokens.spacing.extraSmall
-                text: Strings.percent(networkItem.modelData.strength)
+                text: Strings.percent(Math.round(networkItem.animatedStrength))
                 color: networkItem.modelData.active ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.body.small
             }

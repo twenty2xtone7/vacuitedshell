@@ -71,6 +71,7 @@ PageBase {
                     spacing: Tokens.spacing.medium
 
                     MaterialIcon {
+                        animate: true
                         text: saved.ap ? Icons.getNetworkIcon(saved.ap.strength, !["", "none"].includes(Nmcli.savedSecurityFor(saved.modelData))) : "signal_wifi_off"
                         color: saved.isActive ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
                         fontStyle: Tokens.font.icon.medium

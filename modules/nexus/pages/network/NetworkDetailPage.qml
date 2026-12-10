@@ -20,6 +20,13 @@ PageBase {
     readonly property var ap: Nmcli.findNetwork(root.ssid)
     readonly property var details: Nmcli.wirelessDeviceDetails
     readonly property bool isActive: !!Nmcli.active && Nmcli.active.ssid === root.ssid
+    property real animatedStrength: root.ap ? root.ap.strength : 0
+
+    Behavior on animatedStrength {
+        Anim {
+            type: Anim.SlowEffects
+        }
+    }
 
     // Locally-edited IPv4 form state.
     property string ipMethod: "auto" // "auto" | "auto-dns" | "manual"
@@ -199,7 +206,7 @@ PageBase {
             first: true
             icon: "signal_wifi_4_bar"
             label: Tr.tr("Signal")
-            value: root.ap ? Strings.percent(root.ap.strength) : "—"
+            value: root.ap ? Strings.percent(Math.round(root.animatedStrength)) : "—"
             visible: root.isActive
         }
 
