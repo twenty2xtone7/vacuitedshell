@@ -4,7 +4,6 @@ import QtQuick
 import Caelestia
 import Caelestia.Config
 import QtQuick.Effects
-import M3Shapes
 import qs.components
 import qs.components.images
 import qs.services
@@ -56,8 +55,6 @@ Item {
     readonly property bool isDynamicScheme: root.currentSchemeName.startsWith("dynamic")
     readonly property bool isDynamicMonochrome: root.isDynamicScheme && root.currentVariantName === "monochrome"
     readonly property bool shouldRecolor: !!(Config.background && Config.background["wallpaperRecolor"]) && (!root.isDynamicScheme || root.isDynamicMonochrome)
-
-    readonly property var shapes: [MaterialShape.Circle, MaterialShape.Square, MaterialShape.Diamond, MaterialShape.ClamShell, MaterialShape.Pentagon, MaterialShape.Gem, MaterialShape.Clover4Leaf, MaterialShape.SoftBurst, MaterialShape.Cookie6Sided]
 
     function toFileUrl(path) {
         if (!path)
@@ -151,7 +148,7 @@ Item {
         }
 
         // While Skwd renders on top, keep the underlying poster updated silently
-        // without running a MaterialShape transition behind the live surface.
+        // without running the fade behind the live surface.
         if (root.weSurfaceVisible && root.current && root.current.state === "active") {
             root.current.path = settledSource;
             return;
@@ -229,7 +226,7 @@ Item {
         readonly property bool isVideo: Wallpapers.isVideo(path)
         readonly property bool animsEnabled: !!Wallpapers.enableAnimation
         readonly property string verifiedPath: path || ""
-        readonly property int fadeMs: 400
+        readonly property int fadeMs: 300
 
         property bool renderActive: false
 
@@ -240,7 +237,7 @@ Item {
 
         Timer {
             id: cleanupTimer
-            interval: (img.animsEnabled && root.completed) ? 2600 : (img.fadeMs + 20)
+            interval: img.fadeMs + 60
             repeat: false
             onTriggered: img.state = "inactive"
         }
@@ -276,103 +273,36 @@ Item {
             Transition {
                 from: "inactive"
                 to: "active"
-                enabled: root.completed && !img.animsEnabled
+                enabled: root.completed
                 NumberAnimation {
                     property: "opacity"
                     duration: img.fadeMs
-                    easing.type: Easing.InOutQuad
+                    easing.type: Easing.OutCubic
                 }
             }
         ]
 
         onStateChanged: {
-            if (state === "active") {
+            if (state === "active")
                 cleanupTimer.stop();
-                if (animsEnabled && root.completed && !root.isPlaceholder) {
-                    maskRadius = 0;
-                    maskAnim.restart();
-                } else {
-                    maskRadius = maxRadius;
-                }
-            } else if (state === "background") {
+            else if (state === "background")
                 cleanupTimer.restart();
-                if (animsEnabled) {
-                    maskRadius = maxRadius;
-                    currentShape = root.shapes[Math.floor(Math.random() * root.shapes.length)];
-                }
-            } else {
+            else
                 cleanupTimer.stop();
-            }
         }
-
-        Loader {
-            id: maskLoader
-            anchors.fill: parent
-            active: img.animsEnabled && !root.isPlaceholder && img.renderActive && img.maskRadius < (img.maxRadius - 1.5)
-
-            sourceComponent: Item {
-                id: maskContainer
-                anchors.fill: parent
-
-                readonly property Item maskSource: maskSourceItem
-
-                Item {
-                    id: maskWrapper
-                    anchors.fill: parent
-                    visible: img.needsMask
-                    MaterialShape {
-                        anchors.centerIn: parent
-                        width: img.maxRadius * 2
-                        height: img.maxRadius * 2
-                        shape: img.currentShape
-                        color: "white"
-                        scale: img.maxRadius > 0 ? (img.maskRadius / img.maxRadius) : 0
-                    }
-                }
-
-                ShaderEffectSource {
-                    id: maskSourceItem
-                    sourceItem: maskWrapper
-                    anchors.fill: parent
-                    hideSource: true
-                    live: img.needsMask
-                    visible: false
-                }
-            }
-        }
-
-        readonly property real maxRadius: Math.sqrt(width * width + height * height)
-        property real maskRadius: 0
-        property int currentShape: MaterialShape.Circle
-
-        onMaxRadiusChanged: {
-            if (!root.completed || (!maskAnim.running && (state === "active" || state === "background"))) {
-                maskRadius = maxRadius;
-            }
-        }
-        
-        readonly property bool hasReadyContent: thumbImg.status === Image.Ready || isPlayerPlaying || gifImg.status === Image.Ready
-        readonly property bool needsMask: animsEnabled && !root.isPlaceholder && img.z === 1 && hasReadyContent && img.maskRadius < (img.maxRadius - 1.5) && !!maskLoader.item
-
-        Component.onCompleted: maskRadius = maxRadius
 
         Item {
             id: contentItem
             anchors.fill: parent
             opacity: root.weRevealOpacity
 
-            layer.enabled: img.needsMask || (root.shouldRecolor && img.renderActive) || root.isPlaceholder
+            // The recolor and placeholder blur still need an effect layer; the
+            // old transition also used this layer to run the shape mask, which
+            // meant a live ShaderEffectSource plus a full-screen MultiEffect on
+            // every wallpaper change. The transition is a plain opacity fade
+            // now, so only the recolour/placeholder cases pay for a layer.
+            layer.enabled: (root.shouldRecolor && img.renderActive) || root.isPlaceholder
             layer.effect: MultiEffect {
-                maskEnabled: img.needsMask
-
-                maskSource: maskLoader.item ? maskLoader.item.maskSource : null
-
-                shadowEnabled: img.needsMask && !img.isVideo
-                shadowColor: "black"
-                shadowBlur: 1.0
-                shadowVerticalOffset: 15
-                shadowHorizontalOffset: 5
-
                 blurEnabled: root.isPlaceholder
                 blur: root.isPlaceholder ? 0.8 : 0.0
                 blurMax: 64
@@ -493,16 +423,6 @@ Item {
                     }
                 }
             }
-        }
-
-        Anim {
-            id: maskAnim
-            target: img
-            property: "maskRadius"
-            from: 0
-            to: img.maxRadius
-            type: Anim.Emphasized
-            duration: 2500
         }
     }
 }
