@@ -18,6 +18,7 @@ Singleton {
     property string activeConnection: ""
     property bool wifiEnabled: true
     readonly property bool scanning: rescanProc.running
+    property bool refreshingNetworks: false
     readonly property list<AccessPoint> networks: []
     readonly property AccessPoint active: networks.find(n => n.active) ?? null
     property list<string> savedConnections: []
@@ -926,6 +927,18 @@ Singleton {
         rescanProc.running = true;
     }
 
+    // Re-read the access point list so the signal percentages stay current.
+    // This only reads NetworkManager's cached scan results; it does not force
+    // a scan (rescanWifi does that).
+    function refreshNetworkStrength(): void {
+        if (root.refreshingNetworks)
+            return;
+        root.refreshingNetworks = true;
+        root.getNetworks(() => {
+            root.refreshingNetworks = false;
+        });
+    }
+
     function enableWifi(enabled: bool, callback: var): void {
         const cmd = enabled ? "on" : "off";
         executeCommand([root.nmcliCommandRadio, root.nmcliCommandWifi, cmd], result => {
@@ -1689,6 +1702,13 @@ Singleton {
                 }
             }
         }
+    }
+
+    Timer {
+        interval: 3000
+        repeat: true
+        running: root.wifiEnabled
+        onTriggered: root.refreshNetworkStrength()
     }
 
     Process {
