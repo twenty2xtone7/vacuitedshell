@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Caelestia
 import qs.services
 
 Singleton {
@@ -11,6 +12,7 @@ Singleton {
     readonly property alias running: props.running
     readonly property alias paused: props.paused
     readonly property alias elapsed: props.elapsed
+    property bool available: false
     property int refCount: 0
     property bool needsStart
     property list<string> startArgs
@@ -18,6 +20,10 @@ Singleton {
     property bool needsPause
 
     function start(extraArgs = []): void {
+        if (!root.available) {
+            Toaster.toast(qsTr("Screen recorder unavailable"), qsTr("Install gpu-screen-recorder to record the screen"), "videocam_off");
+            return;
+        }
         needsStart = true;
         startArgs = extraArgs;
         checkProc.running = true;
@@ -41,6 +47,14 @@ Singleton {
         property real elapsed: 0 // Might get too large for int
 
         reloadableId: "recorder"
+    }
+
+    Process {
+        id: availProc
+
+        running: true
+        command: ["sh", "-c", "command -v gpu-screen-recorder >/dev/null 2>&1"]
+        onExited: code => root.available = (code === 0)
     }
 
     Process {

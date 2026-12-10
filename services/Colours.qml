@@ -94,9 +94,13 @@ Singleton {
         const ignoreAlpha = Math.max(0, transparency.base - 0.03);
         const rule = `eval hl.layer_rule({ match = { namespace = "%1" }, %2 = %3 })`;
         const trEnabled = transparency.enabled;
+        const sessionBlur = GlobalConfig.session.powerHubBlur !== false && !GameMode.enabled;
         const messages = [
             rule.arg("caelestia-drawers").arg("blur").arg(trEnabled),
             rule.arg("caelestia-drawers").arg("ignore_alpha").arg(ignoreAlpha),
+            rule.arg("caelestia-session").arg("blur").arg(sessionBlur),
+            rule.arg("caelestia-session").arg("ignore_alpha").arg(0.05),
+            `eval hl.layer_rule({ match = { namespace = "caelestia-session" }, no_anim = true })`,
             rule.arg("caelestia-polkit").arg("blur").arg(trEnabled),
             rule.arg("caelestia-polkit").arg("ignore_alpha").arg(ignoreAlpha),
             rule.arg("caelestia-desktopLyricsOverlay").arg("blur").arg(trEnabled),
@@ -134,6 +138,21 @@ Singleton {
             root.requestReloadHyprRules();
         }
         function onTransparencyBaseChanged(): void {
+            root.requestReloadHyprRules();
+        }
+    }
+
+    Connections {
+        target: GlobalConfig.session
+        ignoreUnknownSignals: true
+        function onPowerHubBlurChanged(): void {
+            root.requestReloadHyprRules();
+        }
+    }
+
+    Connections {
+        target: GameMode
+        function onEnabledChanged(): void {
             root.requestReloadHyprRules();
         }
     }

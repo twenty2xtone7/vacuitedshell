@@ -10,6 +10,8 @@ import qs.services
 StyledRect {
     id: root
 
+    property bool panelSettled: true
+
     color: Colours.tPalette.m3surfaceContainer
     radius: Tokens.rounding.extraLarge
 
@@ -17,7 +19,7 @@ StyledRect {
     implicitHeight: Tokens.sizes.dashboard.perfNetworkCardHeight
 
     ServiceRef {
-        service: NetworkUsage
+        service: root.visible && root.panelSettled ? NetworkUsage : null
     }
 
     ColumnLayout {

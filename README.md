@@ -120,12 +120,14 @@ exec-once = caelestia shell -d
 # Drawers & menus
 bind = SUPER, SPACE, global, caelestia:launcher
 bind = SUPER, RETURN, global, caelestia:launcher
-bind = SUPER, S, global, caelestia:controlCenter
+bind = SUPER, S, global, caelestia:nexus
 bind = SUPER, D, global, caelestia:dashboard
 bind = SUPER, N, global, caelestia:sidebar
 bind = SUPER, A, global, caelestia:aiAssistant
 bind = SUPER SHIFT, A, global, caelestia:aiAssistantNew
 bind = SUPER, M, global, caelestia:utilities
+bind = SUPER, L, global, caelestia:lock
+bind = CTRL ALT, DELETE, global, caelestia:session
 
 # Pickers & tools
 bind = SUPER, E, global, caelestia:emoji
@@ -133,7 +135,6 @@ bind = SUPER, V, global, caelestia:clipboard
 bind = SUPER, W, global, caelestia:windowSwitcher
 bind = SUPER, K, global, caelestia:keybinds
 bind = SUPER, B, global, caelestia:wallpaper
-bind = SUPER, T, global, caelestia:terminal
 ```
 
 ---

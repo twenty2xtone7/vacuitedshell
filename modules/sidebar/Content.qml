@@ -15,7 +15,7 @@ Item {
 
     property var popouts
     property var utilities
-    property bool sidebarStreaming: AiEngine.isStreaming
+    property bool sidebarStreaming: (aiLoader.item as AiAssistant)?.isStreaming ?? false
 
     readonly property bool isBarHorizontal: Config.bar.position === "top" || Config.bar.position === "bottom"
     readonly property bool showPopoutSeparator: isBarHorizontal && root.screenState.sidebar && popouts && popouts.hasCurrent && popouts.currentName !== "dockhover" && popouts.currentName !== "dockcontext" && popouts.currentName !== "activewindow" && popouts.currentName !== "github"
@@ -134,7 +134,7 @@ Item {
                         implicitHeight: 34
                         radius: Tokens.rounding.full
                         color: Colours.tPalette.m3surfaceContainer
-                        readonly property bool shown: root.activeTab === "ai" && !AiEngine.isHistoryOpen && AiEngine.chatHistory.count > 0
+                        readonly property bool shown: root.activeTab === "ai" && !((aiLoader.item as AiAssistant)?.isHistoryOpen ?? false) && ((aiLoader.item as AiAssistant)?.hasMessages ?? false)
                         opacity: shown ? 1 : 0
                         scale: shown ? 1 : 0.75
                         visible: opacity > 0.01
@@ -145,7 +145,7 @@ Item {
                         StateLayer {
                             radius: Tokens.rounding.full
                             color: Colours.palette.m3onSurface
-                            onClicked: AiEngine.createNewChat()
+                            onClicked: (aiLoader.item as AiAssistant)?.createNewChat()
                         }
 
                         MaterialIcon {
@@ -272,7 +272,7 @@ Item {
                         anchors.rightMargin: Tokens.padding.medium
                         anchors.verticalCenter: parent.verticalCenter
                         readonly property bool shown: root.activeTab === "ai"
-                        readonly property bool inHistory: AiEngine.isHistoryOpen
+                        readonly property bool inHistory: (aiLoader.item as AiAssistant)?.isHistoryOpen ?? false
                         implicitWidth: 34
                         implicitHeight: 34
                         radius: Tokens.rounding.full
@@ -288,7 +288,7 @@ Item {
                         StateLayer {
                             radius: Tokens.rounding.full
                             color: headerHistoryBtn.inHistory ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
-                            onClicked: AiEngine.isHistoryOpen = !AiEngine.isHistoryOpen
+                            onClicked: (aiLoader.item as AiAssistant)?.toggleHistory()
                         }
 
                         MaterialIcon {
@@ -352,26 +352,41 @@ Item {
                         Behavior on opacity { Anim { type: Anim.DefaultSpatial } }
                     }
 
-                    AiAssistant {
-                        id: aiAssistant
+                    Loader {
+                        id: aiLoader
+
+                        property bool visited: false
+
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
                         width: parent.width
                         x: root.activeTab === "ai" ? 0 : (root.activeTabIndex < 1 ? width : -width)
                         opacity: root.activeTab === "ai" ? 1 : 0
                         visible: opacity > 0
+                        active: visited || root.activeTab === "ai"
+                        onActiveChanged: if (active && !visited) Qt.callLater(() => { visited = true; })
+
+                        sourceComponent: AiAssistant {}
 
                         Behavior on x { Anim { type: Anim.DefaultSpatial } }
                         Behavior on opacity { Anim { type: Anim.DefaultSpatial } }
                     }
 
-                    News {
+                    Loader {
+                        id: newsLoader
+
+                        property bool visited: false
+
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
                         width: parent.width
                         x: root.activeTab === "news" ? 0 : width
                         opacity: root.activeTab === "news" ? 1 : 0
                         visible: opacity > 0
+                        active: visited || root.activeTab === "news"
+                        onActiveChanged: if (active && !visited) Qt.callLater(() => { visited = true; })
+
+                        sourceComponent: News {}
 
                         Behavior on x { Anim { type: Anim.DefaultSpatial } }
                         Behavior on opacity { Anim { type: Anim.DefaultSpatial } }

@@ -11,6 +11,7 @@ import qs.utils
 StyledRect {
     id: root
 
+    property bool panelSettled: true
     readonly property color accent: Colours.palette.m3tertiary
 
     color: Colours.tPalette.m3surfaceContainer
@@ -20,7 +21,7 @@ StyledRect {
     implicitHeight: layout.implicitHeight + Tokens.padding.large * 2
 
     ServiceRef {
-        service: Memory
+        service: root.visible && root.panelSettled ? Memory : null
     }
 
     ColumnLayout {

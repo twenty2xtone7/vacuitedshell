@@ -7,6 +7,7 @@ import qs.components
 import qs.components.containers
 import qs.components.controls
 import qs.services
+import "LatexFormatter.js" as LatexFormatter
 
 Item {
     id: root
@@ -176,7 +177,7 @@ Item {
                             id: footerThoughtContent
                             width: Math.min(implicitWidth, listView.width * 0.85 - Tokens.padding.medium * 2)
                             textFormat: Text.MarkdownText
-                            text: AiEngine.currentThoughtText
+                            text: LatexFormatter.formatMarkdownWithLatex(AiEngine.currentThoughtText)
                             color: Colours.palette.m3onSurfaceVariant
                             font: Tokens.font.body.small
                             wrapMode: Text.Wrap

@@ -11,6 +11,8 @@ import qs.modules.dashboard.performance
 Item {
     id: root
 
+    property bool panelSettled: true
+
     implicitWidth: placeholder.active ? Tokens.sizes.dashboard.perfPlaceholderWidth : content.implicitWidth
     implicitHeight: placeholder.active ? placeholder.implicitHeight + Tokens.padding.extraLarge * 2 : content.implicitHeight
 
@@ -80,7 +82,7 @@ Item {
                         accent: Colours.palette.m3primary
 
                         ServiceRef {
-                            service: Cpu
+                            service: root.visible && root.panelSettled ? Cpu : null
                         }
                     }
                 }
@@ -99,7 +101,7 @@ Item {
                         accent: Colours.palette.m3secondary
 
                         ServiceRef {
-                            service: Gpu
+                            service: root.visible && root.panelSettled ? Gpu : null
                         }
                     }
                 }
@@ -113,21 +115,27 @@ Item {
                     id: storageCard
 
                     active: Config.dashboard.performance.showStorage
-                    sourceComponent: StorageCard {}
+                    sourceComponent: StorageCard {
+                        panelSettled: root.panelSettled
+                    }
                 }
 
                 WrappedLoader {
                     id: networkCard
 
                     active: Config.dashboard.performance.showNetwork
-                    sourceComponent: NetworkCard {}
+                    sourceComponent: NetworkCard {
+                        panelSettled: root.panelSettled
+                    }
                 }
 
                 WrappedLoader {
                     id: memoryCard
 
                     active: Config.dashboard.performance.showMemory
-                    sourceComponent: MemoryCard {}
+                    sourceComponent: MemoryCard {
+                        panelSettled: root.panelSettled
+                    }
                 }
             }
         }

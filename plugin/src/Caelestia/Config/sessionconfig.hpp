@@ -74,6 +74,7 @@ class SessionConfig : public settings::ObjectNode {
 
     CONFIG_PROPERTY(bool, enabled, true)
     CONFIG_PROPERTY(bool, powerHub, true)
+    CONFIG_PROPERTY(bool, powerHubBlur, true)
     CONFIG_PROPERTY(bool, powerHubTickSound, false)
     CONFIG_PROPERTY(bool, powerHubConfirmDangerous, true)
     CONFIG_PROPERTY(bool, powerHubStatusChips, true)

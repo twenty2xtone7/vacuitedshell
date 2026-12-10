@@ -9,21 +9,23 @@ import qs.services
 Item {
     id: root
 
+    property bool panelSettled: true
+
     anchors.top: parent.top
     anchors.bottom: parent.bottom
 
     implicitWidth: layout.implicitWidth + layout.anchors.margins * 2
 
     ServiceRef {
-        service: Cpu
+        service: root.visible && root.panelSettled ? Cpu : null
     }
 
     ServiceRef {
-        service: Memory
+        service: root.visible && root.panelSettled ? Memory : null
     }
 
     ServiceRef {
-        service: Storage
+        service: root.visible && root.panelSettled ? Storage : null
     }
 
     ColumnLayout {

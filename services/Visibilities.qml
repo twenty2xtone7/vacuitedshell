@@ -9,6 +9,7 @@ Singleton {
     property string initialSidebarTab: "notifications"
     property string currentSidebarTab: "notifications"
     property bool pendingNewChat: false
+    property bool pendingAiFocus: false
     property bool desktopWidgetsUnlocked: false
     property int desktopWidgetEditingCount: 0
     readonly property bool desktopWidgetEditing: desktopWidgetEditingCount > 0
@@ -45,8 +46,10 @@ Singleton {
         initialSidebarTab = tab || "notifications";
         const screenState = ShellState.forActive();
         screenState.sidebar = true;
-        if (tab === "ai")
+        if (tab === "ai") {
+            pendingAiFocus = true;
             requestAiFocus();
+        }
     }
 
     function toggleTab(tab: string): void {
@@ -58,7 +61,9 @@ Singleton {
         }
         initialSidebarTab = tab || "notifications";
         screenState.sidebar = true;
-        if (tab === "ai")
+        if (tab === "ai") {
+            pendingAiFocus = true;
             requestAiFocus();
+        }
     }
 }

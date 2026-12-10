@@ -101,20 +101,19 @@ class UtilitiesConfig : public settings::ObjectNode {
         DEFAULT_ARG({
             LIST_ENTRY(wifi, true),
             LIST_ENTRY(bluetooth, true),
-            LIST_ENTRY(quickshare, true),
             LIST_ENTRY(mic, true),
-            LIST_ENTRY(settings, true),
-            LIST_ENTRY(gameMode, true),
-            LIST_ENTRY(wallpaperPlaying, true),
             LIST_ENTRY(dnd, true),
             LIST_ENTRY(nightMode, true),
-            LIST_ENTRY(vpn, false),
+            LIST_ENTRY(gameMode, true),
             LIST_ENTRY(wallpaper, true),
-            LIST_ENTRY(badapple, true),
-            LIST_ENTRY(pauseWallpaper, true),
-            LIST_ENTRY(pipPause, true),
             LIST_ENTRY(search, true),
-            LIST_ENTRY(focus, true),
+            LIST_ENTRY(settings, true),
+            LIST_ENTRY(quickshare, false),
+            LIST_ENTRY(vpn, false),
+            LIST_ENTRY(badapple, false),
+            LIST_ENTRY(pauseWallpaper, false),
+            LIST_ENTRY(pipPause, false),
+            LIST_ENTRY(focus, false),
         }))
 };
 

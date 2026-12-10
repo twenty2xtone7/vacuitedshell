@@ -15,7 +15,37 @@ Item {
     readonly property Props props: Props {}
 
     readonly property bool shouldBeActive: screenState.sidebar && Config.sidebar.enabled
+    property bool keepAlive: false
     property real offsetScale: shouldBeActive ? 0 : 1
+
+    onShouldBeActiveChanged: {
+        if (shouldBeActive) {
+            unloadTimer.stop();
+            gcTimer.stop();
+            keepAlive = true;
+        }
+    }
+
+    onVisibleChanged: {
+        if (!visible && !shouldBeActive) {
+            if (GameMode.enabled) {
+                unloadTimer.stop();
+                keepAlive = false;
+            } else {
+                unloadTimer.restart();
+            }
+        }
+    }
+
+    Connections {
+        target: GameMode
+        function onEnabledChanged(): void {
+            if (GameMode.enabled && !root.shouldBeActive && !root.visible) {
+                unloadTimer.stop();
+                root.keepAlive = false;
+            }
+        }
+    }
 
     readonly property bool isAiTab: root.visible
         ? (content.item ? content.item.activeTab === "ai" : Visibilities.initialSidebarTab === "ai")
@@ -41,6 +71,17 @@ Item {
     property bool isStreaming: false
 
     Timer {
+        id: unloadTimer
+
+        interval: 45000
+        repeat: false
+        onTriggered: {
+            if (!root.shouldBeActive && !root.visible)
+                root.keepAlive = false;
+        }
+    }
+
+    Timer {
         id: gcTimer
 
         interval: 600
@@ -58,7 +99,7 @@ Item {
         anchors.margins: CUtils.clamp(anchors.leftMargin - Config.border.thickness, 0, anchors.leftMargin)
         anchors.bottomMargin: 0
 
-        active: root.shouldBeActive || root.visible || root.isStreaming
+        active: root.shouldBeActive || root.visible || root.keepAlive || root.isStreaming
         onActiveChanged: {
             if (!active)
                 gcTimer.restart();

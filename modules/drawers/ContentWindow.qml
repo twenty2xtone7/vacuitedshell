@@ -12,7 +12,6 @@ import qs.components
 import qs.components.containers
 import qs.services
 import qs.modules.bar
-import qs.modules.session as Session
 
 StyledWindow {
     id: root
@@ -24,6 +23,8 @@ StyledWindow {
 
     readonly property ScreenState screenState: ShellState.forScreen(screen)
     readonly property bool usePowerHub: contentItem.Config.session.powerHub === true
+    property real sessionReveal: 0
+    readonly property bool sessionTranslucent: usePowerHub && ((contentItem.Config.session.powerHubBlur !== false && !GameMode.enabled && !GlobalConfig.appearance.pitchBlack) || Colours.transparency.enabled)
 
     readonly property HyprlandMonitor monitor: Hypr.monitorFor(screen)
     readonly property HyprlandWorkspace specialWs: Hypr.specialWorkspaceFor(monitor)
@@ -39,6 +40,7 @@ StyledWindow {
     readonly property real borderThickness: contentItem.Config.border.thickness * (1 - fsTransitionProg)
     readonly property real borderRounding: (GameMode.enabled && GlobalConfig.utilities.gameMode.disableHyprlandGaps && (GlobalConfig.utilities.gameMode.options?.["decoration:rounding"] ?? 0) === 0 ? 0 : contentItem.Config.border.rounding) * (1 - fsTransitionProg)
     readonly property real shadowOpacity: 0.7 * (1 - fsTransitionProg)
+    readonly property bool shadowEnabled: GlobalConfig.appearance.shadow !== false && !(GameMode.enabled && GlobalConfig.utilities.gameMode.disableHyprlandShadows)
     readonly property real borderLayoutThickness: hasFullscreen ? 0 : contentItem.Config.border.thickness
 
     property color surfaceColour: Colours.tPalette.m3surface
@@ -71,14 +73,12 @@ StyledWindow {
 
     name: "drawers"
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: sessionMenu.opened || sessionMenu.visible || (fsTransitionProg > 0 && (contentItem.Config.general.showOverFullscreen || fsTransitionProg < 1 || panels.notch.visible)) || (specialWs && hasFullscreenOnNormalWs) ? WlrLayer.Overlay : WlrLayer.Top
-    WlrLayershell.keyboardFocus: sessionMenu.opened
-        ? WlrKeyboardFocus.Exclusive
-        : screenState.launcher || (!usePowerHub && screenState.session) || screenState.dashboard || screenState.sidebar || panels.popouts.hasCurrent
-            ? WlrKeyboardFocus.OnDemand
-            : WlrKeyboardFocus.None
+    WlrLayershell.layer: (fsTransitionProg > 0 && (contentItem.Config.general.showOverFullscreen || fsTransitionProg < 1 || panels.notch.visible)) || (specialWs && hasFullscreenOnNormalWs) ? WlrLayer.Overlay : WlrLayer.Top
+    WlrLayershell.keyboardFocus: screenState.launcher || (!usePowerHub && screenState.session) || screenState.dashboard || screenState.sidebar || panels.popouts.hasCurrent
+        ? WlrKeyboardFocus.OnDemand
+        : WlrKeyboardFocus.None
 
-    mask: sessionMenu.opened ? null : hasFullscreen ? emptyRegion : regions
+    mask: hasFullscreen ? emptyRegion : regions
 
     anchors.top: true
     anchors.bottom: true
@@ -158,18 +158,24 @@ StyledWindow {
         }
     }
 
+    Component {
+        id: drawerShadowEffect
+
+        MultiEffect {
+            shadowEnabled: true
+            blurMax: 15
+            shadowColor: Qt.alpha(Colours.palette.m3shadow, Math.max(0, root.shadowOpacity))
+        }
+    }
+
     Item {
         id: layoutContainer
 
         Config.screen: root.screen.name
         anchors.fill: parent
-        opacity: (GlobalConfig.appearance.pitchBlack ? 1 : (Colours.transparency.enabled ? Colours.transparency.base : root.surfaceColour.a)) * (Colours.transparency.enabled ? (1 - sessionMenu.reveal) : 1)
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            blurMax: 15
-            shadowColor: Qt.alpha(Colours.palette.m3shadow, Math.max(0, root.shadowOpacity))
-        }
+        opacity: (GlobalConfig.appearance.pitchBlack ? 1 : (Colours.transparency.enabled ? Colours.transparency.base : root.surfaceColour.a)) * (root.sessionTranslucent ? (1 - root.sessionReveal) : 1)
+        layer.enabled: root.shadowEnabled || layoutContainer.opacity < 0.999
+        layer.effect: root.shadowEnabled ? drawerShadowEffect : null
 
         BlobGroup {
             id: blobGroup
@@ -509,17 +515,6 @@ StyledWindow {
 
             fullscreen: root.hasFullscreen
         }
-    }
-
-    Session.Menu {
-        id: sessionMenu
-
-        objectName: "sessionMenu"
-        anchors.fill: parent
-        z: 100
-        screen: root.screen
-        screenState: root.screenState
-        bar: bar
     }
 
     ShellState.ComponentRef {

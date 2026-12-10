@@ -7,6 +7,7 @@ import Quickshell.Io
 import Caelestia.Config
 import qs.components
 import qs.services
+import "LatexFormatter.js" as LatexFormatter
 
 Item {
     id: delegateItem
@@ -123,7 +124,7 @@ Item {
                     width: Math.min(implicitWidth, bubbleRect.maxBubbleWidth - Tokens.padding.medium * 2)
                     textFormat: Text.MarkdownText
 
-                    property string fullThought: bubbleLayout.delegateThought
+                    property string fullThought: LatexFormatter.formatMarkdownWithLatex(bubbleLayout.delegateThought)
                     property bool cursorVisible: true
 
                     Timer {
@@ -158,7 +159,7 @@ Item {
                 textFormat: Text.MarkdownText
                 width: Math.min(implicitWidth, bubbleRect.maxBubbleWidth - Tokens.padding.medium * 2)
 
-                property string fullText: delegateItem.text !== undefined ? delegateItem.text : ""
+                property string fullText: LatexFormatter.formatMarkdownWithLatex(delegateItem.text !== undefined ? delegateItem.text : "")
                 property bool cursorVisible: true
 
                 Timer {
