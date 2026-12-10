@@ -101,7 +101,6 @@ Scope {
         function lock(): void {
             SessionManager.lockRequested();
         }
-        }
 
         function unlock(): void {
             SessionManager.unlockRequested();
