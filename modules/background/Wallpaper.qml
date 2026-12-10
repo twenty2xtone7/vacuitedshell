@@ -177,6 +177,7 @@ Item {
         }
 
         nextLayer.path = settledSource;
+        nextLayer.outgoing = prevLayer;
         nextLayer.state = "active";
         root.current = nextLayer;
     }
@@ -226,27 +227,89 @@ Item {
         readonly property bool isVideo: Wallpapers.isVideo(path)
         readonly property bool animsEnabled: !!Wallpapers.enableAnimation
         readonly property string verifiedPath: path || ""
-        readonly property int fadeMs: 300
 
         property bool renderActive: false
+        property Item outgoing: null
 
         readonly property bool isPlayerPlaying: !!(videoChannelLoader.item && videoChannelLoader.item["playing"])
+
+        // Reveal from real pixels, not from the layer switch. The image loads
+        // asynchronously and a cold wallpaper takes longer than the fade, which
+        // made the old code pop the new wallpaper in after the fade had already
+        // finished on an empty layer.
+        function hasContent(): bool {
+            if (img.isVideo)
+                return img.isPlayerPlaying || thumbImg.status === Image.Ready;
+            if (img.isGif)
+                return gifImg.status === Image.Ready;
+            return thumbImg.status === Image.Ready;
+        }
 
         anchors.fill: parent
         opacity: 0
 
-        Timer {
-            id: cleanupTimer
-            interval: img.fadeMs + 60
-            repeat: false
-            onTriggered: img.state = "inactive"
+        function reveal() {
+            if (img.state !== "active" || !img.hasContent() || img.opacity >= 0.999)
+                return;
+            if (img.outgoing) {
+                const prev = img.outgoing;
+                img.outgoing = null;
+                prev.fadeOut();
+            }
+            fadeOutAnim.stop();
+            revealAnim.stop();
+            if (!img.animsEnabled) {
+                img.opacity = 1;
+                return;
+            }
+            revealAnim.start();
+        }
+
+        function fadeOut() {
+            if (img.state === "inactive")
+                return;
+            revealAnim.stop();
+            fadeOutAnim.stop();
+            if (!img.animsEnabled) {
+                img.deactivate();
+                return;
+            }
+            fadeOutAnim.start();
+        }
+
+        function deactivate() {
+            revealAnim.stop();
+            fadeOutAnim.stop();
+            img.outgoing = null;
+            img.opacity = 0;
+            if (img.state !== "inactive")
+                img.state = "inactive";
+        }
+
+        Anim {
+            id: revealAnim
+            target: img
+            property: "opacity"
+            from: 0
+            to: 1
+            type: Anim.SlowEffects
+            running: false
+        }
+
+        Anim {
+            id: fadeOutAnim
+            target: img
+            property: "opacity"
+            to: 0
+            type: Anim.SlowEffects
+            running: false
+            onFinished: img.deactivate()
         }
 
         states: [
             State {
                 name: "active"
                 PropertyChanges {
-                    img.opacity: 1
                     img.z: 1
                     img.renderActive: true
                 }
@@ -254,7 +317,6 @@ Item {
             State {
                 name: "background"
                 PropertyChanges {
-                    img.opacity: 1
                     img.z: 0
                     img.renderActive: true
                 }
@@ -269,26 +331,19 @@ Item {
             }
         ]
 
-        transitions: [
-            Transition {
-                from: "inactive"
-                to: "active"
-                enabled: root.completed && img.animsEnabled
-                NumberAnimation {
-                    property: "opacity"
-                    duration: img.fadeMs
-                    easing.type: Easing.OutCubic
-                }
-            }
-        ]
-
         onStateChanged: {
             if (state === "active")
-                cleanupTimer.stop();
-            else if (state === "background")
-                cleanupTimer.restart();
-            else
-                cleanupTimer.stop();
+                Qt.callLater(img.reveal);
+            else if (state === "inactive") {
+                revealAnim.stop();
+                fadeOutAnim.stop();
+                img.opacity = 0;
+            }
+        }
+
+        onIsPlayerPlayingChanged: {
+            if (isPlayerPlaying)
+                img.reveal();
         }
 
         Item {
@@ -349,8 +404,10 @@ Item {
                 asynchronous: true
 
                 onStatusChanged: {
-                    if (status === Image.Ready && img.isGif && img.verifiedPath === root.settledSource)
+                    if (status === Image.Ready && img.isGif && img.verifiedPath === root.settledSource) {
                         root.current = img;
+                        img.reveal();
+                    }
                 }
             }
 
@@ -372,8 +429,11 @@ Item {
                 asynchronous: true
 
                 onStatusChanged: {
-                    if (status === Image.Ready && !img.isVideo && !img.isGif && img.verifiedPath === root.settledSource)
+                    if (img.verifiedPath !== root.settledSource)
+                        return;
+                    if (status === Image.Ready && !img.isVideo && !img.isGif)
                         root.current = img;
+                    img.reveal();
                 }
             }
 
@@ -420,6 +480,7 @@ Item {
                     if (item && img.verifiedPath !== "") {
                         item.videoSource = root.toFileUrl(img.verifiedPath);
                         item.autoStart = !WallpaperPauser.paused;
+                        img.reveal();
                     }
                 }
             }
