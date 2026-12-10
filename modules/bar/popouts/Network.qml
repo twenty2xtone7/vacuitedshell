@@ -137,6 +137,13 @@ ColumnLayout {
                 color: networkItem.modelData.active ? Colours.palette.m3primary : Colours.palette.m3onSurface
             }
 
+            StyledText {
+                Layout.rightMargin: Tokens.spacing.extraSmall
+                text: Strings.percent(networkItem.modelData.strength)
+                color: networkItem.modelData.active ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                font: Tokens.font.body.small
+            }
+
             StyledRect {
                 implicitWidth: implicitHeight
                 implicitHeight: wirelessConnectIcon.implicitHeight + Tokens.padding.extraSmall
