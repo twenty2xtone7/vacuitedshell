@@ -10,6 +10,7 @@ GridLayout {
 
     required property ScreenState screenState
     required property FileDialog facePicker
+    property bool panelSettled: true
 
     rowSpacing: Tokens.spacing.medium
     columnSpacing: Tokens.spacing.medium
@@ -83,6 +84,8 @@ GridLayout {
 
         Resources {
             id: resources
+
+            panelSettled: root.panelSettled
         }
     }
 
@@ -97,6 +100,8 @@ GridLayout {
 
         Media {
             id: media
+
+            panelSettled: root.panelSettled
         }
     }
 

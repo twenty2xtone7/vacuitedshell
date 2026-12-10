@@ -15,6 +15,8 @@ import qs.utils
 Item {
     id: root
 
+    property bool panelSettled: true
+
     property real playerProgress: {
         const active = Players.active;
         return active?.length ? (active.position % active.length) / active.length : 0;
@@ -33,7 +35,7 @@ Item {
     }
 
     Timer {
-        running: Players.active?.isPlaying ?? false
+        running: root.visible && root.panelSettled && (Players.active?.isPlaying ?? false)
         interval: GlobalConfig.dashboard.mediaUpdateInterval
         triggeredOnStart: true
         repeat: true
@@ -41,7 +43,7 @@ Item {
     }
 
     ServiceRef {
-        service: Audio.beatTracker
+        service: root.visible && root.panelSettled ? Audio.beatTracker : null
     }
 
     CircularProgress {

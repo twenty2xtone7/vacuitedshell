@@ -218,6 +218,7 @@ Item {
                         search.text = Visibilities.launcherInitialSearch;
                         Visibilities.launcherInitialSearch = "";
                     }
+                    Qt.callLater(() => search.forceActiveFocus());
                 } else {
                     search.text = "";
                 }

@@ -14,13 +14,15 @@ import qs.services
 Item {
     id: root
 
+    property bool panelSettled: true
+
     readonly property real centerX: width / 2
     readonly property real centerY: height / 2
     readonly property real spacing: Tokens.spacing.medium
     readonly property real maxMagnitude: (implicitWidth - cover.implicitWidth) / 2 - spacing
 
     ServiceRef {
-        service: Audio.cava
+        service: root.visible && root.panelSettled ? Audio.cava : null
     }
 
     Shape {

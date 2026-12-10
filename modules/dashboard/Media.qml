@@ -11,6 +11,7 @@ Item {
     id: root
 
     required property ScreenState screenState
+    property bool panelSettled: true
 
     implicitWidth: Tokens.sizes.dashboard.mediaTabWidth
     implicitHeight: Tokens.sizes.dashboard.mediaTabHeight
@@ -27,6 +28,7 @@ Item {
         CoverVisualiser {
             Layout.fillHeight: true
             implicitWidth: Tokens.sizes.dashboard.mediaSectionWidth
+            panelSettled: root.panelSettled
         }
 
         Item {

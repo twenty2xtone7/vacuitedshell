@@ -12,15 +12,27 @@ Item {
     id: root
 
     readonly property bool isStreaming: AiEngine.isStreaming
+    readonly property bool isHistoryOpen: AiEngine.isHistoryOpen
+    readonly property bool hasMessages: AiEngine.chatHistory.count > 0
+
+    function createNewChat(): void {
+        AiEngine.createNewChat();
+    }
+
+    function toggleHistory(): void {
+        AiEngine.isHistoryOpen = !AiEngine.isHistoryOpen;
+    }
 
     Connections {
         target: Visibilities
         function onRequestAiFocus() {
+            Visibilities.pendingAiFocus = false;
             Qt.callLater(() => composer.focusInput());
         }
         function onRequestNewChat() {
             Visibilities.pendingNewChat = false;
             AiEngine.createNewChat();
+            Visibilities.pendingAiFocus = false;
             Qt.callLater(() => composer.focusInput());
         }
     }
@@ -37,6 +49,10 @@ Item {
         if (Visibilities.pendingNewChat) {
             Visibilities.pendingNewChat = false;
             AiEngine.createNewChat();
+        }
+        if (Visibilities.pendingAiFocus) {
+            Visibilities.pendingAiFocus = false;
+            Qt.callLater(() => composer.focusInput());
         }
     }
 

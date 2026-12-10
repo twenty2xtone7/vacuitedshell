@@ -1422,6 +1422,9 @@ if [ -d "$CONFIG_HOME/hypr" ]; then
     if ! grep -rqsE 'caelestia[[:space:]]+shell|qs[[:space:]]+-c[[:space:]]+caelestia' --exclude-dir=.git "$CONFIG_HOME/hypr" 2>/dev/null; then
         warn "No 'caelestia shell -d' autostart found in $CONFIG_HOME/hypr. Add 'exec-once = caelestia shell -d' to your Hyprland config so the shell starts on login."
     fi
+    if ! grep -rqsE 'global[[:space:]]*,[[:space:]]*caelestia:|hl\.dsp\.global\(["'\'']caelestia:' --exclude-dir=.git "$CONFIG_HOME/hypr" 2>/dev/null; then
+        warn "No 'global, caelestia:*' keybinds found in $CONFIG_HOME/hypr. Panels/launcher shortcuts will not work until you add binds to your Hyprland config (see README)."
+    fi
 fi
 
 if ! command -v skwd-paper-v2 >/dev/null 2>&1; then
@@ -1489,6 +1492,10 @@ cat <<EOF
 Add autostart + keybinds in your Hyprland config, e.g.:
     exec-once = caelestia shell -d
     bind = SUPER, SPACE, global, caelestia:launcher
+    bind = SUPER, D, global, caelestia:dashboard
+    bind = SUPER, S, global, caelestia:nexus
+    bind = SUPER, N, global, caelestia:sidebar
+    bind = CTRL ALT, DELETE, global, caelestia:session
 (see the README for the full shortcut list)
 EOF
 

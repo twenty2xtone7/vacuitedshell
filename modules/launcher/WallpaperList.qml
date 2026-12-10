@@ -63,7 +63,7 @@ PathView {
             }
         }
 
-        if (screenState.utilities || screenState.sidebar) {
+        if (panels.utilities.shouldBeActive || screenState.sidebar) {
             let overlaps = false;
             const sidebarY = screen.height - panels.bottomMargin - panels.sidebar.implicitHeight;
             const launcherY = isBarHorizontal ? screen.height - panels.bottomMargin - content.implicitHeight : screen.height - content.implicitHeight;

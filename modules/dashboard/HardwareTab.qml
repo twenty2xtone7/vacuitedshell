@@ -17,11 +17,12 @@ Item {
     implicitWidth: 974
     implicitHeight: 384
 
+    property bool panelSettled: true
     property bool initialized: false
     property bool _hwRefHeld: false
 
     function _syncHwRef(): void {
-        const want = root.visible;
+        const want = root.visible && root.panelSettled;
         if (want && !_hwRefHeld) {
             _hwRefHeld = true;
             Hardware.refCount++;
@@ -32,6 +33,7 @@ Item {
     }
 
     onVisibleChanged: _syncHwRef()
+    onPanelSettledChanged: _syncHwRef()
     Component.onCompleted: {
         Qt.callLater(() => root.initialized = true);
         _syncHwRef();

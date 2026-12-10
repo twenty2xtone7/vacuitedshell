@@ -53,7 +53,7 @@ Item {
 
     states: State {
         name: "attachedToSidebar"
-        when: root.screenState.sidebar
+        when: root.sidebar.shouldBeActive
 
         PropertyChanges {
             root.sidebarLerp: 1

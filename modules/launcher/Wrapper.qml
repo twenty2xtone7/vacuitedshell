@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Caelestia.Config
 import qs.components
+import qs.services
 import qs.modules.launcher.services
 
 Item {
@@ -22,13 +23,39 @@ Item {
         return max;
     }
 
+    property bool keepAlive: false
     property real offsetScale: shouldBeActive ? 0 : 1
 
     onShouldBeActiveChanged: {
-        if (shouldBeActive)
+        if (shouldBeActive) {
+            unloadTimer.stop();
+            gcTimer.stop();
+            keepAlive = true;
             implicitHeight = Qt.binding(() => content.implicitHeight);
-        else
+        } else {
             implicitHeight = implicitHeight; // Break binding during close anim
+        }
+    }
+
+    onVisibleChanged: {
+        if (!visible && !shouldBeActive) {
+            if (GameMode.enabled) {
+                unloadTimer.stop();
+                keepAlive = false;
+            } else {
+                unloadTimer.restart();
+            }
+        }
+    }
+
+    Connections {
+        target: GameMode
+        function onEnabledChanged(): void {
+            if (GameMode.enabled && !root.shouldBeActive && !root.visible) {
+                unloadTimer.stop();
+                root.keepAlive = false;
+            }
+        }
     }
 
     clip: Config.bar.position === "bottom"
@@ -49,6 +76,17 @@ Item {
     }
 
     Timer {
+        id: unloadTimer
+
+        interval: 45000
+        repeat: false
+        onTriggered: {
+            if (!root.shouldBeActive && !root.visible)
+                root.keepAlive = false;
+        }
+    }
+
+    Timer {
         id: gcTimer
 
         interval: 600
@@ -62,7 +100,7 @@ Item {
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
 
-        active: root.shouldBeActive || root.visible
+        active: root.shouldBeActive || root.visible || root.keepAlive
         onActiveChanged: {
             if (!active)
                 gcTimer.restart();

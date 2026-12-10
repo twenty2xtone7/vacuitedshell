@@ -287,6 +287,7 @@ class AppearanceConfig : public settings::ObjectNode {
     CONFIG_SUBOBJECT(AppearanceTransparency, transparency)
     CONFIG_GLOBAL_PROPERTY(bool, pitchBlack, false)
     CONFIG_GLOBAL_PROPERTY(bool, islands, false)
+    CONFIG_GLOBAL_PROPERTY(bool, shadow, true)
 };
 
 } // namespace caelestia::shell::config

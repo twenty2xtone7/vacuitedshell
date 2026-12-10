@@ -11,7 +11,7 @@ Scope {
     id: root
 
     property bool launcherInterrupted
-    readonly property bool hasFullscreen: Hypr.focusedWorkspace?.toplevels.values.some(t => t.lastIpcObject.fullscreen > 1) ?? false
+    readonly property bool hasFullscreen: Hypr.hasFullscreenWindow(Hypr.focusedMonitor)
 
     // qmllint disable unresolved-type
     CustomShortcut {
@@ -110,6 +110,7 @@ Scope {
                 screenState.sidebar = false;
             } else {
                 Visibilities.initialSidebarTab = "ai";
+                Visibilities.pendingAiFocus = true;
                 screenState.sidebar = true;
                 Visibilities.requestAiFocus();
             }
@@ -127,6 +128,7 @@ Scope {
             const screenState = ShellState.forActive();
             Visibilities.initialSidebarTab = "ai";
             Visibilities.pendingNewChat = true;
+            Visibilities.pendingAiFocus = true;
             if (!screenState.sidebar) {
                 screenState.sidebar = true;
             } else {

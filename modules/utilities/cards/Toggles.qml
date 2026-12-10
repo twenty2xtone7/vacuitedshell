@@ -33,6 +33,8 @@ StyledRect {
                 return GlobalConfig.utilities.vpn.selectedProvider.length > 0;
             if (item.id === "nightMode")
                 return HyprSunset.available;
+            if (item.id === "bluetooth")
+                return Bluetooth.defaultAdapter !== null;
 
             return true;
         });

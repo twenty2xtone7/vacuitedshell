@@ -341,6 +341,15 @@ PageBase {
         ToggleRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             Layout.fillWidth: true
+            text: qsTr("Drawer shadows")
+            subtext: qsTr("Drop shadow behind the bar and drawers; disable to improve GPU performance on high-DPI or NVIDIA setups")
+            checked: GlobalConfig.appearance.shadow !== false
+            onToggled: GlobalConfig.appearance.shadow = checked
+        }
+
+        ToggleRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            Layout.fillWidth: true
             text: qsTr("Transparency")
             checked: Colours.transparency.enabled
             onToggled: {

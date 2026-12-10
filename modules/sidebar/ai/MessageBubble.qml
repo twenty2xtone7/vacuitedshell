@@ -7,6 +7,7 @@ import Quickshell.Io
 import Caelestia.Config
 import qs.components
 import qs.services
+import "LatexFormatter.js" as LatexFormatter
 
 Item {
     id: delegateItem

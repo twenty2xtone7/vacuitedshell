@@ -15,6 +15,7 @@ Item {
 
     required property ScreenState screenState
     required property FileDialog facePicker
+    property bool panelSettled: true
 
     readonly property var tabDefs: ({
         dashboard: {
@@ -207,7 +208,24 @@ Item {
                         sourceComponent: modelData.component
 
                         property bool wasActive: false
+                        readonly property bool inViewport: {
+                            if (index === view.currentIndex)
+                                return true;
+                            const targetX = view.currentItem ? view.currentItem.x : view.lastValidContentX;
+                            if (!view.moving && Math.abs(view.contentX - targetX) < 1)
+                                return false;
+                            const vx = view.contentX;
+                            const vex = vx + view.width;
+                            return x + width > vx && x < vex;
+                        }
                         onActiveChanged: if (active && !wasActive) Qt.callLater(() => { wasActive = true; })
+
+                        Binding {
+                            target: paneLoader.item
+                            property: "visible"
+                            value: paneLoader.inViewport
+                            when: paneLoader.item !== null
+                        }
 
                         Component.onCompleted: active = Qt.binding(() => {
                             if (wasActive || index === view.currentIndex)
@@ -226,6 +244,7 @@ Item {
                 Dash {
                     screenState: root.screenState
                     facePicker: root.facePicker
+                    panelSettled: root.panelSettled
                 }
             }
 
@@ -234,6 +253,7 @@ Item {
 
                 Media {
                     screenState: root.screenState
+                    panelSettled: root.panelSettled
                 }
             }
 
@@ -266,7 +286,9 @@ Item {
             Component {
                 id: performanceComponent
 
-                Performance {}
+                Performance {
+                    panelSettled: root.panelSettled
+                }
             }
 
             Component {
@@ -278,7 +300,9 @@ Item {
             Component {
                 id: hardwareComponent
 
-                HardwareTab {}
+                HardwareTab {
+                    panelSettled: root.panelSettled
+                }
             }
 
             Component {

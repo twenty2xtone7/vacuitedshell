@@ -25,6 +25,8 @@ Item {
 
     readonly property bool hubEnabled: Config.session.powerHub === true
     readonly property bool opened: hubEnabled && screenState.session && Config.session.enabled
+    readonly property bool blurActive: Config.session.powerHubBlur !== false && !GameMode.enabled && !GlobalConfig.appearance.pitchBlack
+    readonly property bool translucentBg: blurActive || Colours.transparency.enabled
     property bool prepared: false
     property bool presenting: false
     property bool cursorReady: false
@@ -110,7 +112,7 @@ Item {
         const revision = geometryRevision;
         if (!source || !source.visible || source.width <= 0 || source.height <= 0)
             return fallback;
-        const position = source.mapToItem(root, 0, 0);
+        const position = source.mapToItem(null, 0, 0);
         return Qt.rect(position.x, position.y, source.width, source.height);
     }
 
@@ -121,7 +123,16 @@ Item {
     }
 
     function requestCursor(): void {
-        if (!opened || cursorQuery.running)
+        if (!opened)
+            return;
+        const area = ShellState.componentsFor(root.screen)?.interactionWrapper;
+        if (area && area.containsMouse) {
+            root.openingPointer = area.mapToItem(null, area.mouseX, area.mouseY);
+            root.cursorReady = true;
+            root.preparePointer();
+            return;
+        }
+        if (cursorQuery.running)
             return;
         queryGeneration = openGeneration;
         cursorQuery.running = true;
@@ -192,7 +203,7 @@ Item {
     Timer {
         id: presentDelay
 
-        interval: 36
+        interval: 16
         onTriggered: if (root.opened && root.prepared) root.presenting = true
     }
 
@@ -277,7 +288,7 @@ Item {
                 root.openingPointer = Qt.point(position.x - root.screen.x, position.y - root.screen.y);
             } catch (error) {
                 const area = ShellState.componentsFor(root.screen)?.interactionWrapper;
-                root.openingPointer = area ? area.mapToItem(root, area.mouseX, area.mouseY) : root.powerOrigin;
+                root.openingPointer = area ? area.mapToItem(null, area.mouseX, area.mouseY) : root.powerOrigin;
             }
             root.cursorReady = true;
             root.preparePointer();
@@ -312,7 +323,7 @@ Item {
             barPosition: root.barPosition
             borderThickness: Config.border.thickness
             borderRounding: Config.border.rounding
-            transparentMode: Colours.transparency.enabled
+            transparentMode: root.translucentBg
             lightSurface: Colours.light
 
             useVacuitedLogo: root.useVacuitedLogo
@@ -322,15 +333,21 @@ Item {
 
             baseColour: GlobalConfig.appearance.pitchBlack
                 ? "#000000"
+                : (root.blurActive
+                    ? Qt.alpha(Colours.palette.m3surface, Colours.transparency.enabled ? Math.max(0.42, Colours.transparency.base + 0.04) : (Colours.light ? 0.68 : 0.58))
+                    : (Colours.transparency.enabled
+                        ? Qt.alpha(Colours.palette.m3surface, Math.max(0.42, Colours.transparency.base + 0.04))
+                        : Colours.palette.m3surface))
+            panelColour: root.blurActive
+                ? Qt.alpha(Colours.palette.m3surfaceContainerLow, Colours.transparency.enabled ? Math.max(0.50, Colours.transparency.base + 0.14) : (Colours.light ? 0.62 : 0.50))
                 : (Colours.transparency.enabled
-                    ? Qt.alpha(Colours.palette.m3surface, Math.max(0.42, Colours.transparency.base + 0.04))
-                    : Colours.palette.m3surface)
-            panelColour: Colours.transparency.enabled
-                ? Qt.alpha(Colours.palette.m3surfaceContainerLow, Math.max(0.56, Colours.transparency.base + 0.18))
-                : Colours.palette.m3surfaceContainerLow
-            panelEdgeColour: Colours.transparency.enabled
-                ? Qt.alpha(Colours.palette.m3surfaceContainerHigh, Math.max(0.64, Colours.transparency.base + 0.26))
-                : Colours.palette.m3surfaceContainerHigh
+                    ? Qt.alpha(Colours.palette.m3surfaceContainerLow, Math.max(0.56, Colours.transparency.base + 0.18))
+                    : Colours.palette.m3surfaceContainerLow)
+            panelEdgeColour: root.blurActive
+                ? Qt.alpha(Colours.palette.m3surfaceContainerHigh, Colours.transparency.enabled ? Math.max(0.58, Colours.transparency.base + 0.22) : (Colours.light ? 0.72 : 0.62))
+                : (Colours.transparency.enabled
+                    ? Qt.alpha(Colours.palette.m3surfaceContainerHigh, Math.max(0.64, Colours.transparency.base + 0.26))
+                    : Colours.palette.m3surfaceContainerHigh)
             optionColour: Colours.tPalette.m3surfaceContainerHigh
 
             railWidth: root.railWidth

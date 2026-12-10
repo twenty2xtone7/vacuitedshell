@@ -81,6 +81,19 @@ PageBase {
 
         ToggleRow {
             enabled: root.hubEnabled
+            text: qsTr("Blurred background")
+            subtext: qsTr("Blur live windows and the desktop behind the radial power hub")
+            configNode: root.targetConfig.session
+            propertyName: "powerHubBlur"
+            checked: root.targetConfig.session.powerHubBlur !== false
+            onToggled: {
+                root.targetConfig.session.powerHubBlur = checked;
+                root.targetConfig.save();
+            }
+        }
+
+        ToggleRow {
+            enabled: root.hubEnabled
             text: qsTr("Confirm destructive actions")
             subtext: qsTr("Require a second click or Enter press for Poweroff and Reboot")
             configNode: root.targetConfig.session
