@@ -273,7 +273,7 @@ Item {
             Transition {
                 from: "inactive"
                 to: "active"
-                enabled: root.completed
+                enabled: root.completed && img.animsEnabled
                 NumberAnimation {
                     property: "opacity"
                     duration: img.fadeMs

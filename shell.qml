@@ -5,6 +5,10 @@ pragma ComponentBehavior: Bound
 //@ pragma DefaultEnv QS_DROP_EXPENSIVE_FONTS=1
 //@ pragma DefaultEnv QSG_RENDER_LOOP=threaded
 //@ pragma DefaultEnv QT_QUICK_FLICKABLE_WHEEL_DECELERATION=10000
+// Local C++ plugin: this tree's plugin is built and installed to the user data dir
+// (no root needed) and takes precedence here. Remove the pragma to fall back to the
+// system-wide copy in /usr/lib/qt6/qml; a missing directory is ignored.
+//@ pragma Env QML_IMPORT_PATH=/home/twenty2xtone/.local/share/caelestia/qml
 
 import QtQml
 import QtQuick
