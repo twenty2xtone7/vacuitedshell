@@ -350,7 +350,9 @@ Singleton {
             Quickshell.execDetached(["qs", "-c", "caelestia", "ipc", "call", "launcher", "openClipboard"]);
             break;
         case "emoji":
-            Quickshell.execDetached(["caelestia", "emoji", "-p"]);
+            // Open the launcher's emoji mode (Super+.) rather than a separate
+            // panel; `caelestia emoji -p` only prints the list and opens nothing.
+            Quickshell.execDetached(["qs", "-c", "caelestia", "ipc", "call", "launcher", "openEmoji"]);
             break;
         case "record":
             // Route through the Recorder service (not raw `caelestia record`)

@@ -6,6 +6,8 @@ import Quickshell.Io
 import Caelestia
 import Caelestia.Config
 import qs.utils
+import "EmojiCategories.js" as EmojiCategories
+import "EmojiLabels.js" as EmojiLabels
 
 QtObject {
     id: root
@@ -17,6 +19,22 @@ QtObject {
     property int revision: 0
 
     property var _itemMap: new Map()
+
+    // Categories offered as tabs in the picker. "all" is a browse filter, not a
+    // per-item value; every parsed item gets one of the concrete ids below.
+    readonly property var categoryDefs: [
+        { id: "all", label: qsTr("All") },
+        { id: "smileys", label: qsTr("Smileys") },
+        { id: "people", label: qsTr("People") },
+        { id: "nature", label: qsTr("Nature") },
+        { id: "food", label: qsTr("Food") },
+        { id: "travel", label: qsTr("Travel") },
+        { id: "activities", label: qsTr("Activities") },
+        { id: "objects", label: qsTr("Objects") },
+        { id: "symbols", label: qsTr("Symbols") },
+        { id: "flags", label: qsTr("Flags") },
+        { id: "nf", label: qsTr("Nerd Font") }
+    ]
 
     property Process reader: Process {
         running: false
@@ -39,10 +57,22 @@ QtObject {
 
                     const char = line.substring(0, spaceIdx);
                     const name = line.substring(spaceIdx + 1).trim();
+                    // Lone regional indicators (U+1F1E6..U+1F1FF) are flag
+                    // building blocks, not emoji: they render as blank boxes in
+                    // every font and are never a valid flag on their own.
+                    const cp = char.codePointAt(0);
+                    if (char.length === 2 && cp >= 0x1F1E6 && cp <= 0x1F1FF)
+                        continue;
+                    // `name` is the flat line caelestia prints: emoticons, the
+                    // canonical label, then emojibase search tags. Keep all of
+                    // it for searching, but show only the canonical label.
+                    const label = EmojiLabels.labelFor(char) || name;
                     const entry = {
                         char: char,
                         name: name,
-                        nameLower: name.toLowerCase()
+                        label: label,
+                        nameLower: name.toLowerCase(),
+                        category: categoryFor(char, name)
                     };
                     result.push(entry);
                     if (!itemMap.has(char))
@@ -95,6 +125,80 @@ QtObject {
         function onFavouriteEmojisChanged(): void {
             root.updateSortedItems();
         }
+    }
+
+    // Nerd Font glyph names all carry an `nf-` namespace; everything else is a
+    // real emoji and is bucketed by the Unicode-range classifier.
+    function categoryFor(char: string, name: string): string {
+        if (name.indexOf("nf-") !== -1)
+            return "nf";
+        return categoryIdForGroup(EmojiCategories.groupFor(EmojiCategories.codePointAt(char)));
+    }
+
+    function categoryIdForGroup(group: int): string {
+        switch (group) {
+        case 0:
+            return "smileys";
+        case 1:
+            return "people";
+        case 3:
+            return "nature";
+        case 4:
+            return "food";
+        case 5:
+            return "travel";
+        case 6:
+            return "activities";
+        case 7:
+            return "objects";
+        case 8:
+            return "symbols";
+        case 9:
+            return "flags";
+        default:
+            return "symbols";
+        }
+    }
+
+    // Browse a category and/or search. `category` "all" (or empty) browses the
+    // whole list; `limit` 0 means no cap.
+    function getCategoryItems(category: string, search: string, limit = 0): var {
+        if (!_loaded)
+            reload();
+
+        const list = _sortedItems.length ? _sortedItems : items;
+        if (!list.length)
+            return [];
+
+        const useCategory = category && category !== "all";
+        const trimmed = (search ?? "").trim();
+        const tokens = trimmed ? trimmed.toLowerCase().split(/\s+/).filter(Boolean) : [];
+        const results = [];
+        for (let i = 0; i < list.length; i++) {
+            const item = list[i];
+            if (useCategory && item.category !== category)
+                continue;
+            let match = true;
+            for (let j = 0; j < tokens.length; j++) {
+                const token = tokens[j];
+                if (!item.nameLower.includes(token) && !item.char.includes(token)) {
+                    match = false;
+                    break;
+                }
+            }
+            if (match) {
+                results.push(item);
+                if (limit > 0 && results.length >= limit)
+                    break;
+            }
+        }
+        return results;
+    }
+
+    // Warm the list at shell startup so the first picker open has no stall.
+    // Idempotent: the reader is guarded by `_loaded`.
+    function preload(): void {
+        reload();
     }
 
     function reload(): void {

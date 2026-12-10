@@ -18,7 +18,7 @@ Item {
         root.list.screenState.launcher = false;
         Quickshell.execDetached(["wl-copy", root.modelData.char]);
         Emojis.recordUsage(root.modelData.char);
-        Toaster.toast(qsTr("Copied to clipboard"), root.modelData.char + " " + root.modelData.name, "emoji_emotions");
+        Toaster.toast(qsTr("Copied to clipboard"), root.modelData.char + " " + (root.modelData.label ?? root.modelData.name), "emoji_emotions");
     }
 
     implicitHeight: Tokens.sizes.launcher.itemHeight
@@ -41,6 +41,9 @@ Item {
             id: emojiChar
 
             text: root.modelData?.char ?? ""
+            // Real emoji use the Apple face loaded for the picker only; Nerd
+            // Font glyphs sit in the private-use area and need the mono face.
+            font.family: root.modelData?.category === "nf" ? Tokens.font.mono.large.family : "Apple Color Emoji"
             font.pixelSize: Tokens.font.icon.builders.large.scale(1.3).build().pixelSize
 
             anchors.verticalCenter: parent.verticalCenter
@@ -56,7 +59,7 @@ Item {
             anchors.rightMargin: 80
             anchors.verticalCenter: parent.verticalCenter
 
-            text: root.modelData?.name ?? ""
+            text: root.modelData?.label ?? root.modelData?.name ?? ""
             font: Tokens.font.body.medium
             elide: Text.ElideRight
         }

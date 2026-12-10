@@ -35,11 +35,12 @@ Item {
         }
     }
     readonly property bool showClipboard: search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}clipboard `) || search.text === `${GlobalConfig.launcher.actionPrefix}clipboard`
+    readonly property bool showEmoji: search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}emoji `) || search.text === `${GlobalConfig.launcher.actionPrefix}emoji`
     readonly property bool showFan: FanCtl.available && (search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}fan `) || search.text === `${GlobalConfig.launcher.actionPrefix}fan`)
     readonly property bool showWindowSwitcher: search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}windows `) || search.text === `${GlobalConfig.launcher.actionPrefix}windows`
     readonly property bool showKeybinds: search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}keybinds `) || search.text === `${GlobalConfig.launcher.actionPrefix}keybinds`
     readonly property bool showAnimations: search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}animations `) || search.text === `${GlobalConfig.launcher.actionPrefix}animations`
-    readonly property var currentList: showClipboard ? clipboardList.item : (showWallpapers ? wallpaperList.item : (showWindowSwitcher ? windowSwitcherList.item : (showAnimations ? animationsList.item : (showKeybinds ? keybindsList.item : (showFan ? fanViewLoader.item : appList.item)))))
+    readonly property var currentList: showEmoji ? emojiList.item : (showClipboard ? clipboardList.item : (showWallpapers ? wallpaperList.item : (showWindowSwitcher ? windowSwitcherList.item : (showAnimations ? animationsList.item : (showKeybinds ? keybindsList.item : (showFan ? fanViewLoader.item : appList.item))))))
 
     property string currentWallpaperTab: "Main"
 
@@ -50,7 +51,7 @@ Item {
         }
         return res;
     }
-    property string animState: showClipboard ? "clipboard" : (showAnimations ? "animations" : (showWindowSwitcher ? "windowSwitcher" : (showKeybinds ? "keybinds" : (showWallpapers ? "wallpapers" : (showFan ? "fan" : "apps")))))
+    property string animState: showEmoji ? "emoji" : (showClipboard ? "clipboard" : (showAnimations ? "animations" : (showWindowSwitcher ? "windowSwitcher" : (showKeybinds ? "keybinds" : (showWallpapers ? "wallpapers" : (showFan ? "fan" : "apps"))))))
 
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.bottom: parent.bottom
@@ -159,6 +160,19 @@ Item {
             }
             PropertyChanges {
                 target: clipboardList
+                active: true
+            }
+        },
+        State {
+            name: "emoji"
+
+            PropertyChanges {
+                target: root
+                implicitWidth: emojiList.item ? emojiList.item.implicitWidth : root.Tokens.sizes.launcher.itemWidth
+                implicitHeight: Math.min(root.maxHeight, emojiList.item ? emojiList.item.implicitHeight : 460)
+            }
+            PropertyChanges {
+                target: emojiList
                 active: true
             }
         },
@@ -424,6 +438,21 @@ Item {
     }
 
     Loader {
+        id: emojiList
+
+        active: false
+        visible: active
+
+        anchors.fill: parent
+
+        sourceComponent: EmojiList {
+            search: root.search
+            screenState: root.screenState
+            maxHeight: root.maxHeight
+        }
+    }
+
+    Loader {
         id: fanViewLoader
 
         active: false
@@ -440,8 +469,8 @@ Item {
     Row {
         id: empty
 
-        opacity: root.state !== "clipboard" && root.currentList?.count === 0 ? 1 : 0
-        scale: root.state !== "clipboard" && root.currentList?.count === 0 ? 1 : 0.5
+        opacity: root.state !== "clipboard" && root.state !== "emoji" && root.currentList?.count === 0 ? 1 : 0
+        scale: root.state !== "clipboard" && root.state !== "emoji" && root.currentList?.count === 0 ? 1 : 0.5
 
         spacing: Tokens.spacing.medium
         padding: Tokens.padding.large

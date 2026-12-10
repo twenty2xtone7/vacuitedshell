@@ -152,12 +152,12 @@ Scope {
     // qmllint disable unresolved-type
     CustomShortcut {
         // qmllint enable unresolved-type
-        name: "emoji"
-        description: "Open emoji picker"
+        name: "clipboard"
+        description: "Open clipboard history"
         onPressed: {
             if (root.hasFullscreen)
                 return;
-            Visibilities.launcherInitialSearch = `${GlobalConfig.launcher.actionPrefix}emoji `;
+            Visibilities.launcherInitialSearch = `${GlobalConfig.launcher.actionPrefix}clipboard `;
             const visibilities = Visibilities.getForActive();
             visibilities.launcher = true;
         }
@@ -166,12 +166,12 @@ Scope {
     // qmllint disable unresolved-type
     CustomShortcut {
         // qmllint enable unresolved-type
-        name: "clipboard"
-        description: "Open clipboard history"
+        name: "emoji"
+        description: "Open emoji picker"
         onPressed: {
             if (root.hasFullscreen)
                 return;
-            Visibilities.launcherInitialSearch = `${GlobalConfig.launcher.actionPrefix}clipboard `;
+            Visibilities.launcherInitialSearch = `${GlobalConfig.launcher.actionPrefix}emoji `;
             const visibilities = Visibilities.getForActive();
             visibilities.launcher = true;
         }

@@ -144,6 +144,17 @@ Item {
                 }
             }
 
+            // Emoji picker: Tab / Shift+Tab move between emoji types.
+            if (list.showEmoji && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
+                const shift = !!(event.modifiers & Qt.ShiftModifier);
+                const current = list.currentList;
+                if (current && current.cycleCategory) {
+                    current.cycleCategory(shift || event.key === Qt.Key_Backtab ? -1 : 1);
+                    event.accepted = true;
+                    return;
+                }
+            }
+
             if (list.showWallpapers) {
                 const alt = !!(event.modifiers & Qt.AltModifier);
                 const shift = !!(event.modifiers & Qt.ShiftModifier);

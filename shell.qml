@@ -58,6 +58,16 @@ ShellRoot {
         source: Quickshell.shellPath("assets/google-sans-flex/GoogleSansFlex-VariableFont_GRAD,ROND,opsz,slnt,wdth,wght.ttf")
     }
 
+    // Apple Color Emoji, loaded into this process only (not installed into
+    // fontconfig, so the rest of the system keeps its default emoji font).
+    // The emoji picker renders with it; loaded here once so the panel opens
+    // without a font-load stall.
+    FontLoader {
+        id: appleEmojiFont
+
+        source: `file://${Paths.data}/fonts/AppleColorEmoji.ttf`
+    }
+
     Binding {
         target: ShellState
         property: "shellRoot"

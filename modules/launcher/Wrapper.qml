@@ -39,7 +39,10 @@ Item {
     implicitWidth: content.implicitWidth || 630 // Hard coded fallback for first open
     opacity: 1 - offsetScale
 
-    Component.onCompleted: Qt.callLater(() => Apps) // Load apps on init
+    Component.onCompleted: {
+        Qt.callLater(() => Apps) // Load apps on init
+        Qt.callLater(() => Emojis.preload()) // Warm the emoji list so the first open has no stall
+    }
 
     Behavior on offsetScale {
         Anim {}
