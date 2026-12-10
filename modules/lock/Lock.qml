@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Caelestia.Services
 import qs.components.misc
 import qs.services
 import Caelestia.Config
@@ -11,6 +12,19 @@ import Caelestia.Config
 Scope {
     property alias lock: lock
     readonly property bool locked: lock.locked
+
+    Component.onCompleted: {
+        ScreenTime.sessionLocked = lock.locked;
+        Hypr.extras.batchRequest(["j/locked"], ({
+                locked
+            }) => {
+            if (locked)
+                SessionManager.lockRequested();
+        });
+        if (GlobalConfig.lock.lockOnStartup) {
+            startupLockProc.running = true;
+        }
+    }
 
     WlSessionLock {
         id: lock
@@ -23,6 +37,8 @@ Scope {
             ScreenTime.sessionLocked = lock.locked;
         }
 
+        onSecureChanged: SessionManager.locked = secure
+
         LockSurface {
             lock: lock
             pam: pam
@@ -33,6 +49,22 @@ Scope {
         id: pam
 
         lock: lock
+    }
+
+    Connections {
+        function onLockRequested(): void {
+            if (!lock.locked)
+                Audio.playLock();
+            lock.locked = true;
+            Qt.callLater(() => SessionManager.locked = lock.locked);
+        }
+
+        function onUnlockRequested(): void {
+            if (lock.locked)
+                lock.unlock();
+        }
+
+        target: SessionManager
     }
 
     Loader {
@@ -54,10 +86,7 @@ Scope {
         // qmllint enable unresolved-type
         name: "lock"
         description: "Lock the current session"
-        onPressed: {
-            lock.locked = true;
-            Audio.playLock();
-        }
+        onPressed: SessionManager.lockRequested()
     }
 
     // qmllint disable unresolved-type
@@ -65,21 +94,21 @@ Scope {
         // qmllint enable unresolved-type
         name: "unlock"
         description: "Unlock the current session"
-        onPressed: lock.unlock()
+        onPressed: SessionManager.unlockRequested()
     }
 
     IpcHandler {
         function lock(): void {
-            lock.locked = true;
-            Audio.playLock();
+            SessionManager.lockRequested();
+        }
         }
 
         function unlock(): void {
-            lock.unlock();
+            SessionManager.unlockRequested();
         }
 
         function isLocked(): bool {
-            return lock.locked;
+            return SessionManager.locked;
         }
 
         target: "lock"
@@ -91,7 +120,7 @@ Scope {
         interval: 750
         onTriggered: {
             if (GlobalConfig.lock.lockOnStartup) {
-                lock.locked = true;
+                SessionManager.lockRequested();
             }
         }
     }
@@ -108,13 +137,6 @@ Scope {
             if (code === 0 && GlobalConfig.lock.lockOnStartup) {
                 startupLockTimer.start();
             }
-        }
-    }
-
-    Component.onCompleted: {
-        ScreenTime.sessionLocked = lock.locked;
-        if (GlobalConfig.lock.lockOnStartup) {
-            startupLockProc.running = true;
         }
     }
 }

@@ -66,9 +66,7 @@ ShellRoot {
 
     Drawers {}
     AreaPicker {}
-    Lock {
-        id: lock
-    }
+    Lock {}
 
     property QtObject _polkitInstance: null
 
@@ -111,9 +109,7 @@ ShellRoot {
     // Daemons
     Shortcuts {}
     BatteryMonitor {}
-    IdleMonitors {
-        lock: lock
-    }
+    IdleMonitors {}
     BluetoothReconnect {}
 
     // Force service initialization
