@@ -151,14 +151,6 @@ StyledRect {
                     }
                 }
                 DelegateChoice {
-                    roleValue: "peripheralBattery"
-                    delegate: EntryWrapper {
-                        PeripheralBatteryStatus {
-                            colour: root.colour
-                        }
-                    }
-                }
-                DelegateChoice {
                     roleValue: "notifications"
                     delegate: EntryWrapper {
                         NotificationsStatus {

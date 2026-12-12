@@ -184,12 +184,10 @@ class BarConfig : public settings::ObjectNode {
             LIST_ENTRY(network, true),
             LIST_ENTRY(bluetooth, true),
             LIST_ENTRY(battery, true),
-            LIST_ENTRY(peripheralBattery, false),
             LIST_ENTRY(notifications, true),
         }))
     CONFIG_SUBOBJECT(BarSections, entries)
     CONFIG_PROPERTY(QStringList, excludedScreens, {})
-    CONFIG_PROPERTY(QStringList, peripheralBatteryExcluded, {})
 };
 
 } // namespace caelestia::shell::config

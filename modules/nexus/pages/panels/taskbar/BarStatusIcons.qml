@@ -19,7 +19,6 @@ PageBase {
             network: qsTr("Network"),
             bluetooth: qsTr("Bluetooth"),
             battery: qsTr("Battery"),
-            peripheralBattery: qsTr("Peripheral battery"),
             notifications: qsTr("Notifications")
         })
 

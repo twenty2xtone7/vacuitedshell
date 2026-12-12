@@ -110,12 +110,6 @@ Item {
         }
 
         Popout {
-            name: "peripheralBattery"
-            sourceComponent: PeripheralBattery {
-            }
-        }
-
-        Popout {
             name: "github"
             sourceComponent: Github {
                 popouts: root.popouts
