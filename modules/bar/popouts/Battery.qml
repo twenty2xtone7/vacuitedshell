@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Services.UPower
 import Caelestia.Config
 import Caelestia.I18n
@@ -40,6 +41,34 @@ Item {
         }
     }
 
+    function deviceIcon(type: int): string {
+        switch (type) {
+        case UPowerDeviceType.Mouse:
+        case UPowerDeviceType.Touchpad:
+            return "mouse";
+        case UPowerDeviceType.Keyboard:
+            return "keyboard";
+        case UPowerDeviceType.Headset:
+        case UPowerDeviceType.Headphones:
+            return "headphones";
+        case UPowerDeviceType.GamingInput:
+            return "sports_esports";
+        case UPowerDeviceType.Pen:
+            return "stylus";
+        case UPowerDeviceType.Speakers:
+        case UPowerDeviceType.OtherAudio:
+            return "speaker";
+        case UPowerDeviceType.Phone:
+            return "smartphone";
+        default:
+            return "battery_full";
+        }
+    }
+
+    function deviceCharging(state: int): bool {
+        return [UPowerDeviceState.Charging, UPowerDeviceState.FullyCharged, UPowerDeviceState.PendingCharge].includes(state);
+    }
+
     required property var popouts
     property bool _isSidebarOpen: popouts && popouts.sidebarOpen && popouts.isHorizontal && popouts.currentSection === "end"
 
@@ -48,7 +77,6 @@ Item {
 
     readonly property bool charging: [UPowerDeviceState.Charging, UPowerDeviceState.FullyCharged, UPowerDeviceState.PendingCharge].includes(UPower.displayDevice.state)
     readonly property bool isLowBattery: UPower.onBattery && UPower.displayDevice.percentage <= 0.2
-    property real animPerc: UPower.displayDevice.percentage
 
     // Dynamic Caelestia M3 Colors
     readonly property color baseFillColour: {
@@ -131,8 +159,11 @@ Item {
     implicitHeight: mainCol.implicitHeight
     width: implicitWidth
 
-    Behavior on animPerc {
-        Anim {}
+    ScriptModel {
+        id: peripheralModel
+
+        // Non-laptop, present UPower devices (headset/mouse/keyboard/phone/…)
+        values: UPower.devices.values.filter(d => !d.isLaptopBattery && d.type !== UPowerDeviceType.LinePower && d.isPresent)
     }
 
     ColumnLayout {
@@ -142,139 +173,21 @@ Item {
         anchors.right: parent.right
         spacing: Tokens.spacing.medium
 
-        StyledRect {
-            id: tank
+        BatteryTank {
+            icon: UPower.displayDevice.isLaptopBattery ? "battery_full" : "bolt"
+            label: UPower.displayDevice.isLaptopBattery ? Tr.tr("Battery") : Tr.tr("Power")
+            timeText: root.timeLabel
+            percentage: UPower.displayDevice.percentage
+            showPercentage: UPower.displayDevice.isLaptopBattery
+            charged: root.charging
+            badge: true
 
-            Layout.fillWidth: true
-            Layout.preferredHeight: 96
-
-            color: root.baseContainerColour
-            radius: Tokens.rounding.large
-
-            Behavior on color {
-                CAnim {
-                    duration: Tokens.anim.durations.expressiveDefaultEffects
-                }
-            }
-
-            // Background text layout (visible on unfilled track)
-            TankContents {
-                id: tankLayout
-
-                anchors.fill: parent
-                anchors.margins: Tokens.padding.medium
-
-                accentColour: root.trackAccentColour
-                textColour: root.trackTextColour
-
-                Behavior on accentColour {
-                    CAnim {
-                        duration: Tokens.anim.durations.expressiveDefaultEffects
-                    }
-                }
-
-                Behavior on textColour {
-                    CAnim {
-                        duration: Tokens.anim.durations.expressiveDefaultEffects
-                    }
-                }
-            }
-
-            // Fill background (smooth anti-aliased rectangle)
-            StyledRect {
-                id: fillBg
-
-                anchors.left: parent.left
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                width: parent.width * root.animPerc
-
-                color: root.baseFillColour
-                radius: Math.min(parent.radius, width / 2)
-
-                Behavior on color {
-                    CAnim {
-                        duration: Tokens.anim.durations.expressiveDefaultEffects
-                    }
-                }
-
-                Rectangle {
-                    id: pulse
-
-                    visible: root.charging
-                    anchors.top: parent.top
-                    anchors.bottom: parent.bottom
-                    width: parent.width * 0.35
-                    x: -width
-
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop {
-                            position: 0
-                            color: Qt.alpha(Colours.palette.m3onPrimary, 0)
-                        }
-                        GradientStop {
-                            position: 0.5
-                            color: Qt.alpha(Colours.palette.m3onPrimary, 0.22)
-                        }
-                        GradientStop {
-                            position: 1
-                            color: Qt.alpha(Colours.palette.m3onPrimary, 0)
-                        }
-                    }
-
-                    SequentialAnimation {
-                        running: root.charging
-                        loops: Animation.Infinite
-
-                        NumberAnimation {
-                            target: pulse
-                            property: "x"
-                            from: -pulse.width
-                            to: fillBg.width
-                            duration: Tokens.anim.durations.expressiveSlowEffects * 3
-                            easing: Tokens.anim.expressiveSlowEffects
-                        }
-                        PauseAnimation {
-                            duration: Tokens.anim.durations.expressiveSlowEffects
-                        }
-                    }
-                }
-            }
-
-            // Clipped overlay for text on top of the fill
-            Item {
-                id: fillClip
-
-                anchors.left: parent.left
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                width: parent.width * root.animPerc
-                clip: true
-
-                TankContents {
-                    anchors.left: parent.left
-                    anchors.top: parent.top
-                    anchors.bottom: parent.bottom
-                    anchors.margins: tankLayout.anchors.margins
-                    width: tankLayout.width
-
-                    accentColour: root.fillAccentColour
-                    textColour: root.fillTextColour
-
-                    Behavior on accentColour {
-                        CAnim {
-                            duration: Tokens.anim.durations.expressiveDefaultEffects
-                        }
-                    }
-
-                    Behavior on textColour {
-                        CAnim {
-                            duration: Tokens.anim.durations.expressiveDefaultEffects
-                        }
-                    }
-                }
-            }
+            containerColour: root.baseContainerColour
+            fillColour: root.baseFillColour
+            trackAccent: root.trackAccentColour
+            trackText: root.trackTextColour
+            fillAccent: root.fillAccentColour
+            fillText: root.fillTextColour
         }
 
         Loader {
@@ -333,6 +246,45 @@ Item {
                         color: Colours.palette.m3onError
                     }
                 }
+            }
+        }
+
+        Repeater {
+            model: peripheralModel
+
+            BatteryTank {
+                required property UPowerDevice modelData
+
+                readonly property bool devCharging: root.deviceCharging(modelData.state)
+                readonly property bool devLow: modelData.percentage <= 0.2
+
+                readonly property string status: {
+                    if (devCharging)
+                        return modelData.percentage >= 0.99 ? Tr.tr("Full") : Tr.tr("Charging");
+                    if (modelData.timeToEmpty > 0) {
+                        const s = modelData.timeToEmpty;
+                        const h = Math.floor(s / 3600);
+                        const m = Math.floor(s / 60) % 60;
+                        const dur = h > 0 ? (m > 0 ? Tr.tr("%1h %2m").arg(h).arg(m) : Tr.tr("%1h").arg(h)) : Tr.tr("%1m").arg(Math.max(1, m));
+                        return Tr.tr("%1 left").arg(dur);
+                    }
+                    return "";
+                }
+
+                icon: root.deviceIcon(modelData.type)
+                label: modelData.model || Tr.tr("Device")
+                timeText: status
+                percentage: modelData.percentage
+                showPercentage: true
+                charged: false
+                badge: true
+
+                containerColour: devLow ? Colours.palette.m3errorContainer : devCharging ? Colours.palette.m3primaryContainer : Colours.tPalette.m3surfaceContainerHigh
+                fillColour: devLow ? Colours.palette.m3error : devCharging ? Colours.palette.m3primary : Colours.palette.m3secondary
+                trackAccent: devLow ? Colours.palette.m3onErrorContainer : devCharging ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3primary
+                trackText: devLow ? Colours.palette.m3onErrorContainer : devCharging ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurface
+                fillAccent: devLow ? Colours.palette.m3onError : devCharging ? Colours.palette.m3onPrimary : Colours.palette.m3primaryContainer
+                fillText: devLow ? Colours.palette.m3onError : devCharging ? Colours.palette.m3onPrimary : Colours.palette.m3onSecondary
             }
         }
 
@@ -509,11 +461,188 @@ Item {
         }
     }
 
+    component BatteryTank: StyledRect {
+        id: tank
+
+        required property string icon
+        required property string label
+        required property string timeText
+        required property real percentage
+        property bool showPercentage: true
+        property bool charged: false
+        property bool badge: false
+
+        property color containerColour
+        property color fillColour
+        property color trackAccent
+        property color trackText
+        property color fillAccent
+        property color fillText
+
+        property real animPerc: percentage
+
+        Layout.fillWidth: true
+        implicitHeight: 96
+
+        color: containerColour
+        radius: Tokens.rounding.large
+
+        Behavior on animPerc {
+            Anim {}
+        }
+
+        Behavior on color {
+            CAnim {
+                duration: Tokens.anim.durations.expressiveDefaultEffects
+            }
+        }
+
+        // Background text layer (visible on the unfilled track)
+        TankContents {
+            id: tankLayout
+
+            anchors.fill: parent
+            anchors.margins: Tokens.padding.medium
+
+            accentColour: tank.trackAccent
+            textColour: tank.trackText
+            icon: tank.icon
+            label: tank.label
+            timeText: tank.timeText
+            percentage: tank.percentage
+            showPercentage: tank.showPercentage
+            showBolt: tank.charged
+            badge: tank.badge
+
+            Behavior on accentColour {
+                CAnim {
+                    duration: Tokens.anim.durations.expressiveDefaultEffects
+                }
+            }
+
+            Behavior on textColour {
+                CAnim {
+                    duration: Tokens.anim.durations.expressiveDefaultEffects
+                }
+            }
+        }
+
+        // Fill background (smooth anti-aliased rectangle)
+        StyledRect {
+            id: fillBg
+
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: parent.width * tank.animPerc
+
+            color: tank.fillColour
+            radius: Math.min(parent.radius, width / 2)
+
+            Behavior on color {
+                CAnim {
+                    duration: Tokens.anim.durations.expressiveDefaultEffects
+                }
+            }
+
+            Rectangle {
+                id: pulse
+
+                visible: tank.charged
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: parent.width * 0.35
+                x: -width
+
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop {
+                        position: 0
+                        color: Qt.alpha(Colours.palette.m3onPrimary, 0)
+                    }
+                    GradientStop {
+                        position: 0.5
+                        color: Qt.alpha(Colours.palette.m3onPrimary, 0.22)
+                    }
+                    GradientStop {
+                        position: 1
+                        color: Qt.alpha(Colours.palette.m3onPrimary, 0)
+                    }
+                }
+
+                SequentialAnimation {
+                    running: tank.charged
+                    loops: Animation.Infinite
+
+                    NumberAnimation {
+                        target: pulse
+                        property: "x"
+                        from: -pulse.width
+                        to: fillBg.width
+                        duration: Tokens.anim.durations.expressiveSlowEffects * 3
+                        easing: Tokens.anim.expressiveSlowEffects
+                    }
+                    PauseAnimation {
+                        duration: Tokens.anim.durations.expressiveSlowEffects
+                    }
+                }
+            }
+        }
+
+        // Clipped overlay for text on top of the fill
+        Item {
+            id: fillClip
+
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: parent.width * tank.animPerc
+            clip: true
+
+            TankContents {
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                anchors.margins: tankLayout.anchors.margins
+                width: tankLayout.width
+
+                accentColour: tank.fillAccent
+                textColour: tank.fillText
+                icon: tank.icon
+                label: tank.label
+                timeText: tank.timeText
+                percentage: tank.percentage
+                showPercentage: tank.showPercentage
+                showBolt: tank.charged
+                badge: tank.badge
+
+                Behavior on accentColour {
+                    CAnim {
+                        duration: Tokens.anim.durations.expressiveDefaultEffects
+                    }
+                }
+
+                Behavior on textColour {
+                    CAnim {
+                        duration: Tokens.anim.durations.expressiveDefaultEffects
+                    }
+                }
+            }
+        }
+    }
+
     component TankContents: ColumnLayout {
         id: contents
 
         required property color accentColour
         required property color textColour
+        required property string icon
+        required property string label
+        required property string timeText
+        required property real percentage
+        property bool showPercentage: true
+        property bool showBolt: false
+        property bool badge: false
 
         spacing: 0
 
@@ -521,28 +650,45 @@ Item {
             Layout.fillWidth: true
             spacing: Tokens.spacing.small
 
+            StyledRect {
+                visible: contents.badge
+                Layout.alignment: Qt.AlignVCenter
+
+                implicitWidth: 30
+                implicitHeight: 30
+
+                radius: Tokens.rounding.full
+                color: Qt.alpha(contents.textColour, 0.12)
+
+                MaterialIcon {
+                    anchors.centerIn: parent
+                    text: contents.icon
+                    color: contents.accentColour
+                    fontStyle: Tokens.font.icon.small
+                }
+            }
+
             MaterialIcon {
+                visible: !contents.badge
                 Layout.alignment: Qt.AlignVCenter
                 Layout.leftMargin: -Tokens.padding.extraSmall
-                text: UPower.displayDevice.isLaptopBattery ? "battery_full" : "bolt"
+                text: contents.icon
                 color: contents.accentColour
                 fontStyle: Tokens.font.icon.medium
             }
 
             StyledText {
+                Layout.fillWidth: true
                 Layout.alignment: Qt.AlignVCenter
-                text: UPower.displayDevice.isLaptopBattery ? Tr.tr("Battery") : Tr.tr("Power")
+                text: contents.label
                 color: contents.textColour
                 font: Tokens.font.title.small
-            }
-
-            Item {
-                Layout.fillWidth: true
+                elide: Text.ElideRight
             }
 
             StyledText {
                 Layout.alignment: Qt.AlignVCenter
-                text: root.timeLabel
+                text: contents.timeText
                 color: contents.accentColour
                 font: Tokens.font.label.large
             }
@@ -563,8 +709,8 @@ Item {
                 fontStyle: Tokens.font.icon.large
                 fill: 1
 
-                scale: root.charging ? 1 : 0
-                opacity: root.charging ? 1 : 0
+                scale: contents.showBolt ? 1 : 0
+                opacity: contents.showBolt ? 1 : 0
 
                 Behavior on scale {
                     Anim {
@@ -581,8 +727,8 @@ Item {
 
             StyledText {
                 Layout.alignment: Qt.AlignVCenter
-                visible: UPower.displayDevice.isLaptopBattery
-                text: Strings.percentOne(UPower.displayDevice.percentage)
+                visible: contents.showPercentage
+                text: Strings.percentOne(contents.percentage)
                 color: contents.accentColour
                 font: Tokens.font.headline.small
             }
