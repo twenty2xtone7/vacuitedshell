@@ -74,6 +74,11 @@ Item {
             root.assistantHome = root.assistantItem.parent;
             box.visible = true;
             root.assistantItem.parent = chatHost;
+            // The sidebar hands the assistant its size through a Loader, so a
+            // plain reparent keeps it at sidebar size. Follow the surface for
+            // the whole morph instead.
+            root.assistantItem.width = Qt.binding(() => chatHost.width);
+            root.assistantItem.height = Qt.binding(() => chatHost.height);
         }
 
         root.visible = true;
@@ -111,8 +116,14 @@ Item {
     function finishClose(): void {
         if (AiEngine.isExpanded || root.surfaceActive)
             return;
-        if (root.assistantItem && root.assistantHome)
-            root.assistantItem.parent = root.assistantHome;
+        if (root.assistantItem && root.assistantHome) {
+            // Capture the home item in the closure: assistantHome is cleared
+            // below, and the binding must not read it after that.
+            const home = root.assistantHome;
+            root.assistantItem.width = Qt.binding(() => home.width);
+            root.assistantItem.height = Qt.binding(() => home.height);
+            root.assistantItem.parent = home;
+        }
         root.assistantHome = null;
         root.closing = false;
         box.visible = false;
