@@ -111,30 +111,32 @@ caelestia shell -d -r
 
 ## Global Shortcuts
 
-Add autostart and keybinds to your Hyprland config:
+Add autostart and keybinds to your Hyprland Lua config (`~/.config/hypr/hyprland.lua`, or `~/.config/caelestia/hypr-user.lua` if using Caelestia dotfiles). Skip autostart or any binds already defined in your config:
 
-```conf
-# Autostart
-exec-once = caelestia shell -d
+```lua
+-- Autostart
+hl.on("hyprland.start", function()
+    hl.exec_cmd("caelestia shell -d")
+end)
 
-# Drawers & menus
-bind = SUPER, SPACE, global, caelestia:launcher
-bind = SUPER, RETURN, global, caelestia:launcher
-bind = SUPER, S, global, caelestia:nexus
-bind = SUPER, D, global, caelestia:dashboard
-bind = SUPER, N, global, caelestia:sidebar
-bind = SUPER, A, global, caelestia:aiAssistant
-bind = SUPER SHIFT, A, global, caelestia:aiAssistantNew
-bind = SUPER, M, global, caelestia:utilities
-bind = SUPER, L, global, caelestia:lock
-bind = CTRL ALT, DELETE, global, caelestia:session
+-- Drawers & menus
+hl.bind("SUPER + Space", hl.dsp.global("caelestia:launcher"))
+hl.bind("SUPER + Return", hl.dsp.global("caelestia:launcher"))
+hl.bind("SUPER + S", hl.dsp.global("caelestia:nexus"))
+hl.bind("SUPER + D", hl.dsp.global("caelestia:dashboard"))
+hl.bind("SUPER + N", hl.dsp.global("caelestia:sidebar"))
+hl.bind("SUPER + A", hl.dsp.global("caelestia:aiAssistant"))
+hl.bind("SUPER + SHIFT + A", hl.dsp.global("caelestia:aiAssistantNew"))
+hl.bind("SUPER + M", hl.dsp.global("caelestia:utilities"))
+hl.bind("SUPER + L", hl.dsp.global("caelestia:lock"))
+hl.bind("CTRL + ALT + Delete", hl.dsp.global("caelestia:session"))
 
-# Pickers & tools
-bind = SUPER, E, global, caelestia:emoji
-bind = SUPER, V, global, caelestia:clipboard
-bind = SUPER, W, global, caelestia:windowSwitcher
-bind = SUPER, K, global, caelestia:keybinds
-bind = SUPER, B, global, caelestia:wallpaper
+-- Pickers & tools
+hl.bind("SUPER + E", hl.dsp.global("caelestia:emoji"))
+hl.bind("SUPER + V", hl.dsp.global("caelestia:clipboard"))
+hl.bind("SUPER + W", hl.dsp.global("caelestia:windowSwitcher"))
+hl.bind("SUPER + K", hl.dsp.global("caelestia:keybinds"))
+hl.bind("SUPER + B", hl.dsp.global("caelestia:wallpaper"))
 ```
 
 ---

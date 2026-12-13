@@ -1420,10 +1420,10 @@ fi
 
 if [ -d "$CONFIG_HOME/hypr" ]; then
     if ! grep -rqsE 'caelestia[[:space:]]+shell|qs[[:space:]]+-c[[:space:]]+caelestia' --exclude-dir=.git "$CONFIG_HOME/hypr" 2>/dev/null; then
-        warn "No 'caelestia shell -d' autostart found in $CONFIG_HOME/hypr. Add 'exec-once = caelestia shell -d' to your Hyprland config so the shell starts on login."
+        warn "No 'caelestia shell -d' autostart found in $CONFIG_HOME/hypr. Add hl.exec_cmd(\"caelestia shell -d\") inside hl.on(\"hyprland.start\", ...) in your Hyprland Lua config."
     fi
     if ! grep -rqsE 'global[[:space:]]*,[[:space:]]*caelestia:|hl\.dsp\.global\(["'\'']caelestia:' --exclude-dir=.git "$CONFIG_HOME/hypr" 2>/dev/null; then
-        warn "No 'global, caelestia:*' keybinds found in $CONFIG_HOME/hypr. Panels/launcher shortcuts will not work until you add binds to your Hyprland config (see README)."
+        warn "No 'caelestia:*' global keybinds found in $CONFIG_HOME/hypr. Panels/launcher shortcuts will not work until you add binds to your Hyprland Lua config (see README)."
     fi
 fi
 
@@ -1489,13 +1489,15 @@ fi
 
 cat <<EOF
 
-Add autostart + keybinds in your Hyprland config, e.g.:
-    exec-once = caelestia shell -d
-    bind = SUPER, SPACE, global, caelestia:launcher
-    bind = SUPER, D, global, caelestia:dashboard
-    bind = SUPER, S, global, caelestia:nexus
-    bind = SUPER, N, global, caelestia:sidebar
-    bind = CTRL ALT, DELETE, global, caelestia:session
+Add autostart + keybinds in your Hyprland Lua config (~/.config/hypr/hyprland.lua or ~/.config/caelestia/hypr-user.lua), e.g.:
+    hl.on("hyprland.start", function()
+        hl.exec_cmd("caelestia shell -d")
+    end)
+    hl.bind("SUPER + Space", hl.dsp.global("caelestia:launcher"))
+    hl.bind("SUPER + D", hl.dsp.global("caelestia:dashboard"))
+    hl.bind("SUPER + S", hl.dsp.global("caelestia:nexus"))
+    hl.bind("SUPER + N", hl.dsp.global("caelestia:sidebar"))
+    hl.bind("CTRL + ALT + Delete", hl.dsp.global("caelestia:session"))
 (see the README for the full shortcut list)
 EOF
 
