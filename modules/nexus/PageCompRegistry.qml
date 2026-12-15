@@ -235,6 +235,9 @@ QtObject {
                 Component {
                     BarPowerHub {}
                 }
+                Component {
+                    OsdPanel {}
+                }
             }
         },
         Component {

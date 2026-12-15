@@ -66,7 +66,11 @@ ShellRoot {
 
     Drawers {}
     AreaPicker {}
-    Lock {}
+
+    Loader {
+        active: GlobalConfig.lock.enabled
+        sourceComponent: Lock {}
+    }
 
     property QtObject _polkitInstance: null
 

@@ -34,7 +34,7 @@ StyledWindow {
     property real fsTransitionProg: hasFullscreen ? 1 : 0
     readonly property real sdfBorderOffset: 2 * fsTransitionProg // SDFs joins are not exact, so offset by 2px to ensure nothing shows
     readonly property real borderThickness: contentItem.Config.border.thickness * (1 - fsTransitionProg)
-    readonly property real borderRounding: (GameMode.enabled && GlobalConfig.utilities.gameMode.disableHyprlandGaps && (GlobalConfig.utilities.gameMode.options?.["decoration:rounding"] ?? 0) === 0 ? 0 : contentItem.Config.border.rounding) * (1 - fsTransitionProg)
+    readonly property real roundingScale: (GameMode.enabled && GlobalConfig.utilities.gameMode.disableHyprlandGaps && (GlobalConfig.utilities.gameMode.options?.["decoration:rounding"] ?? 0) === 0 ? 0 : 1) * (1 - fsTransitionProg)
     readonly property real shadowOpacity: 0.7 * (1 - fsTransitionProg)
     readonly property bool shadowEnabled: GlobalConfig.appearance.shadow !== false && !(GameMode.enabled && GlobalConfig.utilities.gameMode.disableHyprlandShadows)
     readonly property real borderLayoutThickness: hasFullscreen ? 0 : contentItem.Config.border.thickness
@@ -186,7 +186,7 @@ StyledWindow {
             anchors.margins: -50 // Make border thicker to smooth out bulge from closed drawers
             group: GlobalConfig.appearance.islands ? null : blobGroup
             visible: !GlobalConfig.appearance.islands
-            radius: root.borderRounding
+            radius: contentItem.Config.border.rounding * root.roundingScale
             borderLeft: (Config.bar.position === "left" ? bar.implicitWidth : root.borderThickness) - anchors.margins - root.sdfBorderOffset
             borderRight: (Config.bar.position === "right" ? bar.implicitWidth : root.borderThickness) - anchors.margins - root.sdfBorderOffset
             borderTop: (Config.bar.position === "top" ? bar.implicitHeight : root.borderThickness) - anchors.margins - root.sdfBorderOffset
@@ -510,6 +510,16 @@ StyledWindow {
             popouts: panels.popouts
 
             fullscreen: root.hasFullscreen
+        }
+    }
+
+    Loader {
+        anchors.fill: parent
+        asynchronous: true
+        active: root.contentItem.Config.border.screenRounding * root.roundingScale > 0
+
+        sourceComponent: ScreenCorners {
+            radius: root.contentItem.Config.border.screenRounding * root.roundingScale
         }
     }
 

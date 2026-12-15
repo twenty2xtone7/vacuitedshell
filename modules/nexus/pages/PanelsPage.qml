@@ -51,11 +51,18 @@ PageBase {
         }
 
         NavRow {
-            last: true
             icon: "queue_music"
             text: Tr.tr("Notch")
             subtext: Config.notch.enabled ? Tr.trCtx("Enabled", "panel status") : Tr.trCtx("Disabled", "panel status")
             onClicked: root.nState.openSubPage(17)
+        }
+
+        NavRow {
+            last: true
+            icon: "tune"
+            text: Tr.tr("OSD")
+            subtext: Config.osd.enabled ? Tr.trCtx("Enabled", "panel status") : Tr.trCtx("Disabled", "panel status")
+            onClicked: root.nState.openSubPage(20)
         }
     }
 }

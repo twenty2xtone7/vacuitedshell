@@ -15,10 +15,8 @@ Scope {
 
     Component.onCompleted: {
         ScreenTime.sessionLocked = lock.locked;
-        Hypr.extras.batchRequest(["j/locked"], ({
-                locked
-            }) => {
-            if (locked)
+        Hypr.extras.batchRequest(["j/getoption misc:allow_session_lock_restore", "j/locked"], (allowRestore, locked) => {
+            if (allowRestore.bool && locked.locked)
                 SessionManager.lockRequested();
         });
         if (GlobalConfig.lock.lockOnStartup) {
