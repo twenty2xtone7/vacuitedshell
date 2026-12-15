@@ -5,7 +5,7 @@ import Caelestia
 import Caelestia.Config
 import Caelestia.Multimedia
 import Caelestia.Services
-import Caelestia.State as State
+import Caelestia.State as CState
 import QtQuick.Effects
 import M3Shapes
 import qs.components
@@ -233,7 +233,7 @@ Item {
 
         property bool renderActive: false
 
-        readonly property bool playbackAllowed: !root.isPlaceholder && img.state === "active" && !root.weSurfaceVisible && !WallpaperPauser.paused && !GameMode.enabled && !SessionManager.locked && !root.screenOccluded && State.PersistentState.wallpaperPlaying
+        readonly property bool playbackAllowed: !root.isPlaceholder && img.state === "active" && !root.weSurfaceVisible && !WallpaperPauser.paused && !GameMode.enabled && !SessionManager.locked && !root.screenOccluded && CState.PersistentState.wallpaperPlaying
 
         anchors.fill: parent
         opacity: 0
