@@ -120,6 +120,8 @@ PageBase {
 
         ListEditor {
             function labelFor(item: var): string {
+                if (item.id === "wallpaperPlaying")
+                    return Tr.tr("Live wallpaper");
                 const prettyName = root.builtinToggles[item.id];
                 if (prettyName)
                     return prettyName;
@@ -158,11 +160,16 @@ PageBase {
             acceptLabel: Tr.trCtx("Add", "button")
 
             model: {
+                const hasWallpaperPause = root.targetConfig.utilities.quickToggles.values.some(v => v.id === "wallpaperPlaying" || v.id === "pauseWallpaper");
                 const builtins = Object.keys(root.builtinToggles).map(k => ({
                     id: k,
                     label: root.builtinToggles[k]
                 }));
-                return builtins.filter(b => !root.targetConfig.utilities.quickToggles.values.some(v => v.id === b.id));
+                return builtins.filter(b => {
+                    if (b.id === "pauseWallpaper" && hasWallpaperPause)
+                        return false;
+                    return !root.targetConfig.utilities.quickToggles.values.some(v => v.id === b.id);
+                });
             }
 
             onAccepted: {

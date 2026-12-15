@@ -139,7 +139,7 @@ StyledRect {
                     delegate: Toggle {
                         icon: "smart_display"
                         checked: PersistentState.wallpaperPlaying
-                        onClicked: PersistentState.wallpaperPlaying = !PersistentState.wallpaperPlaying
+                        onClicked: WallpaperPauser.setManualPaused(PersistentState.wallpaperPlaying)
                     }
                 }
                 DelegateChoice {
@@ -216,12 +216,8 @@ StyledRect {
                         icon: "pause"
                         isToggle: true
 
-                        checked: WallpaperPauser.manualPause || (Config.background && Config.background.videoWallpaperPaused)
-                        onClicked: {
-                            const newVal = !checked;
-                            GlobalConfig.background.videoWallpaperPaused = newVal;
-                            WallpaperPauser.manualPause = newVal;
-                        }
+                        checked: !PersistentState.wallpaperPlaying || WallpaperPauser.manualPause || Boolean(Config.background && Config.background.videoWallpaperPaused)
+                        onClicked: WallpaperPauser.setManualPaused(!checked)
                     }
                 }
                 DelegateChoice {

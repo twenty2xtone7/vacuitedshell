@@ -3,6 +3,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Caelestia
 import Caelestia.Config
+import Caelestia.Multimedia
+import Caelestia.Services
+import Caelestia.State as State
 import QtQuick.Effects
 import M3Shapes
 import qs.components
@@ -57,18 +60,14 @@ Item {
     readonly property bool isDynamicMonochrome: root.isDynamicScheme && root.currentVariantName === "monochrome"
     readonly property bool shouldRecolor: !!(Config.background && Config.background["wallpaperRecolor"]) && (!root.isDynamicScheme || root.isDynamicMonochrome)
 
-    readonly property var shapes: [MaterialShape.Circle, MaterialShape.Square, MaterialShape.Diamond, MaterialShape.ClamShell, MaterialShape.Pentagon, MaterialShape.Gem, MaterialShape.Clover4Leaf, MaterialShape.SoftBurst, MaterialShape.Cookie6Sided]
-
-    function toFileUrl(path) {
-        if (!path)
-            return "";
-        const clean = String(path).trim();
-        if (clean.indexOf("file://") === 0)
-            return clean;
-        if (clean[0] === "/")
-            return "file://" + clean;
-        return Qt.resolvedUrl(clean);
+    readonly property bool screenOccluded: {
+        if (!root.screen)
+            return false;
+        const mon = Hypr.monitorFor(root.screen);
+        return Hypr.hasFullscreenWindowOnWs(mon?.activeWorkspace) || Hypr.hasFullscreenWindowOnWs(Hypr.specialWorkspaceFor(mon));
     }
+
+    readonly property var shapes: [MaterialShape.Circle, MaterialShape.Square, MaterialShape.Diamond, MaterialShape.ClamShell, MaterialShape.Pentagon, MaterialShape.Gem, MaterialShape.Clover4Leaf, MaterialShape.SoftBurst, MaterialShape.Cookie6Sided]
 
     Timer {
         id: coalesceTimer
@@ -229,11 +228,12 @@ Item {
         readonly property bool isVideo: Wallpapers.isVideo(path)
         readonly property bool animsEnabled: !!Wallpapers.enableAnimation
         readonly property string verifiedPath: path || ""
+        readonly property string cleanPath: img.verifiedPath ? Wallpapers.cleanPath(img.verifiedPath).split(/[?#]/)[0] : ""
         readonly property int fadeMs: 400
 
         property bool renderActive: false
 
-        readonly property bool isPlayerPlaying: !!(videoChannelLoader.item && videoChannelLoader.item["playing"])
+        readonly property bool playbackAllowed: !root.isPlaceholder && img.state === "active" && !root.weSurfaceVisible && !WallpaperPauser.paused && !GameMode.enabled && !SessionManager.locked && !root.screenOccluded && State.PersistentState.wallpaperPlaying
 
         anchors.fill: parent
         opacity: 0
@@ -351,7 +351,7 @@ Item {
             }
         }
         
-        readonly property bool hasReadyContent: thumbImg.status === Image.Ready || isPlayerPlaying || gifImg.status === Image.Ready
+        readonly property bool hasReadyContent: img.isGif ? (gifImg.status === Image.Ready) : visualItem.ready
         readonly property bool needsMask: animsEnabled && !root.isPlaceholder && img.z === 1 && hasReadyContent && img.maskRadius < (img.maxRadius - 1.5) && !!maskLoader.item
 
         Component.onCompleted: maskRadius = maxRadius
@@ -412,9 +412,9 @@ Item {
                 id: gifImg
                 anchors.fill: parent
                 // Only GIFs go through the animated-image path; videos are handled
-                // by the video channel loader below and must never reach AnimatedImage.
+                // by Visual below and must never reach AnimatedImage.
                 path: (img.isGif && img.renderActive) ? img.verifiedPath : ""
-                playing: !root.isPlaceholder && !WallpaperPauser.paused
+                playing: img.playbackAllowed
                 visible: img.isGif && !img.isVideo
                 asynchronous: true
 
@@ -424,73 +424,19 @@ Item {
                 }
             }
 
-            CachingImage {
-                id: thumbImg
+            Visual {
+                id: visualItem
+
                 anchors.fill: parent
-                path: img.renderActive ? img.verifiedPath : ""
-                source: {
-                    if (!img.renderActive || !img.verifiedPath)
-                        return "";
-                    if (img.isVideo) {
-                        const thumb = Wallpapers.getWallpaperThumb(img.verifiedPath, Wallpapers.cacheBuster);
-                        return typeof thumb === "string" ? thumb : "";
-                    }
-                    return img.verifiedPath;
-                }
+                visible: !img.isGif
+                source: (img.renderActive && !img.isGif) ? img.cleanPath : ""
+                playing: img.isVideo && img.playbackAllowed
+                unloadDelay: 10000
+                animate: false
 
-                visible: (!img.isVideo && !img.isGif) || (img.isVideo && !img.isPlayerPlaying && videoChannelLoader.status !== Loader.Ready)
-                asynchronous: true
-
-                onStatusChanged: {
-                    if (status === Image.Ready && !img.isVideo && !img.isGif && img.verifiedPath === root.settledSource)
+                onReadyChanged: {
+                    if (ready && !img.isGif && img.verifiedPath === root.settledSource)
                         root.current = img;
-                }
-            }
-
-            Loader {
-                id: videoChannelLoader
-                anchors.fill: parent
-                asynchronous: true
-
-                active: img.isVideo && img.verifiedPath !== "" && img.renderActive
-                source: "VideoWallpaper.qml"
-
-                Timer {
-                    id: resumeTimer
-                    interval: 150
-                    repeat: false
-                    onTriggered: {
-                        if (videoChannelLoader.item && img.isVideo && !WallpaperPauser.paused && img.state === "active") {
-                            videoChannelLoader.item["stop"]();
-                            videoChannelLoader.item["play"]();
-                        }
-                    }
-                }
-
-                Connections {
-                    target: WallpaperPauser
-                    ignoreUnknownSignals: true
-                    enabled: img.isVideo && videoChannelLoader.active
-
-                    function onPausedChanged() {
-                        if (videoChannelLoader.item && img.isVideo) {
-                            if (WallpaperPauser.paused) {
-                                resumeTimer.stop();
-                                videoChannelLoader.item["pause"]();
-                            } else {
-                                if (img.state === "active") {
-                                    resumeTimer.restart();
-                                }
-                            }
-                        }
-                    }
-                }
-
-                onLoaded: {
-                    if (item && img.verifiedPath !== "") {
-                        item.videoSource = root.toFileUrl(img.verifiedPath);
-                        item.autoStart = !WallpaperPauser.paused;
-                    }
                 }
             }
         }
