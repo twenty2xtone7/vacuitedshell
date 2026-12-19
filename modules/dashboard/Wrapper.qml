@@ -7,6 +7,7 @@ import Caelestia.Config
 import Caelestia.I18n
 import qs.components
 import qs.components.filedialog
+import qs.services
 import qs.utils
 
 Item {
@@ -32,20 +33,40 @@ Item {
     property bool initialized: false
     Component.onCompleted: Qt.callLater(() => root.initialized = true)
 
-    // The panel used to be created on every open and destroyed on every close, so the
-    // first frame of the opening animation paid full construction on the GUI thread.
-    // Warm it once after startup instead: boot stays fast, opens become free.
-    property bool warmed: false
-
-    Timer {
-        interval: 2500
-        running: !root.warmed
-        onTriggered: root.warmed = true
-    }
-
     readonly property real nonAnimHeight: (content.item as Content)?.nonAnimHeight ?? 0
     readonly property bool shouldBeActive: screenState.dashboard && Config.dashboard.enabled
+    readonly property bool panelSettled: shouldBeActive && offsetScale < 0.15
+    property bool keepAlive: false
     property real offsetScale: shouldBeActive ? 0 : 1
+
+    onShouldBeActiveChanged: {
+        if (shouldBeActive) {
+            unloadTimer.stop();
+            gcTimer.stop();
+            keepAlive = true;
+        }
+    }
+
+    onVisibleChanged: {
+        if (!visible && !shouldBeActive) {
+            if (GameMode.enabled) {
+                unloadTimer.stop();
+                keepAlive = false;
+            } else {
+                unloadTimer.restart();
+            }
+        }
+    }
+
+    Connections {
+        target: GameMode
+        function onEnabledChanged(): void {
+            if (GameMode.enabled && !root.shouldBeActive && !root.visible) {
+                unloadTimer.stop();
+                root.keepAlive = false;
+            }
+        }
+    }
 
     visible: offsetScale < 1
     anchors.topMargin: (-implicitHeight - 5) * offsetScale
@@ -58,17 +79,41 @@ Item {
         Anim {}
     }
 
+    Timer {
+        id: unloadTimer
+
+        interval: 45000
+        repeat: false
+        onTriggered: {
+            if (!root.shouldBeActive && !root.visible)
+                root.keepAlive = false;
+        }
+    }
+
+    Timer {
+        id: gcTimer
+
+        interval: 600
+        repeat: false
+        onTriggered: gc()
+    }
+
     Loader {
         id: content
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
 
-        active: root.warmed || root.shouldBeActive || root.visible
+        active: root.shouldBeActive || root.visible || root.keepAlive
+        onActiveChanged: {
+            if (!active)
+                gcTimer.restart();
+        }
 
         sourceComponent: Content {
             screenState: root.screenState
             facePicker: root.facePicker
+            panelSettled: root.panelSettled
         }
     }
 }
