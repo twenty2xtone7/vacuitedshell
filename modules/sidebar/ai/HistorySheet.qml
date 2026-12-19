@@ -13,6 +13,14 @@ Item {
     property string renamingId: ""
     property string renamingTitle: ""
 
+    Timer {
+        id: searchDebounce
+
+        interval: 120
+        repeat: false
+        onTriggered: AiEngine.syncHistoryModel()
+    }
+
     function beginRename(id, title) {
         root.renamingId = id;
         root.renamingTitle = title;
@@ -62,7 +70,7 @@ Item {
                         text: AiEngine.sessionSearch
                         onTextChanged: {
                             AiEngine.sessionSearch = text;
-                            AiEngine.syncHistoryModel();
+                            searchDebounce.restart();
                         }
                     }
                 }
