@@ -212,8 +212,9 @@ Singleton {
     readonly property var visibleSections: {
         var query = modelQuery.toLowerCase();
         var secs = [];
-        for (var s = 0; s < orderedSections.length; s++) {
-            var srcSec = orderedSections[s];
+        const srcSecs = orderedSections;
+        for (var s = 0; s < srcSecs.length; s++) {
+            var srcSec = srcSecs[s];
             var rows;
             if (!query) {
                 rows = srcSec.models;
@@ -231,16 +232,18 @@ Singleton {
 
     readonly property int searchResultCount: {
         var n = 0;
-        for (var s = 0; s < visibleSections.length; s++)
-            n += visibleSections[s].models.length;
+        const secs = visibleSections;
+        for (var s = 0; s < secs.length; s++)
+            n += secs[s].models.length;
         return n;
     }
 
     readonly property int totalModelCount: {
         var n = 0;
-        for (var s = 0; s < orderedSections.length; s++) {
-            if (orderedSections[s].id === "recent") continue;
-            n += orderedSections[s].models.length;
+        const secs = orderedSections;
+        for (var s = 0; s < secs.length; s++) {
+            if (secs[s].id === "recent") continue;
+            n += secs[s].models.length;
         }
         return n;
     }
