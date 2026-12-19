@@ -19,17 +19,37 @@ Item {
     readonly property Item aiAssistantItem: content.item ? content.item.aiAssistantItem : null
 
     readonly property bool shouldBeActive: screenState.sidebar && Config.sidebar.enabled
-
-    // Same warm-up as the dashboard: build once after startup so the opening animation
-    // does not pay component construction on the GUI thread.
-    property bool warmed: false
-
-    Timer {
-        interval: 2500
-        running: !root.warmed
-        onTriggered: root.warmed = true
-    }
+    property bool keepAlive: false
     property real offsetScale: shouldBeActive ? 0 : 1
+
+    onShouldBeActiveChanged: {
+        if (shouldBeActive) {
+            unloadTimer.stop();
+            gcTimer.stop();
+            keepAlive = true;
+        }
+    }
+
+    onVisibleChanged: {
+        if (!visible && !shouldBeActive) {
+            if (GameMode.enabled) {
+                unloadTimer.stop();
+                keepAlive = false;
+            } else {
+                unloadTimer.restart();
+            }
+        }
+    }
+
+    Connections {
+        target: GameMode
+        function onEnabledChanged(): void {
+            if (GameMode.enabled && !root.shouldBeActive && !root.visible) {
+                unloadTimer.stop();
+                root.keepAlive = false;
+            }
+        }
+    }
 
     readonly property bool isAiTab: root.visible
         ? (content.item ? content.item.activeTab === "ai" : Visibilities.initialSidebarTab === "ai")
@@ -54,6 +74,25 @@ Item {
 
     property bool isStreaming: false
 
+    Timer {
+        id: unloadTimer
+
+        interval: 45000
+        repeat: false
+        onTriggered: {
+            if (!root.shouldBeActive && !root.visible)
+                root.keepAlive = false;
+        }
+    }
+
+    Timer {
+        id: gcTimer
+
+        interval: 600
+        repeat: false
+        onTriggered: gc()
+    }
+
     Loader {
         id: content
 
@@ -64,7 +103,11 @@ Item {
         anchors.margins: CUtils.clamp(anchors.leftMargin - Config.border.thickness, 0, anchors.leftMargin)
         anchors.bottomMargin: 0
 
-        active: root.warmed || root.shouldBeActive || root.visible || root.isStreaming
+        active: root.shouldBeActive || root.visible || root.keepAlive || root.isStreaming
+        onActiveChanged: {
+            if (!active)
+                gcTimer.restart();
+        }
 
         sourceComponent: Content {
             implicitWidth: root.implicitWidth - content.anchors.leftMargin - content.anchors.margins
