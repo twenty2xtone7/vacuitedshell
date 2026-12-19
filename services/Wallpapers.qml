@@ -45,6 +45,7 @@ Searcher {
     property bool _selfSet: false
     property int selectNonce: 0
     property var _thumbCache: ({})
+    property var _weDirCache: ({})
     property string lastStaticHoldPath: ""
 
     function cleanPath(raw: string): string {
@@ -62,29 +63,34 @@ Searcher {
     function deriveWeDir(path: string): string {
         let clean = cleanPath(path);
         if (!clean) return "";
+        if (_weDirCache[clean] !== undefined)
+            return _weDirCache[clean];
+        let result = "";
         if (clean.endsWith("/project.json")) {
-            return clean.substring(0, clean.length - 13);
-        }
-        if (CUtils.fileExists(clean + "/project.json")) {
-            return clean;
-        }
-        let dir = clean.substring(0, clean.lastIndexOf('/'));
-        if (dir && CUtils.fileExists(dir + "/project.json")) {
-            return dir;
-        }
-        let parentDir = dir ? dir.substring(0, dir.lastIndexOf('/')) : "";
-        if (parentDir && CUtils.fileExists(parentDir + "/project.json")) {
-            try {
-                let json = JSON.parse(CUtils.readFile(parentDir + "/project.json"));
-                if (json.preview && typeof json.preview === "string") {
-                    let expected = parentDir + "/" + json.preview;
-                    if (expected === clean) {
-                        return parentDir;
-                    }
+            result = clean.substring(0, clean.length - 13);
+        } else if (CUtils.fileExists(clean + "/project.json")) {
+            result = clean;
+        } else {
+            let dir = clean.substring(0, clean.lastIndexOf('/'));
+            if (dir && CUtils.fileExists(dir + "/project.json")) {
+                result = dir;
+            } else {
+                let parentDir = dir ? dir.substring(0, dir.lastIndexOf('/')) : "";
+                if (parentDir && CUtils.fileExists(parentDir + "/project.json")) {
+                    try {
+                        let json = JSON.parse(CUtils.readFile(parentDir + "/project.json"));
+                        if (json.preview && typeof json.preview === "string") {
+                            let expected = parentDir + "/" + json.preview;
+                            if (expected === clean) {
+                                result = parentDir;
+                            }
+                        }
+                    } catch (e) {}
                 }
-            } catch (e) {}
+            }
         }
-        return "";
+        _weDirCache[clean] = result;
+        return result;
     }
 
     function isCurrent(path: string): bool {
@@ -643,6 +649,7 @@ Searcher {
         for (let i = 0; i < weWallpapers.entries.length; i++) {
             arr.push(weWallpapers.entries[i]);
         }
+        root._weDirCache = ({});
         root.list = arr;
     }
 
