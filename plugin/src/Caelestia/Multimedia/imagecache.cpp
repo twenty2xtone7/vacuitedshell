@@ -3,10 +3,12 @@
 #include <qcryptographichash.h>
 #include <qfile.h>
 #include <qfileinfo.h>
+#include <qpromise.h>
 #include <qstandardpaths.h>
 
 #include <algorithm>
 #include <bit>
+#include <memory>
 
 #include "imagecacheworker.hpp"
 
@@ -96,16 +98,27 @@ void ImageCache::store(const QString& key, const QString& path, const QSize& buc
         Qt::QueuedConnection);
 }
 
-void ImageCache::store(const QString& key, const QImage& image, const QSize& bucket, Qt::AspectRatioMode mode) {
-    if (key.isEmpty())
-        return;
+QFuture<bool> ImageCache::storeVideo(
+    const QString& key, const QString& path, const QSize& bucket, Qt::AspectRatioMode mode) {
+    auto promise = std::make_shared<QPromise<bool>>();
+    auto future = promise->future();
+    promise->start();
+
+    if (key.isEmpty()) {
+        promise->addResult(false);
+        promise->finish();
+        return future;
+    }
 
     QMetaObject::invokeMethod(
         m_worker,
-        [worker = m_worker, key, image, bucket, mode] {
-            worker->storeImage(key, image, bucket, mode);
+        [worker = m_worker, key, path, bucket, mode, promise] {
+            const bool stored = worker->storeVideo(key, path, bucket, mode);
+            promise->addResult(stored);
+            promise->finish();
         },
         Qt::QueuedConnection);
+    return future;
 }
 
 } // namespace caelestia::shell::multimedia

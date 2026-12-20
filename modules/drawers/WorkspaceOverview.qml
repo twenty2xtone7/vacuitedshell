@@ -9,6 +9,7 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Widgets
 import Caelestia.Config
+import Caelestia.Multimedia
 import qs.components
 import qs.components.containers
 import qs.components.controls
@@ -194,18 +195,16 @@ Item {
                             maskSource: maskItem
                         }
 
-                        Image {
+                        Visual {
                             id: wallpaperImage
                             width: (wsDelegate.mw / wsDelegate.effectiveMw) * parent.width
                             height: (wsDelegate.mh / wsDelegate.effectiveMh) * parent.height
                             x: -(wsDelegate.effectiveMinX / wsDelegate.effectiveMw) * parent.width
                             y: -(wsDelegate.effectiveMinY / wsDelegate.effectiveMh) * parent.height
-                            source: Wallpapers.current ? (Wallpapers.getThumbnailPath(Wallpapers.current) || "") : ""
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            cache: true
-                            smooth: true
-                            mipmap: true
+                            source: Wallpapers.current ? Wallpapers.getVisualPath(Wallpapers.current).split(/[?#]/)[0] : ""
+                            fillMode: VisualSource.PreserveAspectCrop
+                            playing: false
+                            animate: false
 
                             StyledRect {
                                 anchors.fill: parent

@@ -14,6 +14,7 @@
 #include <utility>
 
 #include "ktxencoder.hpp"
+#include "videothumb.hpp"
 
 namespace {
 
@@ -90,21 +91,27 @@ void ImageCacheWorker::storeFile(
     store(key, image);
 }
 
-void ImageCacheWorker::storeImage(
-    const QString& key, const QImage& image, const QSize& bucket, Qt::AspectRatioMode mode) {
-    if (QFile::exists(pathFor(key)) || image.isNull())
-        return;
+bool ImageCacheWorker::storeVideo(
+    const QString& key, const QString& path, const QSize& bucket, Qt::AspectRatioMode mode) {
+    if (QFile::exists(pathFor(key)))
+        return true;
 
-    store(key, ktx::fitted(image, bucket, mode));
+    const auto image = videothumb::decodeFrame(path, bucket, mode);
+    if (image.isNull()) {
+        qCWarning(lcCache).noquote() << "Failed to decode video thumbnail" << path;
+        return false;
+    }
+
+    return store(key, ktx::fitted(image, bucket, mode));
 }
 
-void ImageCacheWorker::store(const QString& key, const QImage& image) {
+bool ImageCacheWorker::store(const QString& key, const QImage& image) {
     const auto data = ktx::encodeBc3(image);
 
     QSaveFile file(pathFor(key));
     if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit()) {
         qCWarning(lcCache).noquote() << "Failed to write" << file.fileName() << file.errorString();
-        return;
+        return false;
     }
 
     QSqlQuery query(m_db);
@@ -116,6 +123,7 @@ void ImageCacheWorker::store(const QString& key, const QImage& image) {
 
     qCDebug(lcCache).noquote() << "Stored" << key << image.size() << data.size() << "bytes";
     evict();
+    return true;
 }
 
 void ImageCacheWorker::reconcile() {

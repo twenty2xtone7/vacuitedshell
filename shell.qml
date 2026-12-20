@@ -5,6 +5,8 @@ pragma ComponentBehavior: Bound
 //@ pragma DefaultEnv QS_DROP_EXPENSIVE_FONTS=1
 //@ pragma DefaultEnv QSG_RENDER_LOOP=threaded
 //@ pragma DefaultEnv QT_QUICK_FLICKABLE_WHEEL_DECELERATION=10000
+//@ pragma DefaultEnv QT_FFMPEG_DECODING_HW_DEVICE_TYPES=,
+//@ pragma DefaultEnv DISABLE_MANGOHUD=1
 
 import QtQml
 import QtQuick

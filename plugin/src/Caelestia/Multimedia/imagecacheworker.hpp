@@ -19,10 +19,10 @@ public:
     void open();
     void touch(const QString& key);
     void storeFile(const QString& key, const QString& path, const QSize& bucket, Qt::AspectRatioMode mode);
-    void storeImage(const QString& key, const QImage& image, const QSize& bucket, Qt::AspectRatioMode mode);
+    bool storeVideo(const QString& key, const QString& path, const QSize& bucket, Qt::AspectRatioMode mode);
 
 private:
-    void store(const QString& key, const QImage& image);
+    bool store(const QString& key, const QImage& image);
     void reconcile();
     void evict();
     void remove(const QString& key);

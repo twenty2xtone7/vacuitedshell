@@ -25,7 +25,7 @@ Searcher {
     property bool previewColourLock
     property bool pendingPreviewClear
 
-    readonly property list<string> validVideoExtensions: ["mp4", "webm", "mkv"]
+    readonly property list<string> validVideoExtensions: ["mp4", "webm", "mkv", "avi", "mov", "wmv", "flv"]
     property string wallpaperMode: "static"
     property string cacheBuster: ""
     property string rollbackPath: ""
@@ -171,6 +171,18 @@ Searcher {
 
     property var _hashCache: ({})
 
+    Process {
+        id: setWallpaperCliProc
+
+        property string lastTarget: ""
+
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0 && lastTarget && root.isVideo(lastTarget)) {
+                Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf "%s" "$2" > "$1/path.txt"', "sh", Paths.state + "/wallpaper", lastTarget]);
+            }
+        }
+    }
+
     Timer {
         id: setWallpaperCliTimer
         interval: 250
@@ -178,7 +190,9 @@ Searcher {
         property string pendingTarget: ""
         onTriggered: {
             if (pendingTarget) {
-                Quickshell.execDetached(["caelestia", "wallpaper", "-f", pendingTarget, ...root.smartArg]);
+                setWallpaperCliProc.lastTarget = pendingTarget;
+                setWallpaperCliProc.command = ["caelestia", "wallpaper", "-f", pendingTarget, ...root.smartArg];
+                setWallpaperCliProc.running = true;
             }
         }
     }
@@ -448,6 +462,18 @@ Searcher {
         }
         if (isVideo(clean)) {
             return getWallpaperThumb(clean);
+        }
+        return clean;
+    }
+
+    function getVisualPath(path: string): string {
+        let clean = cleanPath(path);
+        if (!clean) return "";
+        let weDir = deriveWeDir(clean);
+        if (weDir) {
+            let cached = Skwd.getCachedPosterPath(weDir);
+            if (cached) return cached;
+            return resolveWallpaperPath(clean);
         }
         return clean;
     }

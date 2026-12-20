@@ -7,9 +7,9 @@ import Caelestia
 import Caelestia.Components
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Multimedia
 import qs.components
 import qs.components.controls
-import qs.components.images
 import qs.services
 import qs.utils
 import qs.modules.nexus.common
@@ -138,28 +138,29 @@ PageBase {
 
                     interval: 100
                     onTriggered: {
-                        if (wallImg.status !== Image.Ready)
+                        if (!wallImg.ready)
                             wallIndicatorLoader.opacity = 1;
                     }
                 }
 
-                FadeImage {
+                Visual {
                     id: wallImg
 
                     anchors.fill: parent
-                    source: Wallpapers.getThumbnailPath(Wallpapers.current)
-                    sourceSize: {
-                        const dpr = (QsWindow.window as QsWindow)?.devicePixelRatio ?? 1;
-                        return Qt.size(Math.max(1, Math.round(wallWrapper.implicitWidth * dpr)), Math.max(1, Math.round(wallWrapper.implicitHeight * dpr)));
+                    playing: false
+                    source: Wallpapers.getVisualPath(Wallpapers.current).split(/[?#]/)[0]
+
+                    onSourceChanged: {
+                        if (!ready)
+                            wallLoadDebounceTimer.restart();
+                        else {
+                            wallLoadDebounceTimer.stop();
+                            wallIndicatorLoader.opacity = 0;
+                        }
                     }
-                    preventInit: wallIndicatorLoader.opacity > 0
-                    fadeOutAnim: Anim.DefaultEffects
-                    fadeInAnim: Anim.SlowEffects
 
-                    onSourceChanged: wallLoadDebounceTimer.restart()
-
-                    onStatusChanged: {
-                        if (status === Image.Ready) {
+                    onReadyChanged: {
+                        if (ready) {
                             wallLoadDebounceTimer.stop();
                             wallIndicatorLoader.opacity = 0;
                         }

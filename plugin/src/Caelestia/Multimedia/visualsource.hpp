@@ -10,7 +10,6 @@
 #include <qtimer.h>
 #include <qurl.h>
 #include <qvariantanimation.h>
-#include <qvideoframe.h>
 
 #include <atomic>
 
@@ -56,6 +55,7 @@ public:
     Q_ENUM(FillMode)
 
     explicit VisualSource(QObject* parent = nullptr);
+    ~VisualSource() override;
 
     [[nodiscard]] Type type() const;
     [[nodiscard]] bool videoReady() const;
@@ -105,7 +105,8 @@ private:
     void refresh();
     void loadBucket(const QSize& bucket);
     void watchWindow(QQuickWindow* window);
-    void onVideoFrame(const QVideoFrame& frame);
+    void onPreviewStored();
+    void onVideoFrame();
     void onMediaStatusChanged(QMediaPlayer::MediaStatus status);
     void syncPlayer();
     void easeTo(qreal rate);

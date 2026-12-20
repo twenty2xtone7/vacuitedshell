@@ -1,3 +1,5 @@
+pkg_check_modules(LibAV REQUIRED IMPORTED_TARGET libavformat libavcodec libavutil libswscale)
+
 qml_module(caelestia-multimedia
     URI Caelestia.Multimedia
     SOURCES
@@ -5,6 +7,7 @@ qml_module(caelestia-multimedia
         imagecache.cpp
         imagecacheworker.cpp
         ktxencoder.cpp
+        videothumb.cpp
     QML_FILES
         Visual.qml
     LIBRARIES
@@ -12,5 +15,6 @@ qml_module(caelestia-multimedia
         Qt::Multimedia
         Qt::Concurrent
         Qt::Sql
+        PkgConfig::LibAV
         rgbcx
 )

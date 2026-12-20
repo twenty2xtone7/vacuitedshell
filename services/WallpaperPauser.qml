@@ -27,12 +27,16 @@ Singleton {
         onFileChanged: reload()
         onLoaded: {
             root._storeLoaded = true;
+            root.syncHwDecoderFile();
             if (pauserAdapter.manualPause || root.cfgVideoPaused || !PersistentState.wallpaperPlaying)
                 root.setManualPaused(true);
             else
                 root.recalculate();
         }
-        onLoadFailed: root._storeLoaded = true
+        onLoadFailed: {
+            root._storeLoaded = true;
+            root.syncHwDecoderFile();
+        }
 
         JsonAdapter {
             id: pauserAdapter
@@ -73,6 +77,11 @@ Singleton {
 
     function persist(): void {
         pauserStore.writeAdapter();
+    }
+
+    function syncHwDecoderFile(): void {
+        CUtils.mkdirp(Paths.cache);
+        hwDecoderStore.setText(pauserAdapter.hwDecoder || "none");
     }
 
     function setManualPaused(pausedVal: bool): void {
@@ -201,14 +210,6 @@ Singleton {
     }
 
     // Startup timer to ensure we catch the asynchronously loaded Hyprland and Quickshell state
-    Connections {
-        target: PersistentState
-        function onWallpaperPlayingChanged(): void {
-            if (!root._syncingPlayState)
-                root.setManualPaused(!PersistentState.wallpaperPlaying);
-        }
-    }
-
     Timer {
         id: startupTimer
         interval: 1000

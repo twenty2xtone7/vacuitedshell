@@ -10,11 +10,13 @@ Singleton {
     readonly property list<string> validVideoExtensions: ["mp4", "webm", "mkv", "avi", "mov", "wmv", "flv"]
 
     function isValidImageByName(name: string): bool {
-        return validImageExtensions.some(t => name.endsWith(`.${t}`));
+        const lower = String(name || "").toLowerCase();
+        return validImageExtensions.some(t => lower.endsWith(`.${t}`));
     }
 
     function isValidVideoByName(name: string): bool {
-        return validVideoExtensions.some(t => name.endsWith(`.${t}`));
+        const lower = String(name || "").toLowerCase();
+        return validVideoExtensions.some(t => lower.endsWith(`.${t}`));
     }
 
     function isVideo(name: string): bool {

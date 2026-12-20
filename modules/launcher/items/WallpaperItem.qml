@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Caelestia
 import Caelestia.Config
 import Caelestia.Models
@@ -17,10 +16,9 @@ Item {
     required property FileSystemEntry modelData
     required property ScreenState screenState
 
-    readonly property string thumbPath: Wallpapers.getThumbnailPath(root.modelData.path)
+    readonly property string thumbPath: Wallpapers.getVisualPath(root.modelData.path)
     readonly property string cleanThumbPath: String(root.thumbPath).split(/[?#]/)[0]
     readonly property bool isGif: root.cleanThumbPath.toLowerCase().endsWith(".gif")
-    property int retryNonce: 0
 
     scale: 0.5
     opacity: 0
@@ -33,14 +31,6 @@ Item {
 
     implicitWidth: image.width + Tokens.padding.medium * 2
     implicitHeight: image.height + label.height + Tokens.spacing.extraSmall + Tokens.padding.large + Tokens.padding.medium
-
-    Process {
-        id: thumbGenerator
-        command: ["bash", "-c", `mkdir -p "$(dirname "${root.cleanThumbPath.replace("file://", "")}")" && ffmpeg -i "${root.modelData.path}" -vframes 1 -q:v 2 "${root.cleanThumbPath.replace("file://", "")}" -y`]
-        onExited: {
-            root.retryNonce++;
-        }
-    }
 
     StateLayer {
         id: stateLayer
@@ -89,18 +79,8 @@ Item {
 
             anchors.fill: parent
             visible: !root.isGif
-            playing: !root.isGif && root.PathView.isCurrentItem
-            source: {
-                void root.retryNonce;
-                return root.isGif ? "" : root.cleanThumbPath;
-            }
-            onReadyChanged: {
-                if (!ready && Images.isVideo(root.modelData.name) && !CUtils.fileExists(root.cleanThumbPath)) {
-                    if (!thumbGenerator.running) {
-                        thumbGenerator.running = true;
-                    }
-                }
-            }
+            playing: false
+            source: root.isGif ? "" : root.cleanThumbPath
         }
 
         Loader {

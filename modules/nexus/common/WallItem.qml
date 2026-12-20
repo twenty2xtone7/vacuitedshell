@@ -78,9 +78,7 @@ Item {
                         return "";
 
                     if (Wallpapers.isVideo(target)) {
-                        const thumb = Wallpapers.getWallpaperThumb(target, Wallpapers.cacheBuster);
-                        const cleanThumb = (typeof thumb === "string" && thumb !== "undefined" && thumb !== "") ? thumb.split(/[?#]/)[0] : "";
-                        return cleanThumb || target;
+                        return Wallpapers.cleanPath(target);
                     }
                     return String(root.source || target).split(/[?#]/)[0];
                 }
