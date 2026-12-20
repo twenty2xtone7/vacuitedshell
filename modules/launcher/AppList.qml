@@ -29,7 +29,7 @@ StyledListView {
     function stateForText(text: string): string {
         const prefix = GlobalConfig.launcher.actionPrefix;
         if (text.startsWith(prefix)) {
-            const actionPrefixes = ["calc", "scheme", "variant", "emoji", "windows", "fan"];
+            const actionPrefixes = ["calc", "scheme", "variant", "emoji", "windows", "fan", "translate"];
             for (const action of actionPrefixes)
                 if (text.startsWith(`${prefix}${action} `))
                     return action;
@@ -58,6 +58,8 @@ StyledListView {
         case "windows":
             return Windows.items;
         case "fan":
+            return [];
+        case "translate":
             return [];
         default:
             return Apps.search(text);

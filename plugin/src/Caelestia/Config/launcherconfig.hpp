@@ -171,6 +171,12 @@ class LauncherConfig : public settings::ObjectNode {
                 { u"description"_s, u"Switch your animation style"_s },
                 { u"command"_s, QStringList{ u"autocomplete"_s, u"animations"_s } },
             }),
+            vmap({
+                { u"name"_s, markCtx(u"Translate"_s, u"launcher action"_s) },
+                { u"icon"_s, u"translate"_s },
+                { u"description"_s, mark(u"Translate text between languages"_s) },
+                { u"command"_s, QStringList{ u"autocomplete"_s, u"translate"_s } },
+            }),
         }))
 };
 

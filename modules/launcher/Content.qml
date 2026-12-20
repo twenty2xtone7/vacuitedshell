@@ -66,6 +66,10 @@ Item {
                 list.currentList?.copySelected();
                 return;
             }
+            if (list.showTranslate) {
+                list.currentList?.copyResult();
+                return;
+            }
 
             const currentItem = list.currentList?.currentItem;
             if (currentItem) {

@@ -37,10 +37,11 @@ Item {
     readonly property bool showClipboard: search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}clipboard `) || search.text === `${GlobalConfig.launcher.actionPrefix}clipboard`
     readonly property bool showEmoji: search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}emoji `) || search.text === `${GlobalConfig.launcher.actionPrefix}emoji`
     readonly property bool showFan: FanCtl.available && (search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}fan `) || search.text === `${GlobalConfig.launcher.actionPrefix}fan`)
+    readonly property bool showTranslate: search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}translate `) || search.text === `${GlobalConfig.launcher.actionPrefix}translate`
     readonly property bool showWindowSwitcher: search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}windows `) || search.text === `${GlobalConfig.launcher.actionPrefix}windows`
     readonly property bool showKeybinds: search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}keybinds `) || search.text === `${GlobalConfig.launcher.actionPrefix}keybinds`
     readonly property bool showAnimations: search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}animations `) || search.text === `${GlobalConfig.launcher.actionPrefix}animations`
-    readonly property var currentList: showEmoji ? emojiList.item : (showClipboard ? clipboardList.item : (showWallpapers ? wallpaperList.item : (showWindowSwitcher ? windowSwitcherList.item : (showAnimations ? animationsList.item : (showKeybinds ? keybindsList.item : (showFan ? fanViewLoader.item : appList.item))))))
+    readonly property var currentList: showEmoji ? emojiList.item : (showClipboard ? clipboardList.item : (showWallpapers ? wallpaperList.item : (showWindowSwitcher ? windowSwitcherList.item : (showAnimations ? animationsList.item : (showKeybinds ? keybindsList.item : (showFan ? fanViewLoader.item : (showTranslate ? translateViewLoader.item : appList.item)))))))
 
     property string currentWallpaperTab: "Main"
 
@@ -51,7 +52,7 @@ Item {
         }
         return res;
     }
-    property string animState: showEmoji ? "emoji" : (showClipboard ? "clipboard" : (showAnimations ? "animations" : (showWindowSwitcher ? "windowSwitcher" : (showKeybinds ? "keybinds" : (showWallpapers ? "wallpapers" : (showFan ? "fan" : "apps"))))))
+    property string animState: showEmoji ? "emoji" : (showClipboard ? "clipboard" : (showAnimations ? "animations" : (showWindowSwitcher ? "windowSwitcher" : (showKeybinds ? "keybinds" : (showWallpapers ? "wallpapers" : (showFan ? "fan" : (showTranslate ? "translate" : "apps")))))))
 
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.bottom: parent.bottom
@@ -200,6 +201,19 @@ Item {
             }
             PropertyChanges {
                 target: fanViewLoader
+                active: true
+            }
+        },
+        State {
+            name: "translate"
+
+            PropertyChanges {
+                target: root
+                implicitWidth: root.Tokens.sizes.launcher.itemWidth * 1.4
+                implicitHeight: Math.min(root.maxHeight, translateViewLoader.item?.implicitHeight ?? 250)
+            }
+            PropertyChanges {
+                target: translateViewLoader
                 active: true
             }
         }
@@ -461,6 +475,20 @@ Item {
         anchors.centerIn: parent
 
         sourceComponent: FanView {
+            search: root.search
+            screenState: root.screenState
+        }
+    }
+
+    Loader {
+        id: translateViewLoader
+
+        active: false
+        visible: active
+
+        anchors.centerIn: parent
+
+        sourceComponent: TranslateView {
             search: root.search
             screenState: root.screenState
         }
