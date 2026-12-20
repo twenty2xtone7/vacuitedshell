@@ -49,7 +49,14 @@ Variants {
                     sourceItem: badAppleMaskSource.videoOutput
                     hideSource: true
                 }
-                property real videoRatio: 4.0 / 3.0
+                // Use the video's real display aspect instead of a hardcoded 4:3,
+                // so swapping in a 16:9 (or any) clip keeps its proportions.
+                property real videoRatio: {
+                    const vo = badAppleMaskSource.videoOutput;
+                    if (vo && vo.sourceRect && vo.sourceRect.height > 0)
+                        return vo.sourceRect.width / vo.sourceRect.height;
+                    return root.width / Math.max(1, root.height);
+                }
                 property real screenRatio: root.width / Math.max(1, root.height)
                 fragmentShader: Qt.resolvedUrl("../../assets/shaders/badapple.frag.qsb")
             }
