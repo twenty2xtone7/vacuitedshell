@@ -27,6 +27,8 @@ Item {
                 loading: Lyrics.loading,
                 backend: Lyrics.backend,
                 lineCount: Lyrics.lyrics.length,
+                displayLines: root.displayLines.length,
+                activeGroups: (root.displayLines[root.activeDisplayIndex]?.groups?.length ?? 0),
                 videoId: Lyrics.trackVideoId,
                 resolvedId: Lyrics.resolvedVideoId,
                 title: Lyrics.trackTitle,
@@ -206,12 +208,19 @@ Item {
     property real _lastRawMprisPos: -1
     property string _lastTrackKey: ""
     property bool _pollingPosition: false
+    // Consecutive position reports that sit behind the clock (a slow seek back, not a late
+    // reading).
+    property int _behindCount: 0
 
     readonly property real playbackRate: (typeof Players.active?.rate === "number" && isFinite(Players.active.rate)) ? Players.active.rate : 1.0
     readonly property bool showingPreview: popoverOpen && !Lyrics.hasLyrics && !Lyrics.loading
     readonly property bool showingEditPlaceholder: editUnlocked && !popoverOpen && !Lyrics.hasLyrics && !Lyrics.loading
     readonly property bool shouldDisplay: (hasDisplayContent || Lyrics.loading || showingEditPlaceholder) && !shouldHide
-    readonly property real effectiveTime: showingPreview ? previewPosition : (smoothPosition - Lyrics.offset)
+    // Word-timed lyrics are shown 150 ms ahead of the clock and line-timed ones 115 ms
+    // (ytm-rs RICHSYNC_OFFSET / LINE_OFFSET): the voice lands on the lit word instead of
+    // a frame after it.
+    readonly property real clockLead: Lyrics.isWordSynced ? 0.150 : (Lyrics.hasLyrics ? 0.115 : 0)
+    readonly property real effectiveTime: showingPreview ? previewPosition : (smoothPosition - Lyrics.offset + clockLead)
 
     readonly property var sampleRichLines: [
         {
@@ -439,9 +448,41 @@ Item {
                 continue;
             }
 
-            const isWord = Boolean(cur?.isWordSynced ?? false) && (cur?.groups?.length ?? 0) > 0;
-            const firstWordStart = isWord ? Number(cur.groups[0]?.start ?? curTime) : curTime;
-            const lastWordEnd = isWord ? Number(cur.groups[cur.groups.length - 1]?.end ?? curEnd) : curEnd;
+            // A "word-synced" line whose only group is the whole line is line-synced data
+            // wearing word timing (line providers store one zero-start part per line).
+            // Rendering that group as a word would sweep the entire line as one token.
+            const groups = cur?.groups ?? [];
+            const singleWholeLine = groups.length === 1
+                && String(groups[0]?.text ?? "").trim() === curText;
+            let isWord = Boolean(cur?.isWordSynced ?? false) && groups.length > 0 && !singleWholeLine;
+            // A line with no word timing is lit as a line, the way the reference does it
+            // (karaoke.rs line_synced_parts): every word fades in at the line's stamp, 50 ms
+            // after the one before, and then the line waits -- it is never stretched across
+            // the silence after it, so nothing keeps moving once the singing has stopped.
+            let groupsForLine = groups;
+            if (!isWord && curText !== "") {
+                const pieces = String(curText).split(/\s+/).filter(function (w) { return w !== ""; });
+                if (pieces.length > 1) {
+                    const synth = [];
+                    let at = 0;
+                    for (let i = 0; i < pieces.length; i++) {
+                        const startAt = curTime + at * 0.05;
+                        synth.push({
+                            text: pieces[i],
+                            start: startAt,
+                            end: startAt,
+                            trailingSpace: i + 1 < pieces.length,
+                            syllables: [],
+                            lineSynced: true
+                        });
+                        at++;
+                    }
+                    groupsForLine = synth;
+                    isWord = true;
+                }
+            }
+            const firstWordStart = isWord ? Number(groupsForLine[0]?.start ?? curTime) : curTime;
+            const lastWordEnd = isWord ? Number(groupsForLine[groupsForLine.length - 1]?.end ?? curEnd) : curEnd;
             let effStart = (isWord && isFinite(firstWordStart) && firstWordStart > 0) ? firstWordStart : curTime;
             if (prevLineStart >= 0 && effStart < prevLineStart)
                 effStart = prevLineStart;
@@ -449,7 +490,7 @@ Item {
             const effEnd = Math.max(curEnd, isFinite(lastWordEnd) ? lastWordEnd : curEnd);
 
             if (isWord) {
-                const segRows = segmentWordGroups(cur.groups);
+                const segRows = segmentWordGroups(groupsForLine);
                 if (segRows.length <= 1) {
                     out.push({
                         isInstrumental: false,
@@ -457,7 +498,7 @@ Item {
                         endTime: effEnd,
                         text: String(cur?.text ?? ""),
                         bgText: String(cur?.bgText ?? ""),
-                        groups: cur?.groups ?? [],
+                        groups: groupsForLine,
                         bgGroups: cur?.bgGroups ?? [],
                         isWordSynced: true,
                         translation: String(cur?.translation ?? ""),
@@ -600,18 +641,34 @@ Item {
         }
         const rawChanged = root._lastRawMprisPos < 0 || Math.abs(rawPos - root._lastRawMprisPos) > 0.005;
         const drift = rawPos - root.smoothPosition;
-        if (!rawChanged && !allowStaleSnap) {
-            // Player hasn't pushed a new MPRIS position yet; avoid pulling smoothPosition backwards unless genuinely stalled.
-            if (Math.abs(drift) > 2.0)
-                root.smoothPosition = rawPos;
+
+        // A reported position is only ever the position the player last worked out: it can
+        // be late, never early. So while playing the clock is nudged FORWARD to catch a slow
+        // report, but never rewound for one -- a rewind un-lights letters that were already
+        // lit, and that is exactly what a flickering line looks like.
+        if (Math.abs(drift) > 2.0) {
+            // A real seek: the player jumped and so do we.
+            root._lastRawMprisPos = rawPos;
+            root._behindCount = 0;
+            root._needsSnapScroll = true;
+            root.smoothPosition = rawPos;
             return;
         }
+        if (drift < -0.4) {
+            // Behind us by under a seek: a late reading (it moves on next poll) or a slow
+            // seek back (it stays). Only believe the second after it keeps saying so.
+            if (++root._behindCount >= 4) {
+                root._behindCount = 0;
+                root._lastRawMprisPos = rawPos;
+                root.smoothPosition = rawPos;
+            }
+            return;
+        }
+        root._behindCount = 0;
+        if (!rawChanged && !allowStaleSnap)
+            return;
         root._lastRawMprisPos = rawPos;
-        if (Math.abs(drift) > 1.2)
-            root.smoothPosition = rawPos;
-        else if (drift < -0.15 && drift > -0.65)
-            root.smoothPosition += drift * 0.12;
-        else
+        if (drift > 0.02)
             root.smoothPosition += drift * 0.25;
     }
 
