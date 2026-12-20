@@ -7,7 +7,8 @@ import Quickshell.Bluetooth
 import Caelestia.Components
 import Caelestia.Config
 import Caelestia.I18n
-import Caelestia.State
+import Caelestia.Scheme
+import Caelestia.State as CState
 import qs.components
 import qs.components.controls
 import qs.services
@@ -46,7 +47,7 @@ StyledRect {
     implicitHeight: layout.implicitHeight + Tokens.padding.extraLargeIncreased
 
     radius: Tokens.rounding.large
-    color: Colours.tPalette.m3surfaceContainer
+    color: Colours.tPalette.surfaceContainer
 
     ColumnLayout {
         id: layout
@@ -118,7 +119,7 @@ StyledRect {
                     roleValue: "settings"
                     delegate: Toggle {
                         icon: "settings"
-                        inactiveOnColour: Colours.palette.m3onSurfaceVariant
+                        inactiveOnColour: Colours.palette.onSurfaceVariant
                         isToggle: false
                         onClicked: {
                             root.screenState.utilities = false;
@@ -130,24 +131,24 @@ StyledRect {
                     roleValue: "gameMode"
                     delegate: Toggle {
                         icon: "gamepad"
-                        checked: RuntimeState.gameMode
-                        onClicked: RuntimeState.gameMode = !RuntimeState.gameMode
+                        checked: CState.RuntimeState.gameMode
+                        onClicked: CState.RuntimeState.gameMode = !CState.RuntimeState.gameMode
                     }
                 }
                 DelegateChoice {
                     roleValue: "wallpaperPlaying"
                     delegate: Toggle {
                         icon: "smart_display"
-                        checked: PersistentState.wallpaperPlaying
-                        onClicked: WallpaperPauser.setManualPaused(PersistentState.wallpaperPlaying)
+                        checked: CState.PersistentState.wallpaperPlaying
+                        onClicked: WallpaperPauser.setManualPaused(CState.PersistentState.wallpaperPlaying)
                     }
                 }
                 DelegateChoice {
                     roleValue: "dnd"
                     delegate: Toggle {
                         icon: "notifications_off"
-                        checked: PersistentState.doNotDisturb
-                        onClicked: PersistentState.doNotDisturb = !PersistentState.doNotDisturb
+                        checked: CState.PersistentState.doNotDisturb
+                        onClicked: CState.PersistentState.doNotDisturb = !CState.PersistentState.doNotDisturb
                     }
                 }
                 DelegateChoice {
@@ -165,7 +166,7 @@ StyledRect {
                         checked: VPN.connected && VPN.status.state !== "needs-auth" && VPN.status.state !== "error"
                         enabled: !VPN.connecting && !VPN.disconnecting
                         isToggle: VPN.status.state !== "needs-auth" && VPN.status.state !== "error"
-                        inactiveOnColour: Colours.palette.m3onSurfaceVariant
+                        inactiveOnColour: Colours.palette.onSurfaceVariant
                         onClicked: VPN.toggle()
                     }
                 }
@@ -186,7 +187,7 @@ StyledRect {
                     delegate: Toggle {
                         icon: "nutrition"
                         isToggle: false
-                        inactiveOnColour: Colours.palette.m3onSurfaceVariant
+                        inactiveOnColour: Colours.palette.onSurfaceVariant
                         onClicked: {
                             if (BadApplePlayer.shouldPlay)
                                 BadApplePlayer.stop();
@@ -200,7 +201,7 @@ StyledRect {
                     delegate: Toggle {
                         icon: "wallpaper"
                         isToggle: false
-                        inactiveOnColour: Colours.palette.m3onSurfaceVariant
+                        inactiveOnColour: Colours.palette.onSurfaceVariant
                         onClicked: {
                             Visibilities.launcherInitialSearch = `${GlobalConfig.launcher.actionPrefix}wallpaper `;
                             const visibilities = Visibilities.getForActive();
@@ -216,7 +217,7 @@ StyledRect {
                         icon: "pause"
                         isToggle: true
 
-                        checked: !PersistentState.wallpaperPlaying || WallpaperPauser.manualPause || Boolean(Config.background && Config.background.videoWallpaperPaused)
+                        checked: !CState.PersistentState.wallpaperPlaying || WallpaperPauser.manualPause || Boolean(Config.background && Config.background.videoWallpaperPaused)
                         onClicked: WallpaperPauser.setManualPaused(!checked)
                     }
                 }
@@ -237,7 +238,7 @@ StyledRect {
                     delegate: Toggle {
                         icon: "center_focus_strong"
                         isToggle: false
-                        inactiveOnColour: Colours.palette.m3onSurfaceVariant
+                        inactiveOnColour: Colours.palette.onSurfaceVariant
                         onClicked: {
                             root.screenState.utilities = false;
                             Quickshell.execDetached(["caelestia", "search"]);
@@ -257,7 +258,7 @@ StyledRect {
     }
 
     component Toggle: IconButton {
-        inactiveColour: Colours.layer(Colours.palette.m3surfaceContainerHighest, 2)
+        inactiveColour: Colours.layer(Colours.palette.surfaceContainerHighest, 2)
         fillWidth: true
         isToggle: true
         isRound: true

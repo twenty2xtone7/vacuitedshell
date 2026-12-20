@@ -8,6 +8,7 @@ import qs.components
 import qs.components.controls
 import qs.services
 import M3Shapes
+import Caelestia.Scheme
 
 ColumnLayout {
     id: root
@@ -92,7 +93,7 @@ ColumnLayout {
         visible: AiEngine.attachedImageBase64.length > 0 || AiEngine.isCapturingScreenshot
         implicitHeight: visible ? 34 : 0
         radius: Tokens.rounding.medium
-        color: Colours.tPalette.m3secondaryContainer
+        color: Colours.tPalette.secondaryContainer
 
         RowLayout {
             anchors.fill: parent
@@ -103,7 +104,7 @@ ColumnLayout {
             MaterialIcon {
                 text: AiEngine.isCapturingScreenshot ? "hourglass_top" : "screenshot_monitor"
                 fontStyle: Tokens.font.icon.small
-                color: Colours.palette.m3onSecondaryContainer
+                color: Colours.palette.onSecondaryContainer
             }
 
             StyledText {
@@ -112,7 +113,7 @@ ColumnLayout {
                     ? qsTr("Capturing display screenshot...")
                     : qsTr("Display screenshot attached")
                 font: Tokens.font.label.small
-                color: Colours.palette.m3onSecondaryContainer
+                color: Colours.palette.onSecondaryContainer
                 elide: Text.ElideRight
             }
 
@@ -123,7 +124,7 @@ ColumnLayout {
 
                 StateLayer {
                     radius: Tokens.rounding.full
-                    color: Colours.palette.m3onSecondaryContainer
+                    color: Colours.palette.onSecondaryContainer
                     onClicked: AiEngine.clearScreenshotAttachment()
                 }
 
@@ -131,7 +132,7 @@ ColumnLayout {
                     anchors.centerIn: parent
                     text: "close"
                     fontStyle: Tokens.font.icon.small
-                    color: Colours.palette.m3onSecondaryContainer
+                    color: Colours.palette.onSecondaryContainer
                 }
             }
         }
@@ -143,7 +144,7 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: dockCol.implicitHeight + 8
         radius: 24
-        color: Colours.tPalette.m3surfaceContainer
+        color: Colours.tPalette.surfaceContainer
         clip: true
 
         ColumnLayout {
@@ -170,8 +171,8 @@ ColumnLayout {
                     implicitHeight: 26
                     radius: 13
                     color: AiEngine.selectorOpen
-                        ? Colours.palette.m3secondaryContainer
-                        : (modelChipState.containsMouse ? Colours.tPalette.m3surfaceContainerHighest : Colours.tPalette.m3surfaceContainerHigh)
+                        ? Colours.palette.secondaryContainer
+                        : (modelChipState.containsMouse ? Colours.tPalette.surfaceContainerHighest : Colours.tPalette.surfaceContainerHigh)
 
                     Behavior on color { CAnim {} }
                     Behavior on implicitWidth { Anim { type: Anim.Standard } }
@@ -179,7 +180,7 @@ ColumnLayout {
                     StateLayer {
                         id: modelChipState
                         radius: 13
-                        color: AiEngine.selectorOpen ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
+                        color: AiEngine.selectorOpen ? Colours.palette.onSecondaryContainer : Colours.palette.onSurface
                         onClicked: root.openModelPickerRequested()
                     }
 
@@ -192,7 +193,7 @@ ColumnLayout {
                             anchors.verticalCenter: parent.verticalCenter
                             text: AiEngine.activeProviderIcon
                             fontStyle: Tokens.font.icon.small
-                            color: AiEngine.selectorOpen ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3primary
+                            color: AiEngine.selectorOpen ? Colours.palette.onSecondaryContainer : Colours.palette.primary
                         }
 
                         StyledText {
@@ -203,7 +204,7 @@ ColumnLayout {
                                 return slashIdx !== -1 ? m.substring(slashIdx + 1) : m;
                             }
                             font: Tokens.font.label.small
-                            color: AiEngine.selectorOpen ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
+                            color: AiEngine.selectorOpen ? Colours.palette.onSecondaryContainer : Colours.palette.onSurface
                             width: Math.min(implicitWidth, 175)
                             elide: Text.ElideRight
                         }
@@ -212,7 +213,7 @@ ColumnLayout {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "expand_less"
                             fontStyle: Tokens.font.icon.small
-                            color: AiEngine.selectorOpen ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
+                            color: AiEngine.selectorOpen ? Colours.palette.onSecondaryContainer : Colours.palette.onSurfaceVariant
                             rotation: AiEngine.selectorOpen ? 180 : 0
                             Behavior on rotation { Anim { type: Anim.Standard } }
                         }
@@ -226,14 +227,14 @@ ColumnLayout {
                     implicitHeight: 26
                     radius: 13
                     color: root.toolsEnabled
-                        ? Qt.rgba(Colours.palette.m3primary.r, Colours.palette.m3primary.g, Colours.palette.m3primary.b, 0.16)
-                        : Colours.tPalette.m3surfaceContainerHigh
+                        ? Qt.rgba(Colours.palette.primary.r, Colours.palette.primary.g, Colours.palette.primary.b, 0.16)
+                        : Colours.tPalette.surfaceContainerHigh
 
                     Behavior on color { CAnim {} }
 
                     StateLayer {
                         radius: 13
-                        color: root.toolsEnabled ? Colours.palette.m3primary : Colours.palette.m3onSurface
+                        color: root.toolsEnabled ? Colours.palette.primary : Colours.palette.onSurface
                         onClicked: GlobalConfig.ai.enableCelestialMode = !root.toolsEnabled
                     }
 
@@ -247,7 +248,7 @@ ColumnLayout {
                             text: "handyman"
                             fontStyle: Tokens.font.icon.small
                             fill: root.toolsEnabled ? 1 : 0
-                            color: root.toolsEnabled ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                            color: root.toolsEnabled ? Colours.palette.primary : Colours.palette.onSurfaceVariant
                             Behavior on color { CAnim {} }
                         }
 
@@ -255,7 +256,7 @@ ColumnLayout {
                             anchors.verticalCenter: parent.verticalCenter
                             text: qsTr("Tools")
                             font: Tokens.font.label.small
-                            color: root.toolsEnabled ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                            color: root.toolsEnabled ? Colours.palette.primary : Colours.palette.onSurfaceVariant
                             Behavior on color { CAnim {} }
                         }
                     }
@@ -269,14 +270,14 @@ ColumnLayout {
                     implicitHeight: 26
                     radius: 13
                     color: AiEngine.attachedImageBase64.length > 0
-                        ? Colours.palette.m3secondaryContainer
-                        : Colours.tPalette.m3surfaceContainerHigh
+                        ? Colours.palette.secondaryContainer
+                        : Colours.tPalette.surfaceContainerHigh
 
                     Behavior on color { CAnim {} }
 
                     StateLayer {
                         radius: 13
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                         onClicked: AiEngine.captureScreenshotAttachment()
                     }
 
@@ -285,8 +286,8 @@ ColumnLayout {
                         text: "add_a_photo"
                         fontStyle: Tokens.font.icon.small
                         color: AiEngine.attachedImageBase64.length > 0
-                            ? Colours.palette.m3onSecondaryContainer
-                            : Colours.palette.m3onSurfaceVariant
+                            ? Colours.palette.onSecondaryContainer
+                            : Colours.palette.onSurfaceVariant
                     }
                 }
 
@@ -318,7 +319,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 implicitHeight: Math.max(44, Math.min(inputArea.implicitHeight + Tokens.padding.small * 2 + 4, 132))
                 radius: 20
-                color: Colours.tPalette.m3surfaceContainerHigh
+                color: Colours.tPalette.surfaceContainerHigh
 
                 StateLayer {
                     id: inputStateLayer
@@ -344,8 +345,8 @@ ColumnLayout {
                             id: inputArea
                             verticalAlignment: TextInput.AlignVCenter
                             placeholderText: qsTr("Ask Horizon... (/ for commands)")
-                            color: Colours.palette.m3onSurface
-                            placeholderTextColor: Colours.palette.m3outline
+                            color: Colours.palette.onSurface
+                            placeholderTextColor: Colours.palette.outline
                             font: Tokens.font.body.small
                             wrapMode: Text.Wrap
                             selectByMouse: true
@@ -439,8 +440,8 @@ ColumnLayout {
                                 ? MaterialShape.Cookie4Sided
                                 : (root.hasText ? MaterialShape.Arrow : MaterialShape.SoftBurst)
                             color: AiEngine.isTyping
-                                ? Colours.palette.m3error
-                                : (root.hasText ? Colours.palette.m3primary : Colours.layer(Colours.tPalette.m3surfaceContainerHighest, 2))
+                                ? Colours.palette.error
+                                : (root.hasText ? Colours.palette.primary : Colours.layer(Colours.tPalette.surfaceContainerHighest, 2))
                             scale: sendMouse.pressed
                                 ? 0.62
                                 : (AiEngine.isTyping

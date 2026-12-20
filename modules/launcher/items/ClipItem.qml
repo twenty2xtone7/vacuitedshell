@@ -6,6 +6,7 @@ import Caelestia.Config
 import qs.components
 import qs.services
 import qs.modules.launcher.services
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -61,7 +62,7 @@ Item {
         id: rowState
 
         radius: Tokens.rounding.large
-        color: root.isSelected ? Colours.palette.m3primary : Colours.palette.m3onSurface
+        color: root.isSelected ? Colours.palette.primary : Colours.palette.onSurface
         onClicked: {
             if (!root.isSelected)
                 root.controller.selectIndex(root.index);
@@ -94,14 +95,14 @@ Item {
             radius: Tokens.rounding.medium
             color: {
                 if (root.isImage)
-                    return Colours.tPalette.m3surfaceContainerHighest;
+                    return Colours.tPalette.surfaceContainerHighest;
                 if (root.kind === "color")
-                    return root.modelData?.colorInfo?.qtColor ?? Colours.tPalette.m3surfaceContainerHighest;
+                    return root.modelData?.colorInfo?.qtColor ?? Colours.tPalette.surfaceContainerHighest;
                 if (root.kind === "url")
-                    return Colours.tPalette.m3secondaryContainer;
+                    return Colours.tPalette.secondaryContainer;
                 if (root.kind === "code")
-                    return Colours.tPalette.m3tertiaryContainer;
-                return root.isSelected ? Colours.tPalette.m3primaryContainer : Colours.tPalette.m3surfaceContainerHigh;
+                    return Colours.tPalette.tertiaryContainer;
+                return root.isSelected ? Colours.tPalette.primaryContainer : Colours.tPalette.surfaceContainerHigh;
             }
 
             // Subtle inner ring on color swatches so near-surface colors stay distinct
@@ -110,7 +111,7 @@ Item {
                 radius: badge.radius
                 color: "transparent"
                 border.width: root.kind === "color" ? 1 : 0
-                border.color: Qt.alpha(Colours.palette.m3outline, 0.35)
+                border.color: Qt.alpha(Colours.palette.outline, 0.35)
                 visible: root.kind === "color"
             }
 
@@ -155,12 +156,12 @@ Item {
                         return lum > 0.58 ? "#141418" : "#F8F8FA";
                     }
                     if (root.kind === "url")
-                        return Colours.palette.m3onSecondaryContainer;
+                        return Colours.palette.onSecondaryContainer;
                     if (root.kind === "code")
-                        return Colours.palette.m3onTertiaryContainer;
+                        return Colours.palette.onTertiaryContainer;
                     if (root.isSelected && !root.isImage)
-                        return Colours.palette.m3onPrimaryContainer;
-                    return Colours.palette.m3onSurfaceVariant;
+                        return Colours.palette.onPrimaryContainer;
+                    return Colours.palette.onSurfaceVariant;
                 }
                 fontStyle: Tokens.font.icon.medium
             }
@@ -179,7 +180,7 @@ Item {
 
                 text: root.modelData?.title ?? ""
                 font: Tokens.font.body.medium
-                color: Colours.palette.m3onSurface
+                color: Colours.palette.onSurface
                 elide: Text.ElideRight
                 maximumLineCount: 1
             }
@@ -190,7 +191,7 @@ Item {
 
                 text: root.modelData?.subtitle ?? ""
                 font: Tokens.font.label.small
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
                 elide: Text.ElideRight
                 maximumLineCount: 1
             }
@@ -206,7 +207,7 @@ Item {
             Layout.alignment: Qt.AlignVCenter
 
             radius: Tokens.rounding.full
-            color: root.isPinned ? Qt.alpha(Colours.palette.m3primaryContainer, 0.75) : "transparent"
+            color: root.isPinned ? Qt.alpha(Colours.palette.primaryContainer, 0.75) : "transparent"
             opacity: root.isPinned || rowState.containsMouse || pinState.containsMouse || root.isSelected ? 1 : 0
 
             Behavior on opacity {
@@ -219,7 +220,7 @@ Item {
                 id: pinState
 
                 radius: Tokens.rounding.full
-                color: root.isPinned ? Colours.palette.m3primary : Colours.palette.m3onSurface
+                color: root.isPinned ? Colours.palette.primary : Colours.palette.onSurface
                 onClicked: Clipboard.togglePin(root.modelData)
             }
 
@@ -227,7 +228,7 @@ Item {
                 anchors.centerIn: parent
                 text: "keep"
                 fill: root.isPinned ? 1 : 0
-                color: root.isPinned ? Colours.palette.m3primary : (pinState.containsMouse ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant)
+                color: root.isPinned ? Colours.palette.primary : (pinState.containsMouse ? Colours.palette.onSurface : Colours.palette.onSurfaceVariant)
                 fontStyle: Tokens.font.icon.small
 
                 Behavior on fill {

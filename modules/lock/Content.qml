@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.services
 import "weather"
@@ -58,7 +59,7 @@ Item {
 
                     bottomRightRadius: Tokens.rounding.extraLarge
                     radius: Tokens.rounding.medium
-                    color: Colours.tPalette.m3surfaceContainer
+                    color: Colours.tPalette.surfaceContainer
 
                     NotifDock {
                         lock: root.lock
@@ -133,7 +134,7 @@ Item {
 
                 bottomRightRadius: Tokens.rounding.extraLarge
                 radius: Tokens.rounding.medium
-                color: Colours.tPalette.m3surfaceContainer
+                color: Colours.tPalette.surfaceContainer
 
                 NotifDock {
                     lock: root.lock

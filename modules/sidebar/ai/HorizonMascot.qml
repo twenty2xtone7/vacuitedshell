@@ -6,6 +6,7 @@ import Quickshell
 import Caelestia.Config
 import qs.components
 import qs.services
+import Caelestia.Scheme
 
 ColumnLayout {
     id: root
@@ -42,7 +43,7 @@ ColumnLayout {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             font: Tokens.font.title.medium
-            color: Colours.palette.m3onSurface
+            color: Colours.palette.onSurface
 
             readonly property var phrases: [
                 "Ask away, %1.",
@@ -67,7 +68,7 @@ ColumnLayout {
             Layout.alignment: Qt.AlignHCenter
             text: qsTr("Type / for quick commands")
             font: Tokens.font.body.small
-            color: Colours.palette.m3onSurfaceVariant
+            color: Colours.palette.onSurfaceVariant
             opacity: 0.72
         }
     }

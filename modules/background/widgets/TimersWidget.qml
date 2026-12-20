@@ -10,6 +10,7 @@ import qs.components
 import qs.components.controls
 import qs.services
 import "../components"
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -37,8 +38,8 @@ Item {
         ? (stopwatchActive ? ((FocusTimer.elapsed % 60) / 60) : 0)
         : (focusActive ? FocusTimer.progress : 0)
     readonly property color accentColor: selectedTab === "stopwatch"
-        ? Colours.palette.m3secondary
-        : (FocusTimer.phase === "focus" ? Colours.palette.m3primary : Colours.palette.m3tertiary)
+        ? Colours.palette.secondary
+        : (FocusTimer.phase === "focus" ? Colours.palette.primary : Colours.palette.tertiary)
     readonly property string mainDisplay: selectedTab === "stopwatch"
         ? (stopwatchActive ? FocusTimer.display : "00:00")
         : (focusActive ? FocusTimer.display : `${String(FocusTimer.focusMins).padStart(2, "0")}:00`)
@@ -166,7 +167,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         text: root.mainDisplay
                         font: Tokens.font.clock.size(Math.max(11, Math.round((shell.isShaped ? 17 : 21) * root.s))).weight(Font.Bold).build()
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                         elide: Text.ElideRight
                     }
 
@@ -185,7 +186,7 @@ Item {
                             Layout.minimumWidth: 0
                             text: root.compactStateLabel
                             font: Tokens.font.label.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.84)).weight(Font.Medium).build()
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             elide: Text.ElideRight
                         }
                     }
@@ -241,7 +242,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         text: root.mainDisplay
                         font: Tokens.font.clock.size(Math.max(12, Math.round(19 * root.s))).weight(Font.Bold).build()
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                         elide: Text.ElideRight
                     }
 
@@ -309,7 +310,7 @@ Item {
                         Layout.minimumWidth: 0
                         text: `${root.focusDurationMins} min` + (FocusTimer.completedSessions > 0 ? ` · #${FocusTimer.completedSessions + 1}` : "")
                         font: Tokens.font.label.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.92)).build()
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         elide: Text.ElideRight
                     }
 
@@ -443,14 +444,14 @@ Item {
                         MaterialIcon {
                             text: "local_fire_department"
                             fontStyle: Tokens.font.icon.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.85)).build()
-                            color: Colours.palette.m3onPrimaryContainer
+                            color: Colours.palette.onPrimaryContainer
                         }
 
                         StyledText {
                             Layout.minimumWidth: 0
                             text: FocusLedger.fmt(FocusLedger.todaySecs)
                             font: Tokens.font.label.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.88)).weight(Font.Bold).build()
-                            color: Colours.palette.m3onPrimaryContainer
+                            color: Colours.palette.onPrimaryContainer
                             elide: Text.ElideRight
                         }
                     }
@@ -495,7 +496,7 @@ Item {
                             horizontalAlignment: Text.AlignHCenter
                             text: root.mainDisplay
                             font: Tokens.font.clock.size(Math.max(14, Math.round(27 * root.s))).weight(Font.Bold).build()
-                            color: Colours.palette.m3onSurface
+                            color: Colours.palette.onSurface
                             elide: Text.ElideRight
                         }
 
@@ -516,7 +517,7 @@ Item {
                                 horizontalAlignment: Text.AlignHCenter
                                 text: root.compactStateLabel + (root.selectedTab === "focus" && FocusTimer.completedSessions > 0 ? (" · #" + (FocusTimer.completedSessions + 1)) : "")
                                 font: Tokens.font.label.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.86)).weight(Font.Medium).build()
-                                color: Colours.palette.m3onSecondaryContainer
+                                color: Colours.palette.onSecondaryContainer
                                 elide: Text.ElideRight
                             }
                         }
@@ -565,7 +566,7 @@ Item {
                                 anchors.centerIn: parent
                                 text: "remove"
                                 fontStyle: Tokens.font.icon.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.88)).build()
-                                color: Colours.palette.m3onSurface
+                                color: Colours.palette.onSurface
                             }
 
                             StateLayer {
@@ -581,7 +582,7 @@ Item {
                             horizontalAlignment: Text.AlignHCenter
                             text: Tr.tr("%1m").arg(root.focusDurationMins)
                             font: Tokens.font.label.builders.medium.scale(WidgetMetrics.safeFontScale(root.s, 0.94)).weight(Font.DemiBold).build()
-                            color: Colours.palette.m3onSurface
+                            color: Colours.palette.onSurface
                             elide: Text.ElideRight
                         }
 
@@ -597,7 +598,7 @@ Item {
                                 anchors.centerIn: parent
                                 text: "add"
                                 fontStyle: Tokens.font.icon.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.88)).build()
-                                color: Colours.palette.m3onSurface
+                                color: Colours.palette.onSurface
                             }
 
                             StateLayer {
@@ -625,13 +626,13 @@ Item {
                         radius: Math.round(15 * root.s)
                         color: active ? shell.primaryContainerTint : shell.innerSurfaceStrong
                         border.width: active ? 1 : 0
-                        border.color: Colours.palette.m3primary
+                        border.color: Colours.palette.primary
 
                         StyledText {
                             anchors.centerIn: parent
                             text: presetChip.modelData + "m"
                             font: Tokens.font.label.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.88)).weight(presetChip.active ? Font.Bold : Font.Medium).build()
-                            color: presetChip.active ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurface
+                            color: presetChip.active ? Colours.palette.onPrimaryContainer : Colours.palette.onSurface
                         }
 
                         StateLayer {

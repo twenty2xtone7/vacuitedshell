@@ -10,6 +10,7 @@ import qs.components.controls
 import qs.services
 import qs.utils
 import "../../services"
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -64,7 +65,7 @@ Item {
                 label: Tr.tr("CPU Fan")
                 rpm: Hardware.fan1Rpm
                 powerWatts: -1
-                accent: Colours.palette.m3primary
+                accent: Colours.palette.primary
             }
 
             // 1B. GPU Fan Telemetry Card
@@ -74,7 +75,7 @@ Item {
                 label: Tr.tr("GPU Fan")
                 rpm: Hardware.fan2Rpm
                 powerWatts: Hardware.gpuPower
-                accent: Colours.palette.m3secondary
+                accent: Colours.palette.secondary
             }
         }
 
@@ -95,8 +96,8 @@ Item {
                 headerShape: MaterialShape.Sunny
                 badgeText: Hardware.fanMode === "max" ? Tr.tr("Max RPM") : Tr.tr("EC Auto")
                 activeIndex: Hardware.fanMode === "max" ? 1 : 0
-                activeColor: Colours.palette.m3primary
-                activeOnColor: Colours.palette.m3onPrimary
+                activeColor: Colours.palette.primary
+                activeOnColor: Colours.palette.onPrimary
                 opt0Icon: "sync"
                 opt0Label: Tr.tr("Auto")
                 opt0Value: "auto"
@@ -115,8 +116,8 @@ Item {
                 headerShape: MaterialShape.Gem
                 badgeText: Hardware.turbo ? Tr.tr("4.4 GHz") : Tr.tr("2.0 GHz")
                 activeIndex: Hardware.turbo ? 1 : 0
-                activeColor: Hardware.turbo ? Colours.palette.m3secondary : Colours.palette.m3tertiary
-                activeOnColor: Hardware.turbo ? Colours.palette.m3onSecondary : Colours.palette.m3onTertiary
+                activeColor: Hardware.turbo ? Colours.palette.secondary : Colours.palette.tertiary
+                activeOnColor: Hardware.turbo ? Colours.palette.onSecondary : Colours.palette.onTertiary
                 opt0Icon: "energy_savings_leaf"
                 opt0Label: Tr.tr("Base")
                 opt0Value: false
@@ -135,8 +136,8 @@ Item {
                 headerShape: MaterialShape.Cookie6Sided
                 badgeText: "eDP-1"
                 activeIndex: Hardware.refreshRate >= 120 ? 1 : 0
-                activeColor: Colours.palette.m3tertiary
-                activeOnColor: Colours.palette.m3onTertiary
+                activeColor: Colours.palette.tertiary
+                activeOnColor: Colours.palette.onTertiary
                 opt0Icon: "battery_saver"
                 opt0Label: "60 Hz"
                 opt0Value: 60
@@ -156,7 +157,7 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: 104
             radius: Tokens.rounding.extraLarge
-            color: Colours.tPalette.m3surfaceContainer
+            color: Colours.tPalette.surfaceContainer
 
             readonly property int activeIndex: {
                 const p = Hardware.profile;
@@ -169,17 +170,17 @@ Item {
 
             readonly property color activeAccent: {
                 switch (activeIndex) {
-                    case 0: return Colours.palette.m3tertiary;
-                    case 1: return Colours.palette.m3secondary;
-                    default: return Colours.palette.m3primary;
+                    case 0: return Colours.palette.tertiary;
+                    case 1: return Colours.palette.secondary;
+                    default: return Colours.palette.primary;
                 }
             }
 
             readonly property color activeOnAccent: {
                 switch (activeIndex) {
-                    case 0: return Colours.palette.m3onTertiary;
-                    case 1: return Colours.palette.m3onSecondary;
-                    default: return Colours.palette.m3onPrimary;
+                    case 0: return Colours.palette.onTertiary;
+                    case 1: return Colours.palette.onSecondary;
+                    default: return Colours.palette.onPrimary;
                 }
             }
 
@@ -203,7 +204,7 @@ Item {
                                 default: return MaterialShape.SoftBurst;
                             }
                         }
-                        color: Colours.palette.m3secondaryContainer
+                        color: Colours.palette.secondaryContainer
 
                         MaterialIcon {
                             anchors.centerIn: parent
@@ -226,7 +227,7 @@ Item {
                     StyledText {
                         text: Tr.tr("Power & Thermal Profile")
                         font: Tokens.font.title.builders.small.weight(Font.DemiBold).build()
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                     }
 
                     Item {
@@ -235,7 +236,7 @@ Item {
 
                     StyledRect {
                         radius: Tokens.rounding.full
-                        color: Colours.tPalette.m3surfaceContainerHigh
+                        color: Colours.tPalette.surfaceContainerHigh
                         implicitHeight: 22
                         implicitWidth: profileBadgeLabel.implicitWidth + 14
 
@@ -269,7 +270,7 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: 40
                     radius: Tokens.rounding.full
-                    color: Colours.tPalette.m3surfaceContainerHigh
+                    color: Colours.tPalette.surfaceContainerHigh
 
                     // Sliding Indicator Pill
                     StyledRect {
@@ -347,7 +348,7 @@ Item {
 
         readonly property real load: Math.max(0, Math.min(1, rpm / 5000))
 
-        color: Colours.tPalette.m3surfaceContainer
+        color: Colours.tPalette.surfaceContainer
         radius: Tokens.rounding.extraLarge
 
         RowLayout {
@@ -414,7 +415,7 @@ Item {
                         implicitHeight: 22
                         implicitWidth: wattLabel.implicitWidth + 14
                         radius: Tokens.rounding.full
-                        color: Colours.palette.m3secondaryContainer
+                        color: Colours.palette.secondaryContainer
 
                         StyledText {
                             id: wattLabel
@@ -422,7 +423,7 @@ Item {
                             anchors.centerIn: parent
                             text: fanCard.powerWatts > 0 ? `${fanCard.powerWatts.toFixed(1)}W` : "0.0W"
                             font: Tokens.font.body.builders.small.size(11).weight(Font.DemiBold).build()
-                            color: Colours.palette.m3onSecondaryContainer
+                            color: Colours.palette.onSecondaryContainer
                         }
                     }
 
@@ -435,7 +436,7 @@ Item {
                     Layout.fillWidth: true
                     text: fanCard.rpm > 0 ? `${fanCard.rpm} RPM` : Tr.tr("0 RPM")
                     font: Tokens.font.title.builders.large.size(28).weight(Font.Bold).build()
-                    color: Colours.palette.m3onSurface
+                    color: Colours.palette.onSurface
                     elide: Text.ElideRight
                 }
 
@@ -473,7 +474,7 @@ Item {
         signal selected(var value)
 
         radius: Tokens.rounding.extraLarge
-        color: Colours.tPalette.m3surfaceContainer
+        color: Colours.tPalette.surfaceContainer
 
         ColumnLayout {
             anchors.fill: parent
@@ -488,7 +489,7 @@ Item {
                 MaterialShape {
                     implicitSize: 26
                     shape: cardRoot.activeIndex > 0 ? cardRoot.headerShape : MaterialShape.Cookie4Sided
-                    color: Colours.palette.m3secondaryContainer
+                    color: Colours.palette.secondaryContainer
 
                     MaterialIcon {
                         anchors.centerIn: parent
@@ -511,7 +512,7 @@ Item {
                 StyledText {
                     text: cardRoot.title
                     font: Tokens.font.title.builders.small.weight(Font.DemiBold).build()
-                    color: Colours.palette.m3onSurface
+                    color: Colours.palette.onSurface
                 }
 
                 Item {
@@ -520,7 +521,7 @@ Item {
 
                 StyledRect {
                     radius: Tokens.rounding.full
-                    color: Colours.tPalette.m3surfaceContainerHigh
+                    color: Colours.tPalette.surfaceContainerHigh
                     implicitHeight: 22
                     implicitWidth: badgeLabel.implicitWidth + 14
 
@@ -547,7 +548,7 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: 38
                 radius: Tokens.rounding.full
-                color: Colours.tPalette.m3surfaceContainerHigh
+                color: Colours.tPalette.surfaceContainerHigh
 
                 // Sliding Indicator Pill
                 StyledRect {
@@ -610,7 +611,7 @@ Item {
 
         StateLayer {
             radius: Tokens.rounding.full
-            color: pillBtnRoot.isSelected ? pillBtnRoot.activeOnColor : Colours.palette.m3onSurface
+            color: pillBtnRoot.isSelected ? pillBtnRoot.activeOnColor : Colours.palette.onSurface
             onClicked: pillBtnRoot.clicked()
         }
 
@@ -622,7 +623,7 @@ Item {
                 text: pillBtnRoot.icon
                 fontStyle: Tokens.font.icon.small
                 fill: pillBtnRoot.isSelected ? 1 : 0
-                color: pillBtnRoot.isSelected ? pillBtnRoot.activeOnColor : Colours.palette.m3onSurfaceVariant
+                color: pillBtnRoot.isSelected ? pillBtnRoot.activeOnColor : Colours.palette.onSurfaceVariant
 
                 Behavior on fill {
                     enabled: root.initialized
@@ -637,7 +638,7 @@ Item {
             StyledText {
                 text: pillBtnRoot.label
                 font: Tokens.font.body.builders.small.weight(Font.DemiBold).build()
-                color: pillBtnRoot.isSelected ? pillBtnRoot.activeOnColor : Colours.palette.m3onSurfaceVariant
+                color: pillBtnRoot.isSelected ? pillBtnRoot.activeOnColor : Colours.palette.onSurfaceVariant
 
                 Behavior on color {
                     enabled: root.initialized

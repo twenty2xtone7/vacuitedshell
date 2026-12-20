@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Caelestia.Config
 import qs.components
 import qs.services
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -82,7 +83,7 @@ Item {
         anchors.topMargin: 2
         implicitHeight: menuCol.implicitHeight + Tokens.padding.small * 2
         radius: 18
-        color: Colours.tPalette.m3surfaceContainerHigh
+        color: Colours.tPalette.surfaceContainerHigh
 
         transform: Scale {
             yScale: root.isOpen ? 1.0 : 0.95
@@ -99,7 +100,7 @@ Item {
             width: innerBox.width - Tokens.padding.small * 2
             height: 34
             radius: Tokens.rounding.medium
-            color: Colours.tPalette.m3secondaryContainer
+            color: Colours.tPalette.secondaryContainer
             visible: root.filteredCommands.length > 0
             y: Tokens.padding.small + root.selectedIndex * (34 + 2)
 
@@ -133,7 +134,7 @@ Item {
                     StateLayer {
                         anchors.fill: parent
                         radius: Tokens.rounding.medium
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                         onEntered: root.selectedIndex = cmdRow.index
                         onClicked: root.commandTriggered(cmdRow.modelData.id)
                     }
@@ -148,8 +149,8 @@ Item {
                             text: cmdRow.modelData.icon
                             fontStyle: Tokens.font.icon.small
                             color: cmdRow.isSelected
-                                ? Colours.palette.m3onSecondaryContainer
-                                : Colours.palette.m3primary
+                                ? Colours.palette.onSecondaryContainer
+                                : Colours.palette.primary
                             Behavior on color { CAnim {} }
                         }
 
@@ -157,8 +158,8 @@ Item {
                             text: cmdRow.modelData.cmd
                             font: Tokens.font.mono.small
                             color: cmdRow.isSelected
-                                ? Colours.palette.m3onSecondaryContainer
-                                : Colours.palette.m3onSurface
+                                ? Colours.palette.onSecondaryContainer
+                                : Colours.palette.onSurface
                             Behavior on color { CAnim {} }
                         }
 
@@ -167,8 +168,8 @@ Item {
                             text: cmdRow.modelData.desc
                             font: Tokens.font.body.small
                             color: cmdRow.isSelected
-                                ? Colours.palette.m3onSecondaryContainer
-                                : Colours.palette.m3onSurfaceVariant
+                                ? Colours.palette.onSecondaryContainer
+                                : Colours.palette.onSurfaceVariant
                             elide: Text.ElideRight
                             horizontalAlignment: Text.AlignRight
                             Behavior on color { CAnim {} }

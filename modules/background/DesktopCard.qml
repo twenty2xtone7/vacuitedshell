@@ -6,6 +6,7 @@ import Caelestia.Config
 import qs.components
 import qs.services
 import "components"
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -14,7 +15,7 @@ Item {
     property string title
     property string icon
     property string surfaceStyle: Config.background.desktopWidgets.surfaceStyle || "glass"
-    property color materialColor: Colours.palette.m3surfaceContainer
+    property color materialColor: Colours.palette.surfaceContainer
     property bool weActive: wallpaper?.weSurfaceActive ?? wallpaper?.weSurfaceVisible ?? false
     property real plateOpacity: Config.background.desktopWidgets.opacity
     property bool blur: Config.background.desktopWidgets.blur && !GameMode.enabled
@@ -70,7 +71,7 @@ Item {
             MaterialIcon {
                 visible: root.icon !== ""
                 text: root.icon
-                color: Colours.palette.m3primary
+                color: Colours.palette.primary
                 fontStyle: Tokens.font.icon.small
             }
 
@@ -79,7 +80,7 @@ Item {
                 Layout.minimumWidth: 0
                 elide: Text.ElideRight
                 text: root.title.toUpperCase()
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
                 font: Tokens.font.label.builders.small.letterSpacing(1.5).weight(Font.DemiBold).build()
             }
         }

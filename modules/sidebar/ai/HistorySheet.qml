@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Caelestia.Config
 import qs.components
 import qs.services
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -38,7 +39,7 @@ Item {
                 anchors.fill: parent
                 anchors.margins: Tokens.spacing.small
                 radius: Tokens.rounding.medium
-                color: Colours.tPalette.m3surfaceContainerHigh
+                color: Colours.tPalette.surfaceContainerHigh
 
                 StateLayer {
                     radius: Tokens.rounding.medium
@@ -54,12 +55,12 @@ Item {
                         Layout.preferredWidth: 32
                         Layout.preferredHeight: 32
                         radius: 16
-                        color: Colours.tPalette.m3surfaceContainerHighest
+                        color: Colours.tPalette.surfaceContainerHighest
 
                         MaterialIcon {
                             anchors.centerIn: parent
                             text: gridDelegate.chatIcon
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             fontStyle: Tokens.font.icon.small
                         }
                     }
@@ -71,7 +72,7 @@ Item {
                         StyledText {
                             Layout.fillWidth: true
                             text: gridDelegate.chatTitle ? gridDelegate.chatTitle : qsTr("New Chat")
-                            color: Colours.palette.m3onSurface
+                            color: Colours.palette.onSurface
                             font: Tokens.font.label.small
                             elide: Text.ElideRight
                         }
@@ -80,7 +81,7 @@ Item {
                             Layout.fillWidth: true
                             visible: gridDelegate.chatPreview !== ""
                             text: gridDelegate.chatPreview
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             font: Tokens.font.body.small
                             elide: Text.ElideRight
                             maximumLineCount: 1
@@ -90,7 +91,7 @@ Item {
                             Layout.fillWidth: true
                             visible: gridDelegate.chatUpdated !== ""
                             text: gridDelegate.chatUpdated
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             font: Tokens.font.label.small
                             elide: Text.ElideRight
                         }
@@ -104,7 +105,7 @@ Item {
                         StyledRect {
                             anchors.fill: parent
                             radius: 12
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             opacity: deleteMouseArea.containsMouse ? 0.12 : 0.0
                             Behavior on opacity { NumberAnimation { duration: 150 } }
                         }
@@ -113,7 +114,7 @@ Item {
                             anchors.centerIn: parent
                             text: "close"
                             fontStyle: Tokens.font.icon.small
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                         }
 
                         MouseArea {
@@ -137,7 +138,7 @@ Item {
         width: clearAllLayout.implicitWidth + Tokens.padding.large * 2
         height: 32
         radius: 16
-        color: Colours.palette.m3errorContainer
+        color: Colours.palette.errorContainer
 
         StateLayer {
             radius: 16
@@ -151,13 +152,13 @@ Item {
 
             MaterialIcon {
                 text: "delete"
-                color: Colours.palette.m3onErrorContainer
+                color: Colours.palette.onErrorContainer
                 fontStyle: Tokens.font.icon.small
             }
 
             StyledText {
                 text: qsTr("Clear All")
-                color: Colours.palette.m3onErrorContainer
+                color: Colours.palette.onErrorContainer
                 font: Tokens.font.body.small
             }
         }
@@ -171,7 +172,7 @@ Item {
         width: newChatLayout.implicitWidth + Tokens.padding.large * 2
         height: 32
         radius: 16
-        color: Colours.palette.m3primaryContainer
+        color: Colours.palette.primaryContainer
 
         StateLayer {
             radius: 16
@@ -185,13 +186,13 @@ Item {
 
             MaterialIcon {
                 text: "add"
-                color: Colours.palette.m3onPrimaryContainer
+                color: Colours.palette.onPrimaryContainer
                 fontStyle: Tokens.font.icon.small
             }
 
             StyledText {
                 text: qsTr("New Chat")
-                color: Colours.palette.m3onPrimaryContainer
+                color: Colours.palette.onPrimaryContainer
                 font: Tokens.font.body.small
             }
         }

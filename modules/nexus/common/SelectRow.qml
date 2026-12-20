@@ -1,9 +1,9 @@
 import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
-import qs.services
 import qs.modules.nexus.common
 
 ConnectedRect {
@@ -47,7 +47,7 @@ ConnectedRect {
                     id: label
 
                     font: Tokens.font.body.small
-                    color: root.enabled ? Colours.palette.m3onSurface : Qt.alpha(Colours.palette.m3onSurface, 0.38)
+                    color: root.enabled ? Colours.palette.onSurface : Qt.alpha(Colours.palette.onSurface, 0.38)
                     elide: Text.ElideRight
                 }
 
@@ -65,7 +65,7 @@ ConnectedRect {
                 Layout.fillWidth: true
                 visible: root.subtext
                 text: root.subtext
-                color: root.enabled ? Colours.palette.m3outline : Qt.alpha(Colours.palette.m3outline, 0.38)
+                color: root.enabled ? Colours.palette.outline : Qt.alpha(Colours.palette.outline, 0.38)
                 font: Tokens.font.label.small
                 elide: Text.ElideRight
             }

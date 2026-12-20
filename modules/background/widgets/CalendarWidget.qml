@@ -7,6 +7,7 @@ import Caelestia.Config
 import qs.components
 import qs.services
 import "../components"
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -141,7 +142,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     text: Qt.formatDate(root.nowDate, "ddd").toUpperCase()
                     font: Tokens.font.label.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.94)).letterSpacing(1.3).weight(Font.Bold).build()
-                    color: Colours.palette.m3primary
+                    color: Colours.palette.primary
                     elide: Text.ElideRight
                 }
 
@@ -151,7 +152,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     text: String(root.todayDay)
                     font: Tokens.font.clock.size(Math.max(18, Math.round((shell.isShaped ? 38 : 44) * root.s))).weight(Font.Bold).build()
-                    color: Colours.palette.m3onSurface
+                    color: Colours.palette.onSurface
                     elide: Text.ElideRight
                 }
 
@@ -161,7 +162,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     text: Qt.formatDate(root.nowDate, "MMM yyyy")
                     font: Tokens.font.label.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.88)).build()
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     elide: Text.ElideRight
                 }
             }
@@ -189,7 +190,7 @@ Item {
                     Layout.minimumWidth: 0
                     text: Qt.formatDate(root.nowDate, "dddd").toUpperCase()
                     font: Tokens.font.label.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.86)).letterSpacing(1.1).weight(Font.Bold).build()
-                    color: Colours.palette.m3primary
+                    color: Colours.palette.primary
                     elide: Text.ElideRight
                 }
 
@@ -198,7 +199,7 @@ Item {
                     Layout.minimumWidth: 0
                     text: String(root.todayDay)
                     font: Tokens.font.clock.size(Math.max(18, Math.round(38 * root.s))).weight(Font.Bold).build()
-                    color: Colours.palette.m3onSurface
+                    color: Colours.palette.onSurface
                     elide: Text.ElideRight
                 }
 
@@ -207,7 +208,7 @@ Item {
                     Layout.minimumWidth: 0
                     text: Qt.formatDate(root.nowDate, "MMM yyyy")
                     font: Tokens.font.label.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.88)).build()
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     elide: Text.ElideRight
                 }
             }
@@ -218,7 +219,7 @@ Item {
                 Layout.fillHeight: true
                 Layout.topMargin: Math.round(8 * root.s)
                 Layout.bottomMargin: Math.round(8 * root.s)
-                color: Qt.alpha(Colours.palette.m3outlineVariant, 0.45)
+                color: Qt.alpha(Colours.palette.outlineVariant, 0.45)
             }
 
             ColumnLayout {
@@ -236,7 +237,7 @@ Item {
                         Layout.minimumWidth: 0
                         text: qsTr("This Week")
                         font: Tokens.font.label.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.94)).weight(Font.DemiBold).build()
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         elide: Text.ElideRight
                     }
 
@@ -255,7 +256,7 @@ Item {
                             anchors.centerIn: parent
                             text: qsTr("%1 due").arg(root.openTodoCount)
                             font: Tokens.font.label.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.82)).weight(Font.DemiBold).build()
-                            color: Colours.palette.m3onSecondaryContainer
+                            color: Colours.palette.onSecondaryContainer
                         }
                     }
                 }
@@ -287,8 +288,8 @@ Item {
                                 text: wkCol.cell.shortName
                                 font: Tokens.font.label.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.82)).weight(wkCol.cell.isToday ? Font.Bold : Font.Medium).build()
                                 color: wkCol.cell.isToday
-                                    ? Colours.palette.m3primary
-                                    : (wkCol.cell.isWeekend ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant)
+                                    ? Colours.palette.primary
+                                    : (wkCol.cell.isWeekend ? Colours.palette.tertiary : Colours.palette.onSurfaceVariant)
                                 elide: Text.ElideRight
                             }
 
@@ -310,8 +311,8 @@ Item {
                                     text: String(wkCol.cell.day)
                                     font: Tokens.font.label.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.86)).weight(wkCol.cell.isToday ? Font.Bold : Font.Medium).build()
                                     color: wkCol.cell.isToday
-                                        ? Colours.palette.m3onPrimary
-                                        : (wkCol.cell.isWeekend ? Colours.palette.m3tertiary : Colours.palette.m3onSurface)
+                                        ? Colours.palette.onPrimary
+                                        : (wkCol.cell.isWeekend ? Colours.palette.tertiary : Colours.palette.onSurface)
                                 }
                             }
                         }
@@ -348,7 +349,7 @@ Item {
                         anchors.centerIn: parent
                         text: "chevron_left"
                         fontStyle: Tokens.font.icon.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.96)).build()
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                     }
 
                     StateLayer {
@@ -372,7 +373,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         text: Qt.formatDate(root.displayDate, "MMMM yyyy")
                         font: Tokens.font.title.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.96)).weight(Font.DemiBold).build()
-                        color: root.monthOffset !== 0 ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
+                        color: root.monthOffset !== 0 ? Colours.palette.onSecondaryContainer : Colours.palette.onSurface
                         elide: Text.ElideRight
                     }
 
@@ -396,7 +397,7 @@ Item {
                         anchors.centerIn: parent
                         text: "chevron_right"
                         fontStyle: Tokens.font.icon.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.96)).build()
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                     }
 
                     StateLayer {
@@ -427,7 +428,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         text: modelData
                         font: Tokens.font.label.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.92)).weight(Font.Bold).build()
-                        color: (index === 5 || index === 6) ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
+                        color: (index === 5 || index === 6) ? Colours.palette.tertiary : Colours.palette.onSurfaceVariant
                         elide: Text.ElideRight
                     }
                 }
@@ -476,7 +477,7 @@ Item {
                             visible: !dayCell.modelData.isToday && dayCell.modelData.isSelected
                             color: shell.secondaryContainerTint
                             border.width: 1
-                            border.color: Colours.palette.m3secondary
+                            border.color: Colours.palette.secondary
                         }
 
                         StyledText {
@@ -485,14 +486,14 @@ Item {
                             font: Tokens.font.label.builders.medium.scale(WidgetMetrics.safeFontScale(root.s, 0.88)).weight(dayCell.modelData.isToday || dayCell.modelData.isSelected ? Font.Bold : Font.Medium).build()
                             color: {
                                 if (dayCell.modelData.isToday)
-                                    return Colours.palette.m3onPrimary;
+                                    return Colours.palette.onPrimary;
                                 if (dayCell.modelData.isSelected)
-                                    return Colours.palette.m3onSecondaryContainer;
+                                    return Colours.palette.onSecondaryContainer;
                                 if (!dayCell.modelData.inMonth)
-                                    return Qt.alpha(Colours.palette.m3onSurfaceVariant, 0.38);
+                                    return Qt.alpha(Colours.palette.onSurfaceVariant, 0.38);
                                 if (dayCell.modelData.isWeekend)
-                                    return Colours.palette.m3tertiary;
-                                return Colours.palette.m3onSurface;
+                                    return Colours.palette.tertiary;
+                                return Colours.palette.onSurface;
                             }
                         }
 

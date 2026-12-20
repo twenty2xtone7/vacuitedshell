@@ -7,6 +7,7 @@ import Caelestia.I18n
 import qs.components
 import qs.services
 import qs.modules.nexus.common
+import Caelestia.Scheme
 
 PageBase {
     id: root
@@ -39,7 +40,7 @@ PageBase {
 
             StyledText {
                 text: qsTr("Visible icons")
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
                 font: Tokens.font.label.medium
                 elide: Text.ElideRight
             }

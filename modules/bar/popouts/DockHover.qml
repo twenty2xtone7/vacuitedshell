@@ -7,6 +7,7 @@ import Caelestia.Config
 import qs.components
 import qs.services
 import qs.utils
+import Caelestia.Scheme
 
 RowLayout {
     id: root
@@ -27,7 +28,7 @@ RowLayout {
         visible: !root.model || !root.model.toplevels || root.model.toplevels.length === 0
         Layout.alignment: Qt.AlignTop
         radius: Tokens.rounding.medium
-        color: Colours.tPalette.m3surfaceContainer
+        color: Colours.tPalette.surfaceContainer
         clip: true
         implicitWidth: fallbackLayout.implicitWidth + Tokens.padding.medium * 2
         implicitHeight: fallbackLayout.implicitHeight + Tokens.padding.medium * 2
@@ -80,7 +81,7 @@ RowLayout {
 
             Layout.alignment: Qt.AlignTop
             radius: Tokens.rounding.medium
-            color: Colours.tPalette.m3surfaceContainer
+            color: Colours.tPalette.surfaceContainer
             clip: true
             implicitWidth: cardLayout.implicitWidth + Tokens.padding.medium * 2
             implicitHeight: cardLayout.implicitHeight + Tokens.padding.medium * 2
@@ -109,7 +110,7 @@ RowLayout {
                         Layout.fillWidth: true
                         text: modelData.title || ""
                         font.pointSize: Tokens.font.body.small.pointSize
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         elide: Text.ElideRight
                     }
 
@@ -117,7 +118,7 @@ RowLayout {
                         implicitWidth: winfoIcon.implicitHeight + Tokens.padding.small * 2
                         implicitHeight: winfoIcon.implicitHeight + Tokens.padding.small * 2
                         radius: Tokens.rounding.small
-                        color: Colours.tPalette.m3surfaceVariant
+                        color: Colours.tPalette.surfaceContainerHighest
 
                         StateLayer {
                             anchors.fill: parent
@@ -142,7 +143,7 @@ RowLayout {
                         implicitWidth: closeIcon.implicitHeight + Tokens.padding.small * 2
                         implicitHeight: closeIcon.implicitHeight + Tokens.padding.small * 2
                         radius: Tokens.rounding.small
-                        color: Colours.tPalette.m3surfaceVariant
+                        color: Colours.tPalette.surfaceContainerHighest
 
                         StateLayer {
                             anchors.fill: parent

@@ -2,7 +2,10 @@ import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
+import Caelestia.State
 import qs.components
+import qs.components.controls
 import qs.services
 
 StyledRect {
@@ -19,7 +22,7 @@ StyledRect {
     implicitHeight: nonAnimHeight
 
     radius: Tokens.rounding.large
-    color: Colours.tPalette.m3surfaceContainer
+    color: Colours.tPalette.surfaceContainer
     clip: true
 
     RowLayout {
@@ -36,7 +39,7 @@ StyledRect {
             implicitHeight: icon.implicitHeight + Tokens.padding.large
 
             radius: Tokens.rounding.full
-            color: IdleInhibitor.active ? Colours.palette.m3secondary : Colours.palette.m3secondaryContainer
+            color: IdleInhibitor.active ? Colours.palette.secondary : Colours.palette.secondaryContainer
 
             MaterialIcon {
                 id: icon
@@ -44,7 +47,7 @@ StyledRect {
                 anchors.centerIn: parent
                 animate: true
                 text: IdleInhibitor.preventLock ? "lock_clock" : "coffee"
-                color: IdleInhibitor.active ? Colours.palette.m3onSecondary : Colours.palette.m3onSecondaryContainer
+                color: IdleInhibitor.active ? Colours.palette.onSecondary : Colours.palette.onSecondaryContainer
                 fontStyle: Tokens.font.icon.large
             }
         }
@@ -70,7 +73,7 @@ StyledRect {
                     return Tr.trCtx("Normal power management", "idle inhibitor");
                 }
                 animate: true
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
                 font: Tokens.font.body.small
                 elide: Text.ElideRight
             }
@@ -104,7 +107,7 @@ StyledRect {
             implicitWidth: stages.implicitWidth + inset * 2
             implicitHeight: stages.implicitHeight + inset * 2
             radius: Tokens.rounding.full
-            color: Colours.tPalette.m3surfaceContainerHighest
+            color: Colours.tPalette.surfaceContainerHighest
 
             StyledRect {
                 id: thumb
@@ -116,7 +119,7 @@ StyledRect {
                 radius: Tokens.rounding.full
                 // Off keeps the primary colour the round buttons used, the two inhibiting modes
                 // keep the secondary one
-                color: IdleInhibitor.active ? Colours.palette.m3secondary : Colours.palette.m3primary
+                color: IdleInhibitor.active ? Colours.palette.secondary : Colours.palette.primary
 
                 Behavior on x {
                     Anim {}
@@ -156,7 +159,7 @@ StyledRect {
             implicitHeight: activeText.implicitHeight + Tokens.padding.small
 
             radius: Tokens.rounding.full
-            color: Colours.palette.m3primary
+            color: Colours.palette.primary
 
             StyledText {
                 id: activeText
@@ -170,7 +173,7 @@ StyledRect {
                 anchors.centerIn: parent
                 // TRANSLATORS: %1 = a clock time, e.g. 14:30
                 text: hasSince ? Tr.tr("Active since %1").arg(Tr.formatDateTime(new Date(since), Units.twelveHourClock ? "hh:mm a" : "hh:mm")) : ""
-                color: Colours.palette.m3onPrimary
+                color: Colours.palette.onPrimary
                 font: Tokens.font.body.builders.small.size(Math.round(Tokens.font.body.small.pointSize * 0.9)).build()
             }
         }
@@ -213,7 +216,7 @@ StyledRect {
 
             anchors.centerIn: parent
             text: stage.modelData.icon
-            color: stage.selected ? (IdleInhibitor.active ? Colours.palette.m3onSecondary : Colours.palette.m3onPrimary) : Colours.palette.m3onSurfaceVariant
+            color: stage.selected ? (IdleInhibitor.active ? Colours.palette.onSecondary : Colours.palette.onPrimary) : Colours.palette.onSurfaceVariant
             fill: stage.selected ? 1 : 0
             fontStyle: Tokens.font.icon.medium
 

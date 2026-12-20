@@ -8,6 +8,7 @@ import Caelestia.Config
 import qs.components
 import qs.services
 import qs.utils
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -58,7 +59,7 @@ Item {
                         return "battery_full";
                     return Icons.getBatteryIcon(modelData.percentage, false);
                 }
-                color: modelData.percentage > 0.2 ? root.colour : Colours.palette.m3error
+                color: modelData.percentage > 0.2 ? root.colour : Colours.palette.error
                 fill: 1
             }
         }

@@ -208,6 +208,20 @@ PageBase {
             onClicked: root.nState.openSubPage(4)
         }
 
+        ToggleRow {
+            text: Tr.tr("Smart scheme mode")
+            subtext: Tr.tr("Pick light or dark mode based on the wallpaper")
+            checked: LibConfig.smartMode
+            onToggled: LibConfig.smartMode = checked
+        }
+
+        ToggleRow {
+            text: Tr.tr("Smart scheme flavour")
+            subtext: Tr.tr("Derive the dynamic scheme flavour from the wallpaper")
+            checked: LibConfig.smartFlavour
+            onToggled: LibConfig.smartFlavour = checked
+        }
+
         NavRow {
             icon: "picture_in_picture"
             text: qsTr("Picture in Picture")

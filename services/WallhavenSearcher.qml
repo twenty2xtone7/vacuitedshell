@@ -6,6 +6,7 @@ import Quickshell.Io
 import Caelestia
 import Caelestia.Config
 import qs.utils
+import qs.services
 
 Singleton {
     id: root
@@ -336,7 +337,7 @@ Singleton {
     function localPathFor(wallpaper: var): string {
         if (!wallpaper || !wallpaper.id)
             return "";
-        return `${Paths.wallsdir}/wallhaven-${wallpaper.id}.${extFor(wallpaper)}`;
+        return `${LibConfig.wallpapersDir}/wallhaven-${wallpaper.id}.${extFor(wallpaper)}`;
     }
 
     function isDownloaded(wallpaper: var): bool {
@@ -356,7 +357,7 @@ Singleton {
 
         if (CUtils.fileExists(dstPath)) {
             if (applyAfter) {
-                Wallpapers.setWallpaper(dstPath);
+                WallpaperBridge.setWallpaper(dstPath);
                 Toaster.toast(qsTr("Wallpaper applied"), Paths.shortenHome(dstPath), "wallpaper", Toast.Success);
             } else {
                 Toaster.toast(qsTr("Already saved"), Paths.shortenHome(dstPath), "check_circle", Toast.Info);
@@ -448,7 +449,7 @@ Singleton {
             if (code === 0 && CUtils.fileExists(dst)) {
                 root.downloadNonce += 1;
                 if (shouldApply) {
-                    Wallpapers.setWallpaper(dst);
+                    WallpaperBridge.setWallpaper(dst);
                     Toaster.toast(qsTr("Wallpaper applied"), Paths.shortenHome(dst), "wallpaper", Toast.Success);
                 } else {
                     Toaster.toast(qsTr("Wallpaper saved"), Paths.shortenHome(dst), "download_done", Toast.Success);

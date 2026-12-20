@@ -8,6 +8,7 @@ import qs.components
 import qs.services
 import qs.modules.bar.popouts as BarPopouts
 import qs.modules.utilities.cards
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -222,7 +223,7 @@ Item {
                                 width: Tokens.spacing.medium
                                 height: Tokens.spacing.small
                                 radius: Tokens.rounding.full
-                                color: Colours.palette.m3surfaceVariant
+                                color: Colours.palette.surfaceContainerHighest
                             }
                         }
                     }
@@ -231,7 +232,7 @@ Item {
                         width: Tokens.spacing.medium
                         height: Tokens.spacing.small
                         radius: Tokens.rounding.full
-                        color: Colours.palette.m3primary
+                        color: Colours.palette.primary
                         x: mediaLayout.currentIndex * (Tokens.spacing.medium + Tokens.spacing.small)
                         
                         Behavior on x { Anim { type: Anim.DefaultEffects } }

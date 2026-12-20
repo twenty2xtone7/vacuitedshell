@@ -4,8 +4,10 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Caelestia.Config
+import Caelestia.Services
 import qs.components
 import qs.components.containers
+import qs.components.widgets
 import qs.services
 import qs.utils
 import qs.modules.nexus

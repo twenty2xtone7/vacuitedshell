@@ -8,6 +8,7 @@ import qs.components.controls
 import qs.modules.bar.components as BarComponents
 import qs.services as Services
 import M3Shapes
+import Caelestia.Scheme
 
 ColumnLayout {
     id: root
@@ -33,7 +34,7 @@ ColumnLayout {
         implicitWidth: cardLayout.implicitWidth + Tokens.padding.medium * 2
         implicitHeight: cardLayout.implicitHeight + Tokens.padding.medium * 2
         radius: Tokens.rounding.medium
-        color: Services.Colours.tPalette.m3surfaceContainer
+        color: Services.Colours.tPalette.surfaceContainer
         clip: true
 
         ColumnLayout {
@@ -50,13 +51,13 @@ ColumnLayout {
 
                 MaterialIcon {
                     text: "person"
-                    color: Services.Colours.palette.m3onSurfaceVariant
+                    color: Services.Colours.palette.onSurfaceVariant
                 }
 
                 StyledText {
                     Layout.fillWidth: true
                     text: root.username.length > 0 ? `@${root.username}` : qsTr("Not authenticated")
-                    color: Services.Colours.palette.m3onSurface
+                    color: Services.Colours.palette.onSurface
                 }
             }
 
@@ -67,19 +68,19 @@ ColumnLayout {
 
                 MaterialIcon {
                     text: "history"
-                    color: Services.Colours.palette.m3onSurfaceVariant
+                    color: Services.Colours.palette.onSurfaceVariant
                 }
 
                 StyledText {
                     Layout.fillWidth: true
                     text: qsTr("Last 7 days")
-                    color: Services.Colours.palette.m3onSurfaceVariant
+                    color: Services.Colours.palette.onSurfaceVariant
                 }
 
                 StyledText {
                     text: qsTr("%1 commits").arg(root.total)
                     font.weight: 600
-                    color: Services.Colours.palette.m3onSurface
+                    color: Services.Colours.palette.onSurface
                 }
             }
 
@@ -90,13 +91,13 @@ ColumnLayout {
 
                 MaterialIcon {
                     text: "error"
-                    color: Services.Colours.palette.m3error
+                    color: Services.Colours.palette.error
                 }
 
                 StyledText {
                     Layout.fillWidth: true
                     text: root.lastError
-                    color: Services.Colours.palette.m3error
+                    color: Services.Colours.palette.error
                     wrapMode: Text.Wrap
                 }
             }
@@ -106,8 +107,8 @@ ColumnLayout {
 
     IconTextButton {
         Layout.fillWidth: true
-        inactiveColour: Services.Colours.palette.m3primaryContainer
-        inactiveOnColour: Services.Colours.palette.m3onPrimaryContainer
+        inactiveColour: Services.Colours.palette.primaryContainer
+        inactiveOnColour: Services.Colours.palette.onPrimaryContainer
         verticalPadding: Tokens.padding.small
         text: qsTr("Open profile")
         icon: "open_in_new"

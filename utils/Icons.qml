@@ -191,7 +191,7 @@ Singleton {
     function getNotifIcon(summary: string, urgency: int): string {
         if (summary.toLowerCase().includes("quickshare"))
             return "near_me";
-        const fallback = urgency === NotificationUrgency.Critical ? "release_alert" : "chat";
+        const fallback = urgency === NotificationUrgency.Critical ? "priority_high" : "chat";
         return matchIcon(summary.toLowerCase(), notifIconRules, fallback);
     }
 

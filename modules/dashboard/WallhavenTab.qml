@@ -10,6 +10,7 @@ import qs.components.containers
 import qs.components.controls
 import qs.services
 import qs.utils
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -364,7 +365,7 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: filtersCol.implicitHeight + Tokens.padding.large * 2
                 radius: Tokens.rounding.large
-                color: Colours.tPalette.m3surfaceContainer
+                color: Colours.tPalette.surfaceContainer
 
                 ColumnLayout {
                     id: filtersCol
@@ -381,7 +382,7 @@ Item {
                         StyledText {
                             text: qsTr("Categories:")
                             font: Tokens.font.label.medium
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             height: 30
                             verticalAlignment: Text.AlignVCenter
                         }
@@ -416,7 +417,7 @@ Item {
                         StyledText {
                             text: qsTr("Purity:")
                             font: Tokens.font.label.medium
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             height: 30
                             verticalAlignment: Text.AlignVCenter
                         }
@@ -475,7 +476,7 @@ Item {
                         StyledText {
                             text: qsTr("Top range:")
                             font: Tokens.font.label.medium
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             height: 30
                             verticalAlignment: Text.AlignVCenter
                         }
@@ -510,7 +511,7 @@ Item {
                         StyledText {
                             text: qsTr("Min res:")
                             font: Tokens.font.label.medium
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             height: 30
                             verticalAlignment: Text.AlignVCenter
                         }
@@ -545,7 +546,7 @@ Item {
                         StyledText {
                             text: qsTr("Ratio:")
                             font: Tokens.font.label.medium
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             height: 30
                             verticalAlignment: Text.AlignVCenter
                         }
@@ -626,7 +627,7 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: errRow.implicitHeight + Tokens.padding.medium * 2
                 radius: Tokens.rounding.large
-                color: Colours.palette.m3errorContainer
+                color: Colours.palette.errorContainer
 
                 RowLayout {
                     id: errRow
@@ -637,7 +638,7 @@ Item {
 
                     MaterialIcon {
                         text: "warning"
-                        color: Colours.palette.m3onErrorContainer
+                        color: Colours.palette.onErrorContainer
                         fontStyle: Tokens.font.icon.medium
                     }
 
@@ -645,7 +646,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         text: WallhavenSearcher.lastError
-                        color: Colours.palette.m3onErrorContainer
+                        color: Colours.palette.onErrorContainer
                         font: Tokens.font.body.small
                         wrapMode: Text.Wrap
                     }
@@ -675,7 +676,7 @@ Item {
                     Layout.minimumWidth: 0
                     elide: Text.ElideRight
                     font: Tokens.font.body.small
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     text: {
                         if (WallhavenSearcher.loading && resultsModel.count === 0)
                             return qsTr("Fetching wallpapers from Wallhaven...");
@@ -722,7 +723,7 @@ Item {
                         Layout.alignment: Qt.AlignHCenter
                         text: qsTr("Loading wallpapers...")
                         font: Tokens.font.body.medium
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                     }
                 }
             }
@@ -733,7 +734,7 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: emptyCol.implicitHeight + Tokens.padding.extraLarge * 2
                 radius: Tokens.rounding.large
-                color: Colours.tPalette.m3surfaceContainer
+                color: Colours.tPalette.surfaceContainer
 
                 ColumnLayout {
                     id: emptyCol
@@ -744,14 +745,14 @@ Item {
                     MaterialIcon {
                         Layout.alignment: Qt.AlignHCenter
                         text: "hide_image"
-                        color: Colours.palette.m3outline
+                        color: Colours.palette.outline
                         fontStyle: Tokens.font.icon.large
                     }
 
                     StyledText {
                         Layout.alignment: Qt.AlignHCenter
                         text: root.searchQuery.trim() ? qsTr("No wallpapers matched \"%1\"").arg(root.searchQuery.trim()) : qsTr("No wallpapers matched the active filters")
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         font: Tokens.font.body.medium
                     }
 
@@ -805,7 +806,7 @@ Item {
                         Layout.fillWidth: true
                         implicitHeight: Math.max(96, Math.round(width * 0.6))
                         radius: root.Tokens.rounding.largeIncreased
-                        color: Colours.tPalette.m3surfaceContainer
+                        color: Colours.tPalette.surfaceContainer
 
                         Image {
                             id: thumbImg
@@ -833,7 +834,7 @@ Item {
                             implicitWidth: resText.implicitWidth + root.Tokens.padding.small * 2
                             implicitHeight: resText.implicitHeight + root.Tokens.padding.extraSmall
                             radius: root.Tokens.rounding.small
-                            color: Qt.alpha(Colours.palette.m3scrim, 0.72)
+                            color: Qt.alpha(Qt.rgba(0, 0, 0, 1), 0.72)
 
                             StyledText {
                                 id: resText
@@ -854,12 +855,12 @@ Item {
                             width: 26
                             height: 26
                             radius: root.Tokens.rounding.full
-                            color: Colours.palette.m3primary
+                            color: Colours.palette.primary
 
                             MaterialIcon {
                                 anchors.centerIn: parent
                                 text: "check"
-                                color: Colours.palette.m3onPrimary
+                                color: Colours.palette.onPrimary
                                 fontStyle: root.Tokens.font.icon.small
                             }
                         }
@@ -915,7 +916,7 @@ Item {
         anchors.fill: parent
         z: 10
         radius: Tokens.rounding.large
-        color: Colours.palette.m3surfaceContainerLow
+        color: Colours.palette.surfaceContainerLow
         visible: opacity > 0.01
         opacity: root.detailPanelOpen ? 1 : 0
         scale: root.detailPanelOpen ? 1 : 0.97
@@ -966,7 +967,7 @@ Item {
                     elide: Text.ElideRight
                     text: root.detailSummary
                     font: Tokens.font.body.small
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                 }
 
                 IconButton {
@@ -1023,7 +1024,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: Tokens.rounding.large
-                    color: Colours.palette.m3surfaceContainer
+                    color: Colours.palette.surfaceContainer
 
                     Image {
                         anchors.fill: parent
@@ -1067,7 +1068,7 @@ Item {
                         MaterialIcon {
                             Layout.alignment: Qt.AlignHCenter
                             text: "broken_image"
-                            color: Colours.palette.m3outline
+                            color: Colours.palette.outline
                             fontStyle: Tokens.font.icon.large
                         }
 
@@ -1075,7 +1076,7 @@ Item {
                             Layout.alignment: Qt.AlignHCenter
                             text: qsTr("Failed to load preview image")
                             font: Tokens.font.body.small
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                         }
                     }
                 }
@@ -1107,7 +1108,7 @@ Item {
                         radius: root.Tokens.rounding.full
                         color: modelData
                         border.width: 1
-                        border.color: Qt.alpha(Colours.palette.m3outline, 0.45)
+                        border.color: Qt.alpha(Colours.palette.outline, 0.45)
 
                         StateLayer {
                             anchors.fill: parent
@@ -1125,35 +1126,35 @@ Item {
                     visible: (root.selectedWallpaper?.views ?? 0) > 0
                     text: "visibility"
                     fontStyle: Tokens.font.icon.small
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.outline
                 }
 
                 StyledText {
                     visible: (root.selectedWallpaper?.views ?? 0) > 0
                     text: String(root.selectedWallpaper?.views ?? "")
                     font: Tokens.font.label.small
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.outline
                 }
 
                 MaterialIcon {
                     visible: (root.selectedWallpaper?.favorites ?? 0) > 0
                     text: "favorite"
                     fontStyle: Tokens.font.icon.small
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.outline
                 }
 
                 StyledText {
                     visible: (root.selectedWallpaper?.favorites ?? 0) > 0
                     text: String(root.selectedWallpaper?.favorites ?? "")
                     font: Tokens.font.label.small
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.outline
                 }
 
                 StyledText {
                     Layout.leftMargin: Tokens.spacing.small
                     text: "%1 / %2".arg(root.selectedIndex + 1).arg((WallhavenSearcher.results || []).length)
                     font: Tokens.font.label.medium
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                 }
             }
         }

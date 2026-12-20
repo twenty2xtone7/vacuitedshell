@@ -6,6 +6,7 @@ import Quickshell.Services.UPower
 import Caelestia.Config
 import qs.components
 import qs.services
+import Caelestia.Scheme
 
 Column {
     id: root
@@ -46,7 +47,7 @@ Column {
                         return "smartphone";
                     return "battery_full";
                 }
-                color: Colours.palette.m3onSurface
+                color: Colours.palette.onSurface
             }
 
             StyledText {

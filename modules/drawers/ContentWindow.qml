@@ -6,10 +6,13 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import Caelestia.Config
 import Caelestia.Blobs
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.components.containers
+import qs.components.effects
 import qs.services
 import qs.modules.bar
 
@@ -20,11 +23,12 @@ StyledWindow {
 
     readonly property alias bar: bar
     readonly property alias interactionWrapper: interactions
+    readonly property alias panelBlobs: layoutContainer
 
     readonly property ScreenState screenState: ShellState.forScreen(screen)
     readonly property bool usePowerHub: contentItem.Config.session.powerHub === true
     property real sessionReveal: 0
-    readonly property bool sessionTranslucent: usePowerHub && ((contentItem.Config.session.powerHubBlur !== false && !GameMode.enabled && !GlobalConfig.appearance.pitchBlack) || Colours.transparency.enabled)
+    readonly property bool sessionTranslucent: usePowerHub && ((contentItem.Config.session.powerHubBlur !== false && !GameMode.enabled && !GlobalConfig.appearance.pitchBlack) || Tokens.transparency.enabled)
 
     readonly property HyprlandMonitor monitor: Hypr.monitorFor(screen)
     readonly property HyprlandWorkspace specialWs: Hypr.specialWorkspaceFor(monitor)
@@ -38,8 +42,9 @@ StyledWindow {
     readonly property real shadowOpacity: 0.7 * (1 - fsTransitionProg)
     readonly property bool shadowEnabled: GlobalConfig.appearance.shadow !== false && !(GameMode.enabled && GlobalConfig.utilities.gameMode.disableHyprlandShadows)
     readonly property real borderLayoutThickness: hasFullscreen ? 0 : contentItem.Config.border.thickness
+    readonly property bool panelsAboveToplevels: !hasFullscreen || WlrLayershell.layer === WlrLayer.Overlay
 
-    property color surfaceColour: Colours.tPalette.m3surface
+    property color surfaceColour: Colours.tPalette.surface
 
     readonly property int dragMaskPadding: {
         if (!(interactions?.pressed ?? false))
@@ -145,7 +150,7 @@ StyledWindow {
     StyledRect {
         anchors.fill: parent
         opacity: (!root.usePowerHub && root.screenState.session && Config.session.enabled) || panels.popouts.detachedMode !== "" ? 0.5 : 0
-        color: Colours.palette.m3scrim
+        color: Qt.rgba(0, 0, 0, 1)
 
         Behavior on opacity {
             Anim {
@@ -160,7 +165,7 @@ StyledWindow {
         MultiEffect {
             shadowEnabled: true
             blurMax: 15
-            shadowColor: Qt.alpha(Colours.palette.m3shadow, Math.max(0, root.shadowOpacity))
+            shadowColor: Qt.alpha("black", Math.max(0, root.shadowOpacity))
         }
     }
 
@@ -169,7 +174,7 @@ StyledWindow {
 
         Config.screen: root.screen.name
         anchors.fill: parent
-        opacity: (GlobalConfig.appearance.pitchBlack ? 1 : (Colours.transparency.enabled ? Colours.transparency.base : root.surfaceColour.a)) * (root.sessionTranslucent ? (1 - root.sessionReveal) : 1)
+        opacity: (GlobalConfig.appearance.pitchBlack ? 1 : (Tokens.transparency.enabled ? Tokens.transparency.base : root.surfaceColour.a)) * (root.sessionTranslucent ? (1 - root.sessionReveal) : 1)
         layer.enabled: root.shadowEnabled || layoutContainer.opacity < 0.999
         layer.effect: root.shadowEnabled ? drawerShadowEffect : null
 
@@ -466,6 +471,7 @@ StyledWindow {
             screenState: root.screenState
             bar: bar
             borderThickness: root.borderThickness
+            fullscreen: root.hasFullscreen
 
             utilities.horizontalStretch: (sidebarBg.rawDeformMatrix.m11 - 1) / 2 + 1
             utilities.deformMatrix: utilsBg.rawDeformMatrix
@@ -513,14 +519,9 @@ StyledWindow {
         }
     }
 
-    Loader {
+    InvertedCorners {
         anchors.fill: parent
-        asynchronous: true
-        active: root.contentItem.Config.border.screenRounding * root.roundingScale > 0
-
-        sourceComponent: ScreenCorners {
-            radius: root.contentItem.Config.border.screenRounding * root.roundingScale
-        }
+        radius: root.contentItem.Config.border.screenRounding * root.roundingScale
     }
 
     ShellState.ComponentRef {

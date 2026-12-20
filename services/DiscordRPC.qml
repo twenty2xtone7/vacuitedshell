@@ -9,6 +9,7 @@ import Caelestia
 import Caelestia.Services
 import qs.utils
 import qs.services
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -185,9 +186,9 @@ Item {
             let detailsStr = os;
             if (kernel) detailsStr += " • " + kernel;
 
-            let schemeName = Colours.scheme || (Colours.light ? "Light Mode" : "Dark Mode");
+            let schemeName = Colours.scheme || ((Colours.mode === Colours.Light) ? "Light Mode" : "Dark Mode");
             let stateStr = "Scheme: " + schemeName;
-            if (Colours.variant) stateStr += " | Variant: " + Colours.variant;
+            if (Colours.flavour) stateStr += " | Flavour: " + Colours.flavour;
 
             root.sendActivity({
                 name: "Vacuited Shell" + qsVersion,

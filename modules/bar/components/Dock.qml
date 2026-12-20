@@ -13,6 +13,7 @@ import qs.components.effects
 import qs.components.controls
 import qs.services
 import qs.utils
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -69,7 +70,7 @@ Item {
     StyledRect {
         id: container
 
-        color: root.modelDataArray.length > 0 ? Colours.tPalette.m3surfaceContainer : "transparent"
+        color: root.modelDataArray.length > 0 ? Colours.tPalette.surfaceContainer : "transparent"
         radius: Tokens.rounding.full
 
         implicitWidth: bar.isHorizontal ? layout.implicitWidth + padding * 2 : Tokens.sizes.bar.innerWidth
@@ -191,7 +192,7 @@ Item {
                         anchors.fill: parent
                         radius: Tokens.rounding.medium
 
-                        color: delegateItem.isActive ? Colours.palette.m3onSurface : "transparent"
+                        color: delegateItem.isActive ? Colours.palette.onSurface : "transparent"
                         opacity: delegateItem.isActive ? 0.1 : 0
 
                         acceptedButtons: Qt.NoButton
@@ -325,7 +326,7 @@ Item {
                     ColouredIcon {
                         anchors.fill: icon
                         source: icon.source
-                        colour: Colours.palette.m3secondary
+                        colour: Colours.palette.secondary
                         layer.enabled: true
                         visible: Config.bar.dock.recolourIcons ?? false
                     }
@@ -376,7 +377,7 @@ Item {
     
                                 radius: 1
     
-                                color: delegateItem.isActive ? Colours.palette.m3primary : Colours.palette.m3onSurface
+                                color: delegateItem.isActive ? Colours.palette.primary : Colours.palette.onSurface
     
                                 scale: 0
                                 y: -15

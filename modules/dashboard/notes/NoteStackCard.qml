@@ -9,6 +9,7 @@ import Caelestia.Config
 import qs.components
 import qs.components.controls
 import qs.services
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -59,13 +60,13 @@ Item {
     }
 
     readonly property color accentColor: {
-        if (!note || !note.color || note.color === "none") return Colours.palette.m3primary;
+        if (!note || !note.color || note.color === "none") return Colours.palette.primary;
         switch (note.color) {
-            case "secondary": return Colours.palette.m3secondary;
-            case "tertiary": return Colours.palette.m3tertiary;
-            case "pink": return Colours.palette.m3error;
-            case "surface": return Colours.palette.m3outline;
-            default: return Colours.palette.m3primary;
+            case "secondary": return Colours.palette.secondary;
+            case "tertiary": return Colours.palette.tertiary;
+            case "pink": return Colours.palette.error;
+            case "surface": return Colours.palette.outline;
+            default: return Colours.palette.primary;
         }
     }
 
@@ -91,12 +92,12 @@ Item {
         height: frontCard.height
         radius: Tokens.rounding.medium
         color: root.hasCustomColor
-               ? Qt.tint(Colours.tPalette.m3surfaceContainerHighest, Qt.alpha(root.accentColor, 0.14))
-               : Colours.tPalette.m3surfaceContainerHighest
+               ? Qt.tint(Colours.tPalette.surfaceContainerHighest, Qt.alpha(root.accentColor, 0.14))
+               : Colours.tPalette.surfaceContainerHighest
         border.width: 1
         border.color: root.hasCustomColor
                       ? Qt.alpha(root.accentColor, 0.35)
-                      : Qt.alpha(Colours.palette.m3outlineVariant, 0.40)
+                      : Qt.alpha(Colours.palette.outlineVariant, 0.40)
 
         x: frontCard.x + (root.isList
            ? (root.isHovered ? 9 : 6)
@@ -121,12 +122,12 @@ Item {
         height: frontCard.height
         radius: Tokens.rounding.medium
         color: root.hasCustomColor
-               ? Qt.tint(Colours.tPalette.m3surfaceContainerHighest, Qt.alpha(root.accentColor, 0.18))
-               : Colours.tPalette.m3surfaceContainerHighest
+               ? Qt.tint(Colours.tPalette.surfaceContainerHighest, Qt.alpha(root.accentColor, 0.18))
+               : Colours.tPalette.surfaceContainerHighest
         border.width: 1
         border.color: root.hasCustomColor
                       ? Qt.alpha(root.accentColor, 0.40)
-                      : Qt.alpha(Colours.palette.m3outlineVariant, 0.55)
+                      : Qt.alpha(Colours.palette.outlineVariant, 0.55)
 
         x: frontCard.x + (root.isList
            ? (root.isHovered ? 4.5 : 3)
@@ -148,7 +149,7 @@ Item {
     RectangularShadow {
         anchors.fill: frontCard
         radius: frontCard.radius
-        color: Qt.alpha(Colours.palette.m3shadow, root.isHovered ? 0.22 : 0.12)
+        color: Qt.alpha(Qt.rgba(0, 0, 0, 1), root.isHovered ? 0.22 : 0.12)
         blur: root.isHovered ? 8 : 4
         offset.y: root.isHovered ? 2.5 : 1.2
         offset.x: root.isHovered ? 1.2 : 0.5
@@ -169,18 +170,18 @@ Item {
         clip: true
 
         readonly property color frontBaseColor: root.isHovered
-            ? Colours.tPalette.m3surfaceContainerHighest
-            : Colours.tPalette.m3surfaceContainerHigh
+            ? Colours.tPalette.surfaceContainerHighest
+            : Colours.tPalette.surfaceContainerHigh
 
         color: root.hasCustomColor
                ? Qt.tint(frontBaseColor, Qt.alpha(root.accentColor, 0.22))
                : frontBaseColor
         border.width: 1
         border.color: root.isHovered
-                      ? Colours.palette.m3primary
+                      ? Colours.palette.primary
                       : (root.hasCustomColor
                          ? Qt.alpha(root.accentColor, 0.45)
-                         : Qt.alpha(Colours.palette.m3outlineVariant, 0.45))
+                         : Qt.alpha(Colours.palette.outlineVariant, 0.45))
 
         Behavior on color { CAnim {} }
         Behavior on border.color { CAnim {} }
@@ -208,8 +209,8 @@ Item {
                           : qsTr("Untitled")
                     font: Tokens.font.body.builders.medium.weight(Font.DemiBold).build()
                     color: (root.note && root.note.title && root.note.title.trim().length > 0)
-                           ? Colours.palette.m3onSurface
-                           : Colours.palette.m3onSurfaceVariant
+                           ? Colours.palette.onSurface
+                           : Colours.palette.onSurfaceVariant
                     elide: Text.ElideRight
                     maximumLineCount: 1
                 }
@@ -218,7 +219,7 @@ Item {
                     visible: !!(root.note && root.note.pinned)
                     text: "push_pin"
                     fontStyle: Tokens.font.icon.small
-                    color: root.hasCustomColor ? root.accentColor : Colours.palette.m3primary
+                    color: root.hasCustomColor ? root.accentColor : Colours.palette.primary
                 }
             }
 
@@ -227,7 +228,7 @@ Item {
                 Layout.fillHeight: true
                 text: root.cleanSnippet
                 font: Tokens.font.body.small
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
                 wrapMode: Text.Wrap
                 elide: Text.ElideRight
                 maximumLineCount: 2
@@ -267,13 +268,13 @@ Item {
                           ? qsTr("View all (+%1)").arg(root.remainingCount)
                           : qsTr("View all")
                     font: Tokens.font.label.small
-                    color: root.isHovered ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                    color: root.isHovered ? Colours.palette.primary : Colours.palette.onSurfaceVariant
                 }
 
                 MaterialIcon {
                     text: "arrow_forward"
                     fontStyle: Tokens.font.icon.builders.small.scale(0.8).build()
-                    color: root.isHovered ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                    color: root.isHovered ? Colours.palette.primary : Colours.palette.onSurfaceVariant
                 }
             }
         }
@@ -305,8 +306,8 @@ Item {
                               : qsTr("Untitled")
                         font: Tokens.font.body.builders.medium.weight(Font.DemiBold).build()
                         color: (root.note && root.note.title && root.note.title.trim().length > 0)
-                               ? Colours.palette.m3onSurface
-                               : Colours.palette.m3onSurfaceVariant
+                               ? Colours.palette.onSurface
+                               : Colours.palette.onSurfaceVariant
                         elide: Text.ElideRight
                         maximumLineCount: 1
                     }
@@ -315,7 +316,7 @@ Item {
                         visible: !!(root.note && root.note.pinned)
                         text: "push_pin"
                         fontStyle: Tokens.font.icon.small
-                        color: root.hasCustomColor ? root.accentColor : Colours.palette.m3primary
+                        color: root.hasCustomColor ? root.accentColor : Colours.palette.primary
                     }
                 }
 
@@ -323,7 +324,7 @@ Item {
                     Layout.fillWidth: true
                     text: root.cleanSnippet
                     font: Tokens.font.body.small
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     elide: Text.ElideRight
                     maximumLineCount: 1
                     opacity: 0.85
@@ -365,13 +366,13 @@ Item {
                           ? qsTr("View all (+%1)").arg(root.remainingCount)
                           : qsTr("View all")
                     font: Tokens.font.label.small
-                    color: root.isHovered ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                    color: root.isHovered ? Colours.palette.primary : Colours.palette.onSurfaceVariant
                 }
 
                 MaterialIcon {
                     text: "arrow_forward"
                     fontStyle: Tokens.font.icon.builders.small.scale(0.8).build()
-                    color: root.isHovered ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                    color: root.isHovered ? Colours.palette.primary : Colours.palette.onSurfaceVariant
                 }
             }
         }
@@ -381,7 +382,7 @@ Item {
             id: stateLayer
             anchors.fill: parent
             radius: frontCard.radius
-            color: root.hasCustomColor ? root.accentColor : Colours.palette.m3primary
+            color: root.hasCustomColor ? root.accentColor : Colours.palette.primary
             z: 10
             onClicked: root.clicked()
         }
@@ -404,9 +405,9 @@ Item {
             visible: opacity > 0.01
             opacity: showBtn ? 1 : 0
             scale: showBtn ? 1 : 0.85
-            color: root.copied ? Colours.palette.m3primaryContainer : Colours.tPalette.m3surfaceContainerHighest
+            color: root.copied ? Colours.palette.primaryContainer : Colours.tPalette.surfaceContainerHighest
             border.width: 1
-            border.color: root.copied ? Colours.palette.m3primary : Qt.alpha(Colours.palette.m3outlineVariant, 0.5)
+            border.color: root.copied ? Colours.palette.primary : Qt.alpha(Colours.palette.outlineVariant, 0.5)
 
             Behavior on opacity {
                 Anim { type: Anim.FastEffects }
@@ -428,14 +429,14 @@ Item {
                 anchors.centerIn: parent
                 text: root.copied ? "check" : "content_copy"
                 fontStyle: Tokens.font.icon.small
-                color: root.copied ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurfaceVariant
+                color: root.copied ? Colours.palette.onPrimaryContainer : Colours.palette.onSurfaceVariant
             }
 
             StateLayer {
                 id: copyBtnLayer
                 anchors.fill: parent
                 radius: stackCopyBtn.radius
-                color: root.copied ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurface
+                color: root.copied ? Colours.palette.onPrimaryContainer : Colours.palette.onSurface
                 onClicked: root.copyNote()
             }
         }

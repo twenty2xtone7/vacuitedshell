@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.services
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -14,11 +15,11 @@ Item {
     property bool monoMode: false
     property bool skipIntroAnimation: false
     property bool reduceMotion: skipIntroAnimation
-    property bool lightSurface: Colours.light
+    property bool lightSurface: (Colours.mode === Colours.Light)
 
     // Dynamic M3 scheme-driven moon palette (with backward-compatible aliases)
     property color voidColor: "#000000"
-    property color horizonColor: Colours.palette.m3primary
+    property color horizonColor: Colours.palette.primary
     property color veinsColor: Qt.darker(baseTone, 2.55)
     property color highlightColor: Qt.tint(baseTone, "#E0FFFFFF")
     property color particleColor: Qt.lighter(baseTone, 1.14)

@@ -72,7 +72,7 @@ Singleton {
     property var workshopDownloads: ({})
 
     // Active scene tracking
-    readonly property string desiredWeDir: Wallpapers.committedWeDir
+    readonly property string desiredWeDir: WallpaperBridge.committedWeDir
     readonly property string activeWeDir: desiredWeDir
     readonly property string activeWeId: extractWeId(activeWeDir)
     readonly property var activeSceneSchema: {
@@ -210,7 +210,7 @@ Singleton {
         if (!path)
             return false;
         const lower = String(path).trim().toLowerCase();
-        if (!lower || lower.endsWith(".gif") || Wallpapers.isVideo(lower))
+        if (!lower || lower.endsWith(".gif") || WallpaperBridge.isVideo(lower))
             return false;
         return CUtils.fileExists(path);
     }
@@ -532,7 +532,7 @@ Singleton {
 
         const isHotSwap = (targetPath === root._appliedWeDir && !forceRestart);
         let usedStaticFrom = false;
-        if (Wallpapers.enableAnimation && !isHotSwap) {
+        if (WallpaperBridge.enableAnimation && !isHotSwap) {
             cmd.push("--transition", weAdapter.transitionEffect || "fade");
             if (!root.surfaceReady && root._pendingStaticFrom !== "" && isStaticImagePath(root._pendingStaticFrom)) {
                 cmd.push("--transition-from", root._pendingStaticFrom);
@@ -830,7 +830,7 @@ Singleton {
         root._prevDesiredWeDir = root.desiredWeDir;
 
         if (prev === "" && root.desiredWeDir !== "") {
-            root._pendingStaticFrom = Wallpapers.lastStaticHoldPath || "";
+            root._pendingStaticFrom = WallpaperBridge.lastStaticHoldPath || "";
         } else if (root.desiredWeDir === "") {
             root._pendingStaticFrom = "";
         } else {
@@ -896,7 +896,7 @@ Singleton {
     }
 
     Connections {
-        target: Wallpapers
+        target: WallpaperBridge
         function onSelectNonceChanged(): void {
             if (root.engineFailed && root.desiredWeDir !== "")
                 root.retryCurrent();

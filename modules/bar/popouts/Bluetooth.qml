@@ -6,9 +6,9 @@ import Quickshell
 import Quickshell.Bluetooth
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
-import qs.services
 import qs.utils
 
 ColumnLayout {
@@ -33,7 +33,7 @@ ColumnLayout {
         implicitWidth: cardLayout.implicitWidth + Tokens.padding.medium * 2
         implicitHeight: cardLayout.implicitHeight + Tokens.padding.medium * 2
         radius: Tokens.rounding.medium
-        color: Colours.tPalette.m3surfaceContainer
+        color: Colours.tPalette.surfaceContainer
         clip: true
 
         ColumnLayout {
@@ -75,7 +75,7 @@ ColumnLayout {
                 return Tr.trN("%n device available (%1 connected)", "%n devices available (%1 connected)", devices.length).arg(connected);
             return Tr.trN("%n device available", "%n devices available", devices.length);
         }
-        color: Colours.palette.m3onSurfaceVariant
+        color: Colours.palette.onSurfaceVariant
         font: Tokens.font.body.small
     }
 
@@ -131,14 +131,14 @@ ColumnLayout {
 
                 MaterialIcon {
                     text: device.modelData.batteryAvailable ? Icons.getBatteryIcon(device.modelData.battery) : "battery_alert"
-                    color: device.modelData.batteryAvailable && device.modelData.battery < 0.2 ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
+                    color: device.modelData.batteryAvailable && device.modelData.battery < 0.2 ? Colours.palette.error : Colours.palette.onSurfaceVariant
                 }
 
                 StyledText {
                     visible: device.modelData.batteryAvailable
                     text: device.modelData.batteryAvailable ? qsTr("%1%").arg(Math.round(device.modelData.battery * 100)) : ""
                     font: Tokens.font.body.small
-                    color: device.modelData.batteryAvailable && device.modelData.battery < 0.2 ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
+                    color: device.modelData.batteryAvailable && device.modelData.battery < 0.2 ? Colours.palette.error : Colours.palette.onSurfaceVariant
                 }
             }
 
@@ -149,7 +149,7 @@ ColumnLayout {
                 implicitHeight: connectIcon.implicitHeight + Tokens.padding.extraSmall
 
                 radius: Tokens.rounding.full
-                color: Qt.alpha(Colours.palette.m3primary, device.modelData.state === BluetoothDeviceState.Connected ? 1 : 0)
+                color: Qt.alpha(Colours.palette.primary, device.modelData.state === BluetoothDeviceState.Connected ? 1 : 0)
 
                 CircularIndicator {
                     anchors.fill: parent
@@ -157,7 +157,7 @@ ColumnLayout {
                 }
 
                 StateLayer {
-                    color: device.modelData.state === BluetoothDeviceState.Connected ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+                    color: device.modelData.state === BluetoothDeviceState.Connected ? Colours.palette.onPrimary : Colours.palette.onSurface
                     disabled: device.loading
                     onClicked: device.modelData.connected = !device.modelData.connected
                 }
@@ -168,7 +168,7 @@ ColumnLayout {
                     anchors.centerIn: parent
                     animate: true
                     text: device.modelData.connected ? "link_off" : "link"
-                    color: device.modelData.state === BluetoothDeviceState.Connected ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+                    color: device.modelData.state === BluetoothDeviceState.Connected ? Colours.palette.onPrimary : Colours.palette.onSurface
 
                     opacity: device.loading ? 0 : 1
 
@@ -207,8 +207,8 @@ ColumnLayout {
 
     IconTextButton {
         Layout.fillWidth: true
-        inactiveColour: Colours.palette.m3primaryContainer
-        inactiveOnColour: Colours.palette.m3onPrimaryContainer
+        inactiveColour: Colours.palette.primaryContainer
+        inactiveOnColour: Colours.palette.onPrimaryContainer
         verticalPadding: Tokens.padding.small
         text: qsTr("Open settings")
         icon: "settings"

@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Caelestia.Config
 import qs.components.controls
 import qs.services
+import Caelestia.Scheme
 
 IconButton {
     id: root
@@ -24,7 +25,7 @@ IconButton {
     icon: "restart_alt"
     type: IconButton.Text
     font: Tokens.font.icon.small
-    inactiveOnColour: Colours.palette.m3tertiary
+    inactiveOnColour: Colours.palette.tertiary
 
     Layout.alignment: Qt.AlignVCenter
 

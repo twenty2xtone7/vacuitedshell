@@ -9,6 +9,7 @@ import qs.components.containers
 import qs.components.controls
 import qs.services
 import qs.modules.launcher.services
+import Caelestia.Scheme
 
 StyledRect {
     id: root
@@ -86,7 +87,7 @@ StyledRect {
         }
     }
 
-    color: Colours.tPalette.m3surfaceContainerHigh
+    color: Colours.tPalette.surfaceContainerHigh
     radius: Tokens.rounding.extraLarge
     clip: true
 
@@ -157,14 +158,14 @@ StyledRect {
         MaterialIcon {
             Layout.alignment: Qt.AlignHCenter
             text: "content_paste_off"
-            color: Colours.palette.m3onSurfaceVariant
+            color: Colours.palette.onSurfaceVariant
             fontStyle: Tokens.font.icon.extraLarge
         }
 
         StyledText {
             Layout.alignment: Qt.AlignHCenter
             text: qsTr("Nothing selected")
-            color: Colours.palette.m3onSurfaceVariant
+            color: Colours.palette.onSurfaceVariant
             font: Tokens.font.body.medium
         }
     }
@@ -189,12 +190,12 @@ StyledRect {
                 radius: Tokens.rounding.full
                 color: {
                     if (root.isImage)
-                        return Colours.palette.m3primaryContainer;
+                        return Colours.palette.primaryContainer;
                     if (root.kind === "color" || root.kind === "url")
-                        return Colours.palette.m3secondaryContainer;
+                        return Colours.palette.secondaryContainer;
                     if (root.textIsCode)
-                        return Colours.palette.m3tertiaryContainer;
-                    return Colours.tPalette.m3surfaceContainerHighest;
+                        return Colours.palette.tertiaryContainer;
+                    return Colours.tPalette.surfaceContainerHighest;
                 }
 
                 MaterialIcon {
@@ -212,12 +213,12 @@ StyledRect {
                     }
                     color: {
                         if (root.isImage)
-                            return Colours.palette.m3onPrimaryContainer;
+                            return Colours.palette.onPrimaryContainer;
                         if (root.kind === "color" || root.kind === "url")
-                            return Colours.palette.m3onSecondaryContainer;
+                            return Colours.palette.onSecondaryContainer;
                         if (root.textIsCode)
-                            return Colours.palette.m3onTertiaryContainer;
-                        return Colours.palette.m3onSurface;
+                            return Colours.palette.onTertiaryContainer;
+                        return Colours.palette.onSurface;
                     }
                     fontStyle: Tokens.font.icon.small
                 }
@@ -229,13 +230,13 @@ StyledRect {
                 implicitWidth: 28
                 implicitHeight: 28
                 radius: Tokens.rounding.full
-                color: Qt.alpha(Colours.palette.m3primaryContainer, 0.85)
+                color: Qt.alpha(Colours.palette.primaryContainer, 0.85)
 
                 MaterialIcon {
                     anchors.centerIn: parent
                     text: "keep"
                     fill: 1
-                    color: Colours.palette.m3primary
+                    color: Colours.palette.primary
                     fontStyle: Tokens.font.icon.small
                 }
             }
@@ -250,7 +251,7 @@ StyledRect {
                 implicitWidth: Math.min(200, Math.ceil(metaLabel.implicitWidth) + Tokens.padding.medium * 2)
                 implicitHeight: 26
                 radius: Tokens.rounding.full
-                color: Colours.tPalette.m3surfaceContainer
+                color: Colours.tPalette.surfaceContainer
 
                 StyledText {
                     id: metaLabel
@@ -278,7 +279,7 @@ StyledRect {
                             return `${cLabel} · ${root.decodedLines} lines`;
                         return cLabel;
                     }
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     font: Tokens.font.label.small
                 }
             }
@@ -311,7 +312,7 @@ StyledRect {
                     width: previewImg.status === Image.Ready ? fittedW : parent.width
                     height: previewImg.status === Image.Ready ? fittedH : parent.height
                     radius: Tokens.rounding.large
-                    color: Colours.tPalette.m3surfaceContainer
+                    color: Colours.tPalette.surfaceContainer
 
                     // Subtle transparency grid strictly sized to painted alpha image
                     Canvas {
@@ -329,8 +330,8 @@ StyledRect {
                         onPaint: {
                             const ctx = getContext("2d");
                             const cell = 12;
-                            const c1 = Colours.palette.m3surfaceContainerLow;
-                            const c2 = Colours.palette.m3surfaceContainerHighest;
+                            const c1 = Colours.palette.surfaceContainerLow;
+                            const c2 = Colours.palette.surfaceContainerHighest;
                             ctx.fillStyle = c1;
                             ctx.fillRect(0, 0, width, height);
                             ctx.fillStyle = c2;
@@ -393,14 +394,14 @@ StyledRect {
                     MaterialIcon {
                         Layout.alignment: Qt.AlignHCenter
                         text: "broken_image"
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         fontStyle: Tokens.font.icon.extraLarge
                     }
 
                     StyledText {
                         Layout.alignment: Qt.AlignHCenter
                         text: qsTr("Failed to decode image")
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         font: Tokens.font.body.small
                     }
                 }
@@ -416,14 +417,14 @@ StyledRect {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: Tokens.rounding.extraLarge
-                    color: root.item?.colorInfo?.qtColor ?? Colours.tPalette.m3surfaceContainer
+                    color: root.item?.colorInfo?.qtColor ?? Colours.tPalette.surfaceContainer
 
                     Rectangle {
                         anchors.fill: parent
                         radius: parent.radius
                         color: "transparent"
                         border.width: 1
-                        border.color: Qt.alpha(Colours.palette.m3outline, 0.28)
+                        border.color: Qt.alpha(Colours.palette.outline, 0.28)
                     }
 
                     ColumnLayout {
@@ -465,7 +466,7 @@ StyledRect {
                             Layout.fillWidth: true
                             implicitHeight: 34
                             radius: root.Tokens.rounding.medium
-                            color: Colours.tPalette.m3surfaceContainer
+                            color: Colours.tPalette.surfaceContainer
 
                             StateLayer {
                                 radius: fmtRow.radius
@@ -482,7 +483,7 @@ StyledRect {
                                     Layout.fillWidth: false
                                     text: fmtRow.modelData.tag
                                     font: root.Tokens.font.label.small
-                                    color: Colours.palette.m3primary
+                                    color: Colours.palette.primary
                                 }
 
                                 StyledText {
@@ -490,14 +491,14 @@ StyledRect {
                                     Layout.minimumWidth: 0
                                     text: fmtRow.modelData.value
                                     font: root.Tokens.font.mono.small
-                                    color: Colours.palette.m3onSurface
+                                    color: Colours.palette.onSurface
                                     elide: Text.ElideRight
                                 }
 
                                 MaterialIcon {
                                     Layout.fillWidth: false
                                     text: "content_copy"
-                                    color: Colours.palette.m3onSurfaceVariant
+                                    color: Colours.palette.onSurfaceVariant
                                     fontStyle: root.Tokens.font.icon.small
                                 }
                             }
@@ -516,7 +517,7 @@ StyledRect {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: Tokens.rounding.large
-                    color: Colours.tPalette.m3surfaceContainer
+                    color: Colours.tPalette.surfaceContainer
                     clip: true
 
                     ColumnLayout {
@@ -533,12 +534,12 @@ StyledRect {
                                 Layout.preferredHeight: 42
                                 Layout.fillWidth: false
                                 radius: Tokens.rounding.large
-                                color: Colours.palette.m3secondaryContainer
+                                color: Colours.palette.secondaryContainer
 
                                 MaterialIcon {
                                     anchors.centerIn: parent
                                     text: "public"
-                                    color: Colours.palette.m3onSecondaryContainer
+                                    color: Colours.palette.onSecondaryContainer
                                     fontStyle: Tokens.font.icon.large
                                 }
                             }
@@ -549,7 +550,7 @@ StyledRect {
                                 Layout.alignment: Qt.AlignVCenter
                                 text: root.item?.urlInfo?.host ?? ""
                                 font: Tokens.font.title.medium
-                                color: Colours.palette.m3onSurface
+                                color: Colours.palette.onSurface
                                 elide: Text.ElideRight
                             }
                         }
@@ -573,7 +574,7 @@ StyledRect {
                                 width: urlFlick.width - Tokens.padding.small
                                 text: root.decodedText || (root.item?.urlInfo?.url ?? "")
                                 font: Tokens.font.mono.small
-                                color: Colours.palette.m3primary
+                                color: Colours.palette.primary
                                 wrapMode: Text.WrapAnywhere
                             }
                         }
@@ -586,7 +587,7 @@ StyledRect {
                 anchors.fill: parent
                 visible: !root.isImage && root.kind !== "color" && root.kind !== "url"
                 radius: Tokens.rounding.large
-                color: Colours.tPalette.m3surfaceContainer
+                color: Colours.tPalette.surfaceContainer
                 clip: true
 
                 ColumnLayout {
@@ -613,7 +614,7 @@ StyledRect {
                             width: textFlick.width - Tokens.padding.small
                             text: root.decodedText
                             font: root.textIsCode ? Tokens.font.mono.small : Tokens.font.body.small
-                            color: Colours.palette.m3onSurface
+                            color: Colours.palette.onSurface
                             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                         }
                     }
@@ -623,7 +624,7 @@ StyledRect {
                         Layout.fillWidth: true
                         implicitHeight: Math.round(truncLabel.implicitHeight + Tokens.padding.extraSmall * 2)
                         radius: Tokens.rounding.small
-                        color: Colours.tPalette.m3surfaceContainerHighest
+                        color: Colours.tPalette.surfaceContainerHighest
 
                         StyledText {
                             id: truncLabel
@@ -631,7 +632,7 @@ StyledRect {
                             anchors.centerIn: parent
                             text: qsTr("Showing first 16 KB of %1 chars — full text copies on Enter").arg(root.decodedChars)
                             font: Tokens.font.label.small
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                         }
                     }
                 }
@@ -651,8 +652,8 @@ StyledRect {
                 icon: "content_copy"
                 font: Tokens.font.icon.medium
                 padding: Tokens.padding.small
-                inactiveColour: Colours.palette.m3primaryContainer
-                inactiveOnColour: Colours.palette.m3onPrimaryContainer
+                inactiveColour: Colours.palette.primaryContainer
+                inactiveOnColour: Colours.palette.onPrimaryContainer
                 onClicked: root.controller.copySelected()
             }
 
@@ -663,8 +664,8 @@ StyledRect {
                 icon: "content_paste_go"
                 font: Tokens.font.icon.medium
                 padding: Tokens.padding.small
-                inactiveColour: Colours.palette.m3secondaryContainer
-                inactiveOnColour: Colours.palette.m3onSecondaryContainer
+                inactiveColour: Colours.palette.secondaryContainer
+                inactiveOnColour: Colours.palette.onSecondaryContainer
                 onClicked: root.controller.pasteSelected()
             }
 
@@ -676,8 +677,8 @@ StyledRect {
                 icon: "open_in_new"
                 font: Tokens.font.icon.medium
                 padding: Tokens.padding.small
-                inactiveColour: Colours.palette.m3tertiaryContainer
-                inactiveOnColour: Colours.palette.m3onTertiaryContainer
+                inactiveColour: Colours.palette.tertiaryContainer
+                inactiveOnColour: Colours.palette.onTertiaryContainer
                 onClicked: root.controller.openSelectedUrl()
             }
 
@@ -692,8 +693,8 @@ StyledRect {
                 icon: "delete"
                 font: Tokens.font.icon.medium
                 padding: Tokens.padding.small
-                inactiveColour: Colours.tPalette.m3surfaceContainerHighest
-                inactiveOnColour: Colours.palette.m3error
+                inactiveColour: Colours.tPalette.surfaceContainerHighest
+                inactiveOnColour: Colours.palette.error
                 opacity: root.isPinned ? 0.45 : 1
                 onClicked: root.controller.deleteSelected()
 

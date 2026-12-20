@@ -10,12 +10,13 @@ import qs.components
 import qs.components.controls
 import qs.components.effects
 import qs.services
+import Caelestia.Scheme
 
 Item {
     id: root
 
     property string rawText: ""
-    property color accentColor: Colours.palette.m3primary
+    property color accentColor: Colours.palette.primary
     property bool hasCustomColor: false
     property var listShapes: ({})
 
@@ -455,7 +456,7 @@ Item {
                         Layout.alignment: Qt.AlignHCenter
                         text: "edit_note"
                         fontStyle: Tokens.font.icon.large
-                        color: Colours.palette.m3outlineVariant
+                        color: Colours.palette.outlineVariant
                         opacity: 0.6
                     }
 
@@ -463,7 +464,7 @@ Item {
                         Layout.alignment: Qt.AlignHCenter
                         text: qsTr("Double-click to start writing in Markdown…")
                         font: Tokens.font.body.medium
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         opacity: 0.7
                     }
                 }
@@ -582,10 +583,10 @@ Item {
                             Layout.fillWidth: true
                             text: (blockItem.modelData && blockItem.modelData.content) || ""
                             font: Tokens.font.headline.small
-                            color: Colours.palette.m3onSurface
+                            color: Colours.palette.onSurface
                             wrapMode: Text.Wrap
                             textFormat: Text.MarkdownText
-                            linkColor: root.hasCustomColor ? root.accentColor : Colours.palette.m3primary
+                            linkColor: root.hasCustomColor ? root.accentColor : Colours.palette.primary
                             onLinkActivated: url => Qt.openUrlExternally(url)
                         }
 
@@ -596,10 +597,10 @@ Item {
                             Layout.fillWidth: true
                             text: (blockItem.modelData && blockItem.modelData.content) || ""
                             font: Tokens.font.title.large
-                            color: Colours.palette.m3onSurface
+                            color: Colours.palette.onSurface
                             wrapMode: Text.Wrap
                             textFormat: Text.MarkdownText
-                            linkColor: root.hasCustomColor ? root.accentColor : Colours.palette.m3primary
+                            linkColor: root.hasCustomColor ? root.accentColor : Colours.palette.primary
                             onLinkActivated: url => Qt.openUrlExternally(url)
                         }
 
@@ -610,10 +611,10 @@ Item {
                             Layout.fillWidth: true
                             text: (blockItem.modelData && blockItem.modelData.content) || ""
                             font: Tokens.font.title.medium
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             wrapMode: Text.Wrap
                             textFormat: Text.MarkdownText
-                            linkColor: root.hasCustomColor ? root.accentColor : Colours.palette.m3primary
+                            linkColor: root.hasCustomColor ? root.accentColor : Colours.palette.primary
                             onLinkActivated: url => Qt.openUrlExternally(url)
                         }
 
@@ -627,7 +628,7 @@ Item {
                                 anchors.centerIn: parent
                                 width: parent.width
                                 height: 1
-                                color: Colours.palette.m3outlineVariant
+                                color: Colours.palette.outlineVariant
                                 opacity: 0.5
                             }
                         }
@@ -659,10 +660,10 @@ Item {
                                 anchors.topMargin: 4
                                 text: (blockItem.modelData && blockItem.modelData.content) || ""
                                 font: Tokens.font.body.builders.medium.italic(true).build()
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                                 wrapMode: Text.Wrap
                                 textFormat: Text.MarkdownText
-                                linkColor: root.hasCustomColor ? root.accentColor : Colours.palette.m3primary
+                                linkColor: root.hasCustomColor ? root.accentColor : Colours.palette.primary
                                 onLinkActivated: url => Qt.openUrlExternally(url)
                             }
                         }
@@ -677,12 +678,12 @@ Item {
                             height: implicitHeight
                             radius: Tokens.rounding.medium
                             color: root.hasCustomColor
-                                   ? Qt.tint(Colours.palette.m3surfaceContainerLowest, Qt.alpha(root.accentColor, 0.12))
-                                   : Colours.palette.m3surfaceContainerLowest
+                                   ? Qt.tint(Colours.palette.surfaceContainerLowest, Qt.alpha(root.accentColor, 0.12))
+                                   : Colours.palette.surfaceContainerLowest
                             border.width: 1
                             border.color: codeBlockHover.hovered
-                                          ? (root.hasCustomColor ? root.accentColor : Colours.palette.m3primary)
-                                          : (root.hasCustomColor ? Qt.alpha(root.accentColor, 0.4) : Qt.alpha(Colours.palette.m3outlineVariant, 0.45))
+                                          ? (root.hasCustomColor ? root.accentColor : Colours.palette.primary)
+                                          : (root.hasCustomColor ? Qt.alpha(root.accentColor, 0.4) : Qt.alpha(Colours.palette.outlineVariant, 0.45))
 
                             Behavior on border.color { CAnim {} }
                             Behavior on color { CAnim {} }
@@ -703,8 +704,8 @@ Item {
                                     implicitHeight: 30
                                     height: 30
                                     color: root.hasCustomColor
-                                           ? Qt.tint(Colours.palette.m3surfaceContainerHigh, Qt.alpha(root.accentColor, 0.22))
-                                           : Qt.alpha(Colours.palette.m3surfaceContainerHigh, 0.75)
+                                           ? Qt.tint(Colours.palette.surfaceContainerHigh, Qt.alpha(root.accentColor, 0.22))
+                                           : Qt.alpha(Colours.palette.surfaceContainerHigh, 0.75)
 
                                     RowLayout {
                                         anchors.left: parent.left
@@ -715,14 +716,14 @@ Item {
                                         MaterialIcon {
                                             text: "terminal"
                                             font: Tokens.font.icon.size(13).build()
-                                            color: root.hasCustomColor ? root.accentColor : Colours.palette.m3primary
+                                            color: root.hasCustomColor ? root.accentColor : Colours.palette.primary
                                             opacity: 0.9
                                         }
 
                                         StyledText {
                                             text: qsTr("Code")
                                             font: Tokens.font.label.small
-                                            color: Colours.palette.m3onSurfaceVariant
+                                            color: Colours.palette.onSurfaceVariant
                                             opacity: 0.85
                                         }
                                     }
@@ -741,15 +742,15 @@ Item {
                                         property bool copied: false
 
                                         color: {
-                                            if (copied) return Qt.alpha(root.hasCustomColor ? root.accentColor : Colours.palette.m3primary, 0.25);
-                                            if (copyMouseArea.containsMouse) return Colours.palette.m3surfaceContainerHighest;
-                                            return Qt.alpha(Colours.palette.m3surfaceContainerHigh, 0.5);
+                                            if (copied) return Qt.alpha(root.hasCustomColor ? root.accentColor : Colours.palette.primary, 0.25);
+                                            if (copyMouseArea.containsMouse) return Colours.palette.surfaceContainerHighest;
+                                            return Qt.alpha(Colours.palette.surfaceContainerHigh, 0.5);
                                         }
                                         border.width: 1
                                         border.color: {
-                                            if (copied) return root.hasCustomColor ? root.accentColor : Colours.palette.m3primary;
-                                            if (copyMouseArea.containsMouse) return Colours.palette.m3outline;
-                                            return Qt.alpha(Colours.palette.m3outlineVariant, 0.35);
+                                            if (copied) return root.hasCustomColor ? root.accentColor : Colours.palette.primary;
+                                            if (copyMouseArea.containsMouse) return Colours.palette.outline;
+                                            return Qt.alpha(Colours.palette.outlineVariant, 0.35);
                                         }
 
                                         opacity: copyMouseArea.containsMouse || copyBtn.copied ? 1.0 : (codeBlockHover.hovered ? 0.9 : 0.6)
@@ -766,9 +767,9 @@ Item {
                                             text: copyBtn.copied ? "check" : "content_copy"
                                             font: Tokens.font.icon.size(12).build()
                                             color: {
-                                                if (copyBtn.copied) return root.hasCustomColor ? root.accentColor : Colours.palette.m3primary;
-                                                if (copyMouseArea.containsMouse) return Colours.palette.m3onSurface;
-                                                return Colours.palette.m3onSurfaceVariant;
+                                                if (copyBtn.copied) return root.hasCustomColor ? root.accentColor : Colours.palette.primary;
+                                                if (copyMouseArea.containsMouse) return Colours.palette.onSurface;
+                                                return Colours.palette.onSurfaceVariant;
                                             }
 
                                             Behavior on color { CAnim {} }
@@ -810,7 +811,7 @@ Item {
                                         anchors.bottom: parent.bottom
                                         width: parent.width
                                         height: 1
-                                        color: root.hasCustomColor ? Qt.alpha(root.accentColor, 0.25) : Qt.alpha(Colours.palette.m3outlineVariant, 0.35)
+                                        color: root.hasCustomColor ? Qt.alpha(root.accentColor, 0.25) : Qt.alpha(Colours.palette.outlineVariant, 0.35)
                                     }
                                 }
 
@@ -829,7 +830,7 @@ Item {
                                         text: (blockItem.modelData && blockItem.modelData.content) || ""
                                         font.family: "JetBrains Mono, Fira Code, Monospace"
                                         font.pixelSize: 12
-                                        color: Colours.palette.m3onSurface
+                                        color: Colours.palette.onSurface
                                         wrapMode: Text.Wrap
                                         textFormat: Text.PlainText
                                     }
@@ -846,11 +847,11 @@ Item {
                             implicitHeight: tableCol.implicitHeight
                             radius: Tokens.rounding.medium
                             color: root.hasCustomColor
-                                   ? Qt.tint(Colours.palette.m3surfaceContainerLowest, Qt.alpha(root.accentColor, 0.12))
-                                   : Colours.palette.m3surfaceContainerLowest
+                                   ? Qt.tint(Colours.palette.surfaceContainerLowest, Qt.alpha(root.accentColor, 0.12))
+                                   : Colours.palette.surfaceContainerLowest
                             border.color: root.hasCustomColor
                                           ? Qt.alpha(root.accentColor, 0.45)
-                                          : Qt.alpha(Colours.palette.m3outlineVariant, 0.45)
+                                          : Qt.alpha(Colours.palette.outlineVariant, 0.45)
                             border.width: 1
 
                             Behavior on color { CAnim {} }
@@ -920,8 +921,8 @@ Item {
                                             width: parent.width
                                             height: 44
                                             color: root.hasCustomColor
-                                                   ? Qt.tint(Colours.palette.m3surfaceContainerHigh, Qt.alpha(root.accentColor, 0.25))
-                                                   : Qt.alpha(Colours.palette.m3surfaceContainerHigh, 0.85)
+                                                   ? Qt.tint(Colours.palette.surfaceContainerHigh, Qt.alpha(root.accentColor, 0.25))
+                                                   : Qt.alpha(Colours.palette.surfaceContainerHigh, 0.85)
 
                                             Behavior on color { CAnim {} }
 
@@ -953,7 +954,7 @@ Item {
                                                             }
                                                             text: headerCell.modelData
                                                             font: Tokens.font.body.builders.medium.weight(Font.DemiBold).build()
-                                                            color: root.hasCustomColor ? root.accentColor : Colours.palette.m3primary
+                                                            color: root.hasCustomColor ? root.accentColor : Colours.palette.primary
                                                             textFormat: Text.MarkdownText
                                                             wrapMode: Text.NoWrap
                                                             elide: Text.ElideRight
@@ -966,7 +967,7 @@ Item {
                                                             anchors.top: parent.top
                                                             anchors.bottom: parent.bottom
                                                             width: 1
-                                                            color: root.hasCustomColor ? Qt.alpha(root.accentColor, 0.3) : Qt.alpha(Colours.palette.m3outlineVariant, 0.45)
+                                                            color: root.hasCustomColor ? Qt.alpha(root.accentColor, 0.3) : Qt.alpha(Colours.palette.outlineVariant, 0.45)
                                                             visible: headerCell.index < tableCard.headers.length - 1
                                                         }
                                                     }
@@ -977,7 +978,7 @@ Item {
                                                 anchors.bottom: parent.bottom
                                                 width: parent.width
                                                 height: 1
-                                                color: root.hasCustomColor ? Qt.alpha(root.accentColor, 0.5) : Qt.alpha(Colours.palette.m3outlineVariant, 0.6)
+                                                color: root.hasCustomColor ? Qt.alpha(root.accentColor, 0.5) : Qt.alpha(Colours.palette.outlineVariant, 0.6)
                                             }
                                         }
 
@@ -1033,9 +1034,9 @@ Item {
                                                                 }
                                                                 text: dataCell.modelData
                                                                 font: Tokens.font.body.medium
-                                                                color: Colours.palette.m3onSurface
+                                                                color: Colours.palette.onSurface
                                                                 textFormat: Text.MarkdownText
-                                                                linkColor: root.hasCustomColor ? root.accentColor : Colours.palette.m3primary
+                                                                linkColor: root.hasCustomColor ? root.accentColor : Colours.palette.primary
                                                                 onLinkActivated: url => Qt.openUrlExternally(url)
                                                                 wrapMode: Text.NoWrap
                                                                 elide: Text.ElideRight
@@ -1046,7 +1047,7 @@ Item {
                                                                 anchors.top: parent.top
                                                                 anchors.bottom: parent.bottom
                                                                 width: 1
-                                                                color: root.hasCustomColor ? Qt.alpha(root.accentColor, 0.18) : Qt.alpha(Colours.palette.m3outlineVariant, 0.25)
+                                                                color: root.hasCustomColor ? Qt.alpha(root.accentColor, 0.18) : Qt.alpha(Colours.palette.outlineVariant, 0.25)
                                                                 visible: dataCell.index < tableCard.headers.length - 1
                                                             }
                                                         }
@@ -1057,7 +1058,7 @@ Item {
                                                     anchors.bottom: parent.bottom
                                                     width: parent.width
                                                     height: 1
-                                                    color: root.hasCustomColor ? Qt.alpha(root.accentColor, 0.18) : Qt.alpha(Colours.palette.m3outlineVariant, 0.25)
+                                                    color: root.hasCustomColor ? Qt.alpha(root.accentColor, 0.18) : Qt.alpha(Colours.palette.outlineVariant, 0.25)
                                                     visible: dataRowRect.rowIndex < tableCard.rows.length - 1
                                                 }
                                             }
@@ -1073,8 +1074,8 @@ Item {
                                     implicitHeight: 22
                                     height: 22
                                     color: root.hasCustomColor
-                                           ? Qt.tint(Colours.palette.m3surfaceContainerLow, Qt.alpha(root.accentColor, 0.16))
-                                           : Colours.palette.m3surfaceContainerLow
+                                           ? Qt.tint(Colours.palette.surfaceContainerLow, Qt.alpha(root.accentColor, 0.16))
+                                           : Colours.palette.surfaceContainerLow
 
                                     Behavior on color { CAnim {} }
 
@@ -1083,7 +1084,7 @@ Item {
                                         anchors.left: parent.left
                                         anchors.right: parent.right
                                         height: 1
-                                        color: root.hasCustomColor ? Qt.alpha(root.accentColor, 0.3) : Qt.alpha(Colours.palette.m3outlineVariant, 0.4)
+                                        color: root.hasCustomColor ? Qt.alpha(root.accentColor, 0.3) : Qt.alpha(Colours.palette.outlineVariant, 0.4)
                                     }
 
                                     Item {
@@ -1113,9 +1114,9 @@ Item {
                                             x: scrollProgress * (trackWidth - thumbWidth)
                                             anchors.verticalCenter: parent.verticalCenter
 
-                                            color: thumbMouse.pressed ? (root.hasCustomColor ? root.accentColor : Colours.palette.m3primary) :
-                                                   (thumbMouse.containsMouse ? (root.hasCustomColor ? Qt.lighter(root.accentColor, 1.15) : Colours.palette.m3onSurface) :
-                                                   Qt.alpha(root.hasCustomColor ? root.accentColor : Colours.palette.m3primary, 0.82))
+                                            color: thumbMouse.pressed ? (root.hasCustomColor ? root.accentColor : Colours.palette.primary) :
+                                                   (thumbMouse.containsMouse ? (root.hasCustomColor ? Qt.lighter(root.accentColor, 1.15) : Colours.palette.onSurface) :
+                                                   Qt.alpha(root.hasCustomColor ? root.accentColor : Colours.palette.primary, 0.82))
 
                                             Behavior on color { CAnim {} }
                                         }
@@ -1185,10 +1186,10 @@ Item {
                                 Layout.fillWidth: true
                                 text: (blockItem.modelData && blockItem.modelData.content) || ""
                                 font: Tokens.font.body.medium
-                                color: Colours.palette.m3onSurface
+                                color: Colours.palette.onSurface
                                 wrapMode: Text.Wrap
                                 textFormat: Text.MarkdownText
-                                linkColor: root.hasCustomColor ? root.accentColor : Colours.palette.m3primary
+                                linkColor: root.hasCustomColor ? root.accentColor : Colours.palette.primary
                                 onLinkActivated: url => Qt.openUrlExternally(url)
                             }
                         }
@@ -1206,13 +1207,13 @@ Item {
                                 Layout.topMargin: 1
                                 implicitSize: 22
                                 shape: (blockItem.modelData && blockItem.modelData.shape !== undefined) ? blockItem.modelData.shape : MaterialShape.Circle
-                                color: root.hasCustomColor ? Qt.alpha(root.accentColor, 0.28) : Colours.palette.m3secondaryContainer
+                                color: root.hasCustomColor ? Qt.alpha(root.accentColor, 0.28) : Colours.palette.secondaryContainer
 
                                 StyledText {
                                     anchors.centerIn: parent
                                     text: (blockItem.modelData && blockItem.modelData.number) || "1"
                                     font: Tokens.font.label.small
-                                    color: root.hasCustomColor ? root.accentColor : Colours.palette.m3onSecondaryContainer
+                                    color: root.hasCustomColor ? root.accentColor : Colours.palette.onSecondaryContainer
                                 }
                             }
 
@@ -1221,10 +1222,10 @@ Item {
                                 Layout.fillWidth: true
                                 text: (blockItem.modelData && blockItem.modelData.content) || ""
                                 font: Tokens.font.body.medium
-                                color: Colours.palette.m3onSurface
+                                color: Colours.palette.onSurface
                                 wrapMode: Text.Wrap
                                 textFormat: Text.MarkdownText
-                                linkColor: root.hasCustomColor ? root.accentColor : Colours.palette.m3primary
+                                linkColor: root.hasCustomColor ? root.accentColor : Colours.palette.primary
                                 onLinkActivated: url => Qt.openUrlExternally(url)
                             }
                         }
@@ -1236,10 +1237,10 @@ Item {
                             Layout.fillWidth: true
                             text: (blockItem.modelData && blockItem.modelData.content) || ""
                             font: Tokens.font.body.medium
-                            color: Colours.palette.m3onSurface
+                            color: Colours.palette.onSurface
                             wrapMode: Text.Wrap
                             textFormat: Text.MarkdownText
-                            linkColor: root.hasCustomColor ? root.accentColor : Colours.palette.m3primary
+                            linkColor: root.hasCustomColor ? root.accentColor : Colours.palette.primary
                             onLinkActivated: url => Qt.openUrlExternally(url)
                         }
                     }

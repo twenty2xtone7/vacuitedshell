@@ -11,6 +11,7 @@ import qs.components
 import qs.components.controls
 import qs.components.widgets
 import qs.services
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -170,14 +171,14 @@ Item {
 
                         StyledText {
                             text: `${Time.hourStr}:${Time.minuteStr}`
-                            color: Colours.palette.m3primary
+                            color: Colours.palette.primary
                             font: root.compact ? Tokens.font.label.builders.large.weight(Font.DemiBold).build() : Tokens.font.title.builders.small.weight(Font.DemiBold).build()
                         }
 
                         StyledText {
                             visible: GlobalConfig.services.clockFormat === ClockFormat.TwelveHour
                             text: Time.amPmStr.toLowerCase()
-                            color: Colours.palette.m3primary
+                            color: Colours.palette.primary
                             font: Tokens.font.label.small
                         }
                     }
@@ -186,7 +187,7 @@ Item {
                         visible: !root.compact
                         Layout.alignment: Qt.AlignHCenter
                         text: Time.format("ddd d MMM")
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         font: Tokens.font.label.small
                     }
                 }
@@ -199,7 +200,7 @@ Item {
                 Layout.preferredHeight: Math.round(root.coverSize * 0.65)
                 radius: Tokens.rounding.full
                 opacity: root.clockFocusDivProg * 0.7
-                color: Colours.palette.m3outlineVariant
+                color: Colours.palette.outlineVariant
             }
 
             // 2. Pomodoro Focus Timer Section (Caelestia M3 Style)
@@ -223,12 +224,12 @@ Item {
                         implicitSize: root.coverSize + 2
                         strokeWidth: 3
                         value: FocusTimer.progress
-                        fgColour: FocusTimer.phase === "focus" ? Colours.palette.m3primary : Colours.palette.m3tertiary
+                        fgColour: FocusTimer.phase === "focus" ? Colours.palette.primary : Colours.palette.tertiary
 
                         MaterialIcon {
                             anchors.centerIn: parent
                             text: FocusTimer.running ? FocusTimer.phaseIcon : "pause"
-                            color: FocusTimer.phase === "focus" ? Colours.palette.m3primary : Colours.palette.m3tertiary
+                            color: FocusTimer.phase === "focus" ? Colours.palette.primary : Colours.palette.tertiary
                             fontStyle: Tokens.font.icon.size(root.compact ? 11 : 13).build()
                         }
                     }
@@ -237,8 +238,8 @@ Item {
                         Layout.alignment: Qt.AlignVCenter
                         text: FocusTimer.display
                         color: FocusTimer.running
-                            ? (FocusTimer.phase === "focus" ? Colours.palette.m3primary : Colours.palette.m3tertiary)
-                            : Colours.palette.m3onSurface
+                            ? (FocusTimer.phase === "focus" ? Colours.palette.primary : Colours.palette.tertiary)
+                            : Colours.palette.onSurface
                         font: root.compact
                             ? Tokens.font.label.builders.large.weight(Font.DemiBold).build()
                             : Tokens.font.title.builders.small.weight(Font.DemiBold).build()
@@ -255,11 +256,11 @@ Item {
                         implicitHeight: root.compact ? 18 : 22
                         implicitWidth: Math.min(subjectLabel.implicitWidth + Tokens.padding.small * 2, 110)
                         radius: Tokens.rounding.full
-                        color: FocusTimer.subject !== "" ? Colours.palette.m3secondaryContainer : Colours.tPalette.m3surfaceContainerHigh
+                        color: FocusTimer.subject !== "" ? Colours.palette.secondaryContainer : Colours.tPalette.surfaceContainerHigh
 
                         StateLayer {
                             radius: Tokens.rounding.full
-                            color: FocusTimer.subject !== "" ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
+                            color: FocusTimer.subject !== "" ? Colours.palette.onSecondaryContainer : Colours.palette.onSurface
                             disabled: !((root.expanded || Config.notch.expandMode !== "click") && GlobalConfig.focus.subjects.length > 0)
                             onClicked: FocusTimer.cycleSubject()
                         }
@@ -270,7 +271,7 @@ Item {
                             anchors.centerIn: parent
                             width: Math.min(implicitWidth, 110 - Tokens.padding.small * 2)
                             text: FocusTimer.subject !== "" ? FocusTimer.subject : Tr.tr("General")
-                            color: FocusTimer.subject !== "" ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
+                            color: FocusTimer.subject !== "" ? Colours.palette.onSecondaryContainer : Colours.palette.onSurfaceVariant
                             font: Tokens.font.label.builders.small.weight(Font.Medium).build()
                             elide: Text.ElideRight
                             horizontalAlignment: Text.AlignHCenter
@@ -286,7 +287,7 @@ Item {
                 Layout.preferredHeight: Math.round(root.coverSize * 0.65)
                 radius: Tokens.rounding.full
                 opacity: root.focusMediaDivProg * 0.7
-                color: Colours.palette.m3outlineVariant
+                color: Colours.palette.outlineVariant
             }
 
             // 3. Media Section
@@ -319,7 +320,7 @@ Item {
                         Layout.alignment: Qt.AlignVCenter
                         Layout.maximumWidth: root.compact ? Math.min(Config.notch.maxTitleWidth, 200) : Config.notch.maxTitleWidth
                         text: Config.notch.showArtist && Config.notch.artistFirst ? root.trackArtist : root.trackTitle
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                         font: root.compact ? Tokens.font.label.large : Tokens.font.title.small
                         elide: Text.ElideRight
                     }
@@ -328,7 +329,7 @@ Item {
                         visible: Config.notch.showArtist && root.trackArtist !== "" && root.trackTitle !== ""
                         Layout.alignment: Qt.AlignVCenter
                         text: "-"
-                        color: Colours.palette.m3outlineVariant
+                        color: Colours.palette.outlineVariant
                         font: primaryText.font
                     }
 
@@ -337,7 +338,7 @@ Item {
                         Layout.alignment: Qt.AlignVCenter
                         Layout.maximumWidth: root.compact ? Math.min(Config.notch.maxTitleWidth, 200) : Config.notch.maxTitleWidth
                         text: Config.notch.artistFirst ? root.trackTitle : root.trackArtist
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                         font: primaryText.font
                         elide: Text.ElideRight
                     }
@@ -362,8 +363,8 @@ Item {
                             mirrored: true
                             singleRow: true
                             values: root.spectrum
-                            primaryColor: Colours.palette.m3primary
-                            secondaryColor: Colours.palette.m3primary
+                            primaryColor: Colours.palette.primary
+                            secondaryColor: Colours.palette.primary
                             rounding: Tokens.rounding.full
                             spacing: Math.max(1.5, Math.round(Tokens.spacing.extraSmall / 2))
                             animationDuration: Tokens.anim.durations.expressiveDefaultEffects
@@ -501,7 +502,7 @@ Item {
                     Layout.preferredHeight: 20
                     radius: Tokens.rounding.full
                     opacity: 0.7
-                    color: Colours.palette.m3outlineVariant
+                    color: Colours.palette.outlineVariant
                 }
 
                 // Media Quick Controls (1:1 Caelestia Media.qml ButtonRow style)

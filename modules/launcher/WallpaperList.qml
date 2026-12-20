@@ -3,11 +3,13 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Caelestia.Config
+import Caelestia.Scheme
 import Caelestia
 import qs.components.controls
 import qs.services
 import qs.utils
 import qs.modules.launcher.items
+import qs.modules.launcher.services
 
 PathView {
     id: root
@@ -97,9 +99,9 @@ PathView {
 
         values: {
             if (search) {
-                const allWalls = Wallpapers.query(search);
+                const allWalls = WallpaperSearch.query(search);
                 const targetCategory = contentList.currentWallpaperTab;
-                const baseDir = Paths.wallsdir;
+                const baseDir = LibConfig.wallpapersDir;
                 if (targetCategory === "Main") {
                     return allWalls.filter(w => w.parentDir === baseDir);
                 } else {
@@ -110,11 +112,11 @@ PathView {
                     });
                 }
             } else {
-                return Wallpapers.grouped[contentList.currentWallpaperTab] || [];
+                return WallpaperBridge.grouped[contentList.currentWallpaperTab] || [];
             }
         }
         onValuesChanged: {
-            let idx = search ? 0 : values.findIndex(w => Wallpapers.isCurrent(w.path));
+            let idx = search ? 0 : values.findIndex(w => WallpaperBridge.isCurrent(w.path));
             root.currentIndex = Math.max(0, idx);
             if (values.length > 0 && root.currentIndex >= 0 && root.currentIndex < values.length) {
                 previewTimer.restart();
@@ -122,8 +124,8 @@ PathView {
         }
     }
 
-    Component.onCompleted: currentIndex = Math.max(0, scriptModel.values.findIndex(w => Wallpapers.isCurrent(w.path)))
-    Component.onDestruction: Wallpapers.stopPreview()
+    Component.onCompleted: currentIndex = Math.max(0, scriptModel.values.findIndex(w => WallpaperBridge.isCurrent(w.path)))
+    Component.onDestruction: WallpaperBridge.stopPreview()
 
     Timer {
         id: previewTimer
@@ -131,9 +133,9 @@ PathView {
         onTriggered: {
             if (root.currentItem) {
                 const path = (root.currentItem as WallpaperItem).modelData.path;
-                if (!Wallpapers.showPreview && Wallpapers.isCurrent(path))
+                if (Wallpapers.committed && WallpaperBridge.isCurrent(path))
                     return;
-                Wallpapers.preview(path);
+                WallpaperBridge.preview(path);
             }
         }
     }

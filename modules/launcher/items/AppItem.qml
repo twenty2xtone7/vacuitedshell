@@ -3,6 +3,7 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Widgets
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.components.containers
 import qs.components.effects
@@ -68,7 +69,7 @@ Item {
 
                 text: (root.modelData?.comment || root.modelData?.genericName || root.modelData?.name) ?? ""
                 font: Tokens.font.body.small
-                color: Colours.palette.m3outline
+                color: Colours.palette.outline
 
                 elide: Text.ElideRight
                 width: root.width - icon.width - 80 - Tokens.rounding.extraLargeIncreased
@@ -103,7 +104,7 @@ Item {
             MaterialIcon {
                 anchors.centerIn: parent
                 text: Strings.testRegexList(GlobalConfig.launcher.hiddenApps, root.modelData?.id) ? "visibility_off" : "visibility"
-                color: hideIcon.containsMouse ? Colours.palette.m3primary : Colours.palette.m3outline
+                color: hideIcon.containsMouse ? Colours.palette.primary : Colours.palette.outline
             }
         }
 
@@ -135,7 +136,7 @@ Item {
                 anchors.centerIn: parent
                 text: Strings.testRegexList(GlobalConfig.launcher.favouriteApps, root.modelData?.id) ? "favorite" : "favorite_border"
                 fill: Strings.testRegexList(GlobalConfig.launcher.favouriteApps, root.modelData?.id) ? 1 : 0
-                color: favIcon.containsMouse ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                color: favIcon.containsMouse ? Colours.palette.primary : Colours.palette.onSurfaceVariant
             }
         }
     }

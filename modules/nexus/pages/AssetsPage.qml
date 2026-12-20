@@ -7,6 +7,7 @@ import qs.services
 import qs.utils
 import qs.modules.nexus.common
 import qs.modules.nexus.pages.assets
+import Caelestia.Scheme
 
 // NOTE(fork): lets the shell's own images be changed from the settings instead of by
 // editing the files (or the config) by hand.
@@ -71,7 +72,7 @@ PageBase {
         StyledText {
             Layout.fillWidth: true
             text: qsTr("Custom images or GIFs shown on the power menu and dashboard")
-            color: Colours.palette.m3outline
+            color: Colours.palette.outline
             font: Tokens.font.label.small
             wrapMode: Text.WordWrap
         }
@@ -116,7 +117,7 @@ PageBase {
         StyledText {
             Layout.fillWidth: true
             text: Tr.tr("Images shown where a list is empty")
-            color: Colours.palette.m3outline
+            color: Colours.palette.outline
             font: Tokens.font.label.small
             wrapMode: Text.WordWrap
         }

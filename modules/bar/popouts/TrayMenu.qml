@@ -7,8 +7,8 @@ import Quickshell
 import Quickshell.Widgets
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
-import qs.services
 
 StackView {
     id: root
@@ -124,7 +124,7 @@ StackView {
                 implicitHeight: groupLayout.implicitHeight + Tokens.padding.medium * 2
 
                 radius: Tokens.rounding.medium
-                color: Colours.tPalette.m3surfaceContainer
+                color: Colours.tPalette.surfaceContainer
                 clip: true
 
                 Column {
@@ -204,7 +204,7 @@ StackView {
                                         anchors.leftMargin: icon.active ? Tokens.spacing.medium : 0
 
                                         text: labelMetrics.elidedText
-                                        color: item.modelData.enabled ? Colours.palette.m3onSurface : Colours.palette.m3outline
+                                        color: item.modelData.enabled ? Colours.palette.onSurface : Colours.palette.outline
                                     }
 
                                     property int trayMenuWidth: Tokens.sizes.bar.trayMenuWidth
@@ -229,7 +229,7 @@ StackView {
 
                                         sourceComponent: MaterialIcon {
                                             text: "chevron_right"
-                                            color: item.modelData.enabled ? Colours.palette.m3onSurface : Colours.palette.m3outline
+                                            color: item.modelData.enabled ? Colours.palette.onSurface : Colours.palette.outline
                                         }
                                     }
                                 }
@@ -260,11 +260,11 @@ StackView {
                         anchors.rightMargin: -Tokens.padding.large
 
                         radius: Tokens.rounding.full
-                        color: Colours.palette.m3secondaryContainer
+                        color: Colours.palette.secondaryContainer
 
                         StateLayer {
                             radius: parent.radius
-                            color: Colours.palette.m3onSecondaryContainer
+                            color: Colours.palette.onSecondaryContainer
                             onClicked: root.pop()
                         }
                     }
@@ -277,13 +277,13 @@ StackView {
                         MaterialIcon {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "chevron_left"
-                            color: Colours.palette.m3onSecondaryContainer
+                            color: Colours.palette.onSecondaryContainer
                         }
 
                         StyledText {
                             anchors.verticalCenter: parent.verticalCenter
                             text: Tr.trCtx("Back", "button")
-                            color: Colours.palette.m3onSecondaryContainer
+                            color: Colours.palette.onSecondaryContainer
                         }
                     }
                 }

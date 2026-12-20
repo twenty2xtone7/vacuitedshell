@@ -12,6 +12,7 @@ import qs.components
 import qs.components.controls
 import qs.components.effects
 import qs.services
+import Caelestia.Scheme
 
 StyledRect {
     id: root
@@ -40,13 +41,13 @@ StyledRect {
     readonly property bool hasCustomColor: !!(localColor && localColor !== "none")
 
     readonly property color accentColor: {
-        if (!localColor || localColor === "none") return Colours.palette.m3primary;
+        if (!localColor || localColor === "none") return Colours.palette.primary;
         switch (localColor) {
-            case "secondary": return Colours.palette.m3secondary;
-            case "tertiary": return Colours.palette.m3tertiary;
-            case "pink": return Colours.palette.m3error;
-            case "surface": return Colours.palette.m3outline;
-            default: return Colours.palette.m3primary;
+            case "secondary": return Colours.palette.secondary;
+            case "tertiary": return Colours.palette.tertiary;
+            case "pink": return Colours.palette.error;
+            case "surface": return Colours.palette.outline;
+            default: return Colours.palette.primary;
         }
     }
 
@@ -390,9 +391,9 @@ StyledRect {
                     Layout.alignment: Qt.AlignVCenter
                     text: root.localTitle
                     placeholderText: qsTr("Title")
-                    placeholderTextColor: Colours.palette.m3onSurfaceVariant
+                    placeholderTextColor: Colours.palette.onSurfaceVariant
                     font: Tokens.font.title.medium
-                    color: Colours.palette.m3onSurface
+                    color: Colours.palette.onSurface
                     background: null
                     padding: 0
                     selectByMouse: true
@@ -439,8 +440,8 @@ StyledRect {
                         type: copyFeedbackTimer.running ? ButtonBase.Filled : ButtonBase.Tonal
                         disabled: root.isNoteEmpty
                         opacity: root.isNoteEmpty ? 0.38 : 1.0
-                        activeColour: Colours.palette.m3primary
-                        activeOnColour: Colours.palette.m3onPrimary
+                        activeColour: Colours.palette.primary
+                        activeOnColour: Colours.palette.onPrimary
 
                         Behavior on opacity {
                             Anim { type: Anim.FastEffects }
@@ -477,10 +478,10 @@ StyledRect {
                     IconButton {
                         icon: root.confirmDelete ? "check" : "delete"
                         type: root.confirmDelete ? ButtonBase.Filled : ButtonBase.Tonal
-                        activeColour: root.confirmDelete ? Colours.palette.m3error : Colours.palette.m3secondary
-                        inactiveColour: root.confirmDelete ? Colours.palette.m3error : Colours.palette.m3secondaryContainer
-                        activeOnColour: root.confirmDelete ? Colours.palette.m3onError : Colours.palette.m3onSecondary
-                        inactiveOnColour: root.confirmDelete ? Colours.palette.m3onError : Colours.palette.m3onSecondaryContainer
+                        activeColour: root.confirmDelete ? Colours.palette.error : Colours.palette.secondary
+                        inactiveColour: root.confirmDelete ? Colours.palette.error : Colours.palette.secondaryContainer
+                        activeOnColour: root.confirmDelete ? Colours.palette.onError : Colours.palette.onSecondary
+                        inactiveOnColour: root.confirmDelete ? Colours.palette.onError : Colours.palette.onSecondaryContainer
                         onClicked: {
                             if (!root.confirmDelete) {
                                 root.confirmDelete = true;
@@ -504,11 +505,11 @@ StyledRect {
 
                     Repeater {
                         model: [
-                            { id: "none", color: Colours.palette.m3surfaceContainerHighest },
-                            { id: "primary", color: Colours.palette.m3primary },
-                            { id: "secondary", color: Colours.palette.m3secondary },
-                            { id: "tertiary", color: Colours.palette.m3tertiary },
-                            { id: "pink", color: Colours.palette.m3error }
+                            { id: "none", color: Colours.palette.surfaceContainerHighest },
+                            { id: "primary", color: Colours.palette.primary },
+                            { id: "secondary", color: Colours.palette.secondary },
+                            { id: "tertiary", color: Colours.palette.tertiary },
+                            { id: "pink", color: Colours.palette.error }
                         ]
 
                         delegate: CustomMouseArea {
@@ -531,7 +532,7 @@ StyledRect {
                                 shape: colorDot.isSelected ? MaterialShape.Gem : MaterialShape.Circle
 
                                 color: colorDot.modelData.color
-                                strokeColor: colorDot.isSelected ? Colours.palette.m3onSurface : Qt.alpha(Colours.palette.m3outlineVariant, 0.4)
+                                strokeColor: colorDot.isSelected ? Colours.palette.onSurface : Qt.alpha(Colours.palette.outlineVariant, 0.4)
                                 strokeWidth: colorDot.isSelected ? 1.5 : 1
 
                                 scale: colorDot.containsMouse ? 1.18 : 1.0
@@ -555,7 +556,7 @@ StyledRect {
                                     anchors.centerIn: parent
                                     text: "close"
                                     font: Tokens.font.icon.size(9).build()
-                                    color: colorDot.isSelected ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
+                                    color: colorDot.isSelected ? Colours.palette.onSurface : Colours.palette.onSurfaceVariant
 
                                     Behavior on color {
                                         CAnim {}
@@ -582,13 +583,13 @@ StyledRect {
             clip: true
 
             color: root.hasCustomColor
-                   ? Qt.tint(Colours.tPalette.m3surfaceContainerHigh, Qt.alpha(root.accentColor, 0.22))
-                   : Colours.tPalette.m3surfaceContainerHigh
+                   ? Qt.tint(Colours.tPalette.surfaceContainerHigh, Qt.alpha(root.accentColor, 0.22))
+                   : Colours.tPalette.surfaceContainerHigh
 
             border.width: 1
             border.color: root.hasCustomColor
                           ? Qt.alpha(root.accentColor, 0.45)
-                          : Qt.alpha(Colours.palette.m3outlineVariant, 0.35)
+                          : Qt.alpha(Colours.palette.outlineVariant, 0.35)
 
             Behavior on color {
                 CAnim {}
@@ -716,9 +717,9 @@ StyledRect {
                     width: bodyScrollView.availableWidth
                     text: root.localBody
                     placeholderText: root.currentPlaceholder
-                    placeholderTextColor: Colours.palette.m3onSurfaceVariant
+                    placeholderTextColor: Colours.palette.onSurfaceVariant
                     font: Tokens.font.body.medium
-                    color: Colours.palette.m3onSurface
+                    color: Colours.palette.onSurface
                     wrapMode: TextEdit.Wrap
                     background: null
                     padding: 0

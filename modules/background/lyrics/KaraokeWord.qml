@@ -4,6 +4,7 @@ import QtQuick
 import Caelestia.Config
 import qs.components
 import qs.services
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -15,8 +16,8 @@ Item {
     property string fontFamily: "Sans Serif"
     property real fontPointSize: 16
     property int fontWeight: Font.Bold
-    property color activeColor: Colours.palette.m3primary
-    property color unsungColor: Qt.alpha(Colours.palette.m3onSurface, 0.45)
+    property color activeColor: Colours.palette.primary
+    property color unsungColor: Qt.alpha(Colours.palette.onSurface, 0.45)
     property color glowColor: activeColor
     property real glowBoost: 0.4
     property bool wordLiftEnabled: true

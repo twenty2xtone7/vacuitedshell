@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell.Services.UPower
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.services
 import qs.utils
@@ -53,50 +54,50 @@ Item {
     // Dynamic Caelestia M3 Colors
     readonly property color baseFillColour: {
         if (root.isLowBattery)
-            return Colours.palette.m3error;
+            return Colours.palette.error;
         if (root.charging)
-            return Colours.palette.m3primary;
-        return Colours.palette.m3secondary;
+            return Colours.palette.primary;
+        return Colours.palette.secondary;
     }
 
     readonly property color baseContainerColour: {
         if (root.isLowBattery)
-            return Colours.palette.m3errorContainer;
+            return Colours.palette.errorContainer;
         if (root.charging)
-            return Colours.palette.m3primaryContainer;
-        return Colours.tPalette.m3surfaceContainerHigh;
+            return Colours.palette.primaryContainer;
+        return Colours.tPalette.surfaceContainerHigh;
     }
 
     readonly property color trackAccentColour: {
         if (root.isLowBattery)
-            return Colours.palette.m3onErrorContainer;
+            return Colours.palette.onErrorContainer;
         if (root.charging)
-            return Colours.palette.m3onPrimaryContainer;
-        return Colours.palette.m3primary;
+            return Colours.palette.onPrimaryContainer;
+        return Colours.palette.primary;
     }
 
     readonly property color trackTextColour: {
         if (root.isLowBattery)
-            return Colours.palette.m3onErrorContainer;
+            return Colours.palette.onErrorContainer;
         if (root.charging)
-            return Colours.palette.m3onPrimaryContainer;
-        return Colours.palette.m3onSurface;
+            return Colours.palette.onPrimaryContainer;
+        return Colours.palette.onSurface;
     }
 
     readonly property color fillAccentColour: {
         if (root.isLowBattery)
-            return Colours.palette.m3onError;
+            return Colours.palette.onError;
         if (root.charging)
-            return Colours.palette.m3onPrimary;
-        return Colours.palette.m3primaryContainer;
+            return Colours.palette.onPrimary;
+        return Colours.palette.primaryContainer;
     }
 
     readonly property color fillTextColour: {
         if (root.isLowBattery)
-            return Colours.palette.m3onError;
+            return Colours.palette.onError;
         if (root.charging)
-            return Colours.palette.m3onPrimary;
-        return Colours.palette.m3onSecondary;
+            return Colours.palette.onPrimary;
+        return Colours.palette.onSecondary;
     }
 
     // true shows the clock time ("until 22:30") instead of the time left ("7h 12m left")
@@ -211,15 +212,15 @@ Item {
                         orientation: Gradient.Horizontal
                         GradientStop {
                             position: 0
-                            color: Qt.alpha(Colours.palette.m3onPrimary, 0)
+                            color: Qt.alpha(Colours.palette.onPrimary, 0)
                         }
                         GradientStop {
                             position: 0.5
-                            color: Qt.alpha(Colours.palette.m3onPrimary, 0.22)
+                            color: Qt.alpha(Colours.palette.onPrimary, 0.22)
                         }
                         GradientStop {
                             position: 1
-                            color: Qt.alpha(Colours.palette.m3onPrimary, 0)
+                            color: Qt.alpha(Colours.palette.onPrimary, 0)
                         }
                     }
 
@@ -289,7 +290,7 @@ Item {
                 implicitWidth: child.implicitWidth + Tokens.padding.medium * 2
                 implicitHeight: child.implicitHeight + Tokens.padding.large
 
-                color: Colours.palette.m3error
+                color: Colours.palette.error
                 radius: Tokens.rounding.large
 
                 Column {
@@ -306,14 +307,14 @@ Item {
                             anchors.verticalCenterOffset: -font.pointSize / 10
 
                             text: "warning"
-                            color: Colours.palette.m3onError
+                            color: Colours.palette.onError
                         }
 
                         StyledText {
                             anchors.verticalCenter: parent.verticalCenter
                             // TRANSLATORS: charger or thermal warning: the battery cannot draw full power
                             text: Tr.tr("Performance degraded")
-                            color: Colours.palette.m3onError
+                            color: Colours.palette.onError
                             font: Tokens.font.title.small
                         }
 
@@ -322,7 +323,7 @@ Item {
                             anchors.verticalCenterOffset: -font.pointSize / 10
 
                             text: "warning"
-                            color: Colours.palette.m3onError
+                            color: Colours.palette.onError
                         }
                     }
 
@@ -330,7 +331,7 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
 
                         text: root.perfDegradationToString(PowerProfiles.degradationReason)
-                        color: Colours.palette.m3onError
+                        color: Colours.palette.onError
                     }
                 }
             }
@@ -361,13 +362,13 @@ Item {
             implicitWidth: saver.implicitHeight + (Hardware.isSupported ? cool.implicitHeight + Tokens.spacing.largeIncreased : 0) + balance.implicitHeight + perf.implicitHeight + Tokens.padding.medium * 2 + Tokens.spacing.largeIncreased * 2
             implicitHeight: Math.max(saver.implicitHeight, cool.implicitHeight, balance.implicitHeight, perf.implicitHeight) + Tokens.padding.small
 
-            color: Colours.tPalette.m3surfaceContainer
+            color: Colours.tPalette.surfaceContainer
             radius: Tokens.rounding.full
 
             StyledRect {
                 id: indicator
 
-                color: Colours.palette.m3primary
+                color: Colours.palette.primary
                 radius: Tokens.rounding.full
                 state: profiles.current
 
@@ -481,7 +482,7 @@ Item {
 
         StateLayer {
             radius: Tokens.rounding.full
-            color: profiles.current === parent.icon ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+            color: profiles.current === parent.icon ? Colours.palette.onPrimary : Colours.palette.onSurface
             onClicked: {
                 if (Hardware.isSupported)
                     Hardware.setProfile(profItem.targetProfile);
@@ -498,7 +499,7 @@ Item {
 
             text: parent.icon
             fontStyle: Tokens.font.icon.large
-            color: profiles.current === text ? Colours.palette.m3onPrimary : Colours.palette.m3onSurfaceVariant
+            color: profiles.current === text ? Colours.palette.onPrimary : Colours.palette.onSurfaceVariant
             fill: profiles.current === text ? 1 : 0
 
             Behavior on fill {

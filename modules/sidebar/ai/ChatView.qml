@@ -8,6 +8,7 @@ import qs.components.containers
 import qs.components.controls
 import qs.services
 import "LatexFormatter.js" as LatexFormatter
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -58,7 +59,7 @@ Item {
                 width: Math.min(listView.width * 0.85, footerCol.implicitWidth + Tokens.padding.medium * 2 + 8)
                 height: footerCol.implicitHeight + Tokens.padding.medium * 2
                 radius: Tokens.rounding.large
-                color: Colours.tPalette.m3surfaceContainer
+                color: Colours.tPalette.surfaceContainer
 
                 // Asymmetric corners matching assistant bubbles
                 topLeftRadius: Tokens.rounding.large
@@ -78,7 +79,7 @@ Item {
                         LoadingIndicator {
                             width: 20
                             height: 20
-                            color: Colours.palette.m3primary
+                            color: Colours.palette.primary
                         }
 
                         // M3 Expressive Animated Action Text Wrapper
@@ -90,7 +91,7 @@ Item {
                             StyledText {
                                 id: mainText
                                 text: displayedText
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                                 font: Tokens.font.body.small
 
                                 property string displayedText: AiEngine.currentActionText
@@ -149,7 +150,7 @@ Item {
 
                                 MaterialIcon {
                                     text: "expand_more"
-                                    color: Colours.palette.m3onSurfaceVariant
+                                    color: Colours.palette.onSurfaceVariant
                                     fontStyle: Tokens.font.icon.small
                                     rotation: AiEngine.isThoughtExpanded ? 180 : 0
                                     Behavior on rotation { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
@@ -178,13 +179,13 @@ Item {
                             width: Math.min(implicitWidth, listView.width * 0.85 - Tokens.padding.medium * 2)
                             textFormat: Text.MarkdownText
                             text: LatexFormatter.formatMarkdownWithLatex(AiEngine.currentThoughtText)
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             font: Tokens.font.body.small
                             wrapMode: Text.Wrap
                             readOnly: true
                             selectByMouse: true
-                            selectionColor: Colours.palette.m3primary
-                            selectedTextColor: Colours.palette.m3onPrimary
+                            selectionColor: Colours.palette.primary
+                            selectedTextColor: Colours.palette.onPrimary
                             opacity: AiEngine.isThoughtExpanded ? 1.0 : 0.0
 
                             Behavior on opacity {

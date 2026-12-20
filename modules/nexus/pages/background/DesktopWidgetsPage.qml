@@ -10,6 +10,7 @@ import qs.components.controls
 import qs.services
 import qs.modules.nexus.common
 import qs.modules.background.components
+import Caelestia.Scheme
 
 PageBase {
     id: root
@@ -325,7 +326,7 @@ PageBase {
 
             StyledText {
                 text: qsTr("Widget list")
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
                 font: Tokens.font.label.medium
                 elide: Text.ElideRight
             }
@@ -341,7 +342,7 @@ PageBase {
                 icon: "restart_alt"
                 type: IconButton.Text
                 font: Tokens.font.icon.small
-                inactiveOnColour: Colours.palette.m3tertiary
+                inactiveOnColour: Colours.palette.tertiary
                 Layout.alignment: Qt.AlignVCenter
                 onClicked: {
                     root.widgetsConfig.resetOption("entries");
@@ -360,7 +361,7 @@ PageBase {
             Layout.bottomMargin: Tokens.spacing.extraSmall
             implicitHeight: overrideRow.implicitHeight + Tokens.padding.medium * 2
             radius: Tokens.rounding.large
-            color: Colours.palette.m3errorContainer
+            color: Colours.palette.errorContainer
 
             RowLayout {
                 id: overrideRow
@@ -371,14 +372,14 @@ PageBase {
 
                 MaterialIcon {
                     text: "sync_problem"
-                    color: Colours.palette.m3onErrorContainer
+                    color: Colours.palette.onErrorContainer
                     fontStyle: Tokens.font.icon.medium
                 }
 
                 StyledText {
                     Layout.fillWidth: true
                     text: qsTr("Monitor override active on %1 — widget list edits here are shadowed until synced.").arg(root.overriddenScreens.join(", "))
-                    color: Colours.palette.m3onErrorContainer
+                    color: Colours.palette.onErrorContainer
                     font: Tokens.font.body.small
                     wrapMode: Text.WordWrap
                 }
@@ -572,7 +573,7 @@ PageBase {
             Layout.leftMargin: Tokens.padding.small
             Layout.bottomMargin: Tokens.spacing.extraSmall
             text: root.entryDisplayName(card.modelData)
-            color: Colours.palette.m3primary
+            color: Colours.palette.primary
             font: Tokens.font.label.large
             elide: Text.ElideRight
         }

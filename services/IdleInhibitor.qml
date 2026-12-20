@@ -55,7 +55,7 @@ Singleton {
         }
     }
 
-    IpcHandler {
+    InternalIpc.Handler {
         function isEnabled(): bool {
             return root.active;
         }
@@ -85,5 +85,28 @@ Singleton {
         }
 
         target: "idleInhibitor"
+    }
+
+    InternalIpc.Handler {
+        function isEnabled(): bool {
+            return RuntimeState.inhibitIdle;
+        }
+
+        function toggle(): void {
+            if (root.active)
+                props.mode = root.off;
+            else
+                props.mode = root.preventLockAndSleepMode;
+        }
+
+        function enable(): void {
+            props.mode = root.preventLockAndSleepMode;
+        }
+
+        function disable(): void {
+            props.mode = root.off;
+        }
+
+        target: "idleInhibit"
     }
 }

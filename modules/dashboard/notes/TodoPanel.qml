@@ -11,12 +11,13 @@ import qs.components.controls
 import qs.components.effects
 import qs.services
 import Quickshell
+import Caelestia.Scheme
 
 StyledRect {
     id: root
 
     radius: Tokens.rounding.large
-    color: Colours.tPalette.m3surfaceContainer
+    color: Colours.tPalette.surfaceContainer
     implicitHeight: 480
     clip: true
 
@@ -109,14 +110,14 @@ StyledRect {
                     StyledText {
                         text: root.showTrash ? qsTr("Trash") : qsTr("To-do")
                         font: Tokens.font.title.medium
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                         Layout.maximumWidth: 100
                         elide: Text.ElideRight
                     }
 
                     StyledRect {
                         radius: Tokens.rounding.full
-                        color: Colours.palette.m3surfaceContainerHigh
+                        color: Colours.palette.surfaceContainerHigh
                         implicitHeight: 20
                         implicitWidth: countBadgeText.implicitWidth + 12
 
@@ -128,8 +129,8 @@ StyledRect {
                                   : (root.remainingCount === 0 ? qsTr("All done") : qsTr(`${root.remainingCount} left`))
                             font: Tokens.font.label.small
                             color: root.showTrash
-                                   ? Colours.palette.m3onSurfaceVariant
-                                   : (root.remainingCount === 0 ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant)
+                                   ? Colours.palette.onSurfaceVariant
+                                   : (root.remainingCount === 0 ? Colours.palette.primary : Colours.palette.onSurfaceVariant)
                         }
                     }
 
@@ -148,8 +149,8 @@ StyledRect {
                         visible: root.showTrash && root.generalTrashCount > 0
                         icon: root.confirmEmptyTrash ? "check" : "delete_sweep"
                         type: root.confirmEmptyTrash ? ButtonBase.Filled : ButtonBase.Tonal
-                        inactiveColour: root.confirmEmptyTrash ? Colours.palette.m3error : Colours.palette.m3secondaryContainer
-                        inactiveOnColour: root.confirmEmptyTrash ? Colours.palette.m3onError : Colours.palette.m3onSecondaryContainer
+                        inactiveColour: root.confirmEmptyTrash ? Colours.palette.error : Colours.palette.secondaryContainer
+                        inactiveOnColour: root.confirmEmptyTrash ? Colours.palette.onError : Colours.palette.onSecondaryContainer
                         onClicked: {
                             if (!root.confirmEmptyTrash) {
                                 root.confirmEmptyTrash = true;
@@ -211,7 +212,7 @@ StyledRect {
                     implicitHeight: root.isAdding ? (root.calendarPickerOpen ? 368 : 44) : 0
                     visible: root.isAdding
                     radius: Tokens.rounding.medium
-                    color: Colours.tPalette.m3surfaceContainerHigh
+                    color: Colours.tPalette.surfaceContainerHigh
                     clip: true
 
                     Behavior on implicitHeight {
@@ -235,7 +236,7 @@ StyledRect {
                                 implicitSize: 18
                                 shape: MaterialShape.Square
                                 color: "transparent"
-                                strokeColor: Colours.palette.m3primary
+                                strokeColor: Colours.palette.primary
                                 strokeWidth: 1.5
                             }
 
@@ -244,9 +245,9 @@ StyledRect {
                                 Layout.fillWidth: true
                                 maximumLength: 300
                                 placeholderText: qsTr("Add a new to-do…")
-                                placeholderTextColor: Colours.palette.m3onSurfaceVariant
+                                placeholderTextColor: Colours.palette.onSurfaceVariant
                                 font: Tokens.font.body.medium
-                                color: Colours.palette.m3onSurface
+                                color: Colours.palette.onSurface
                                 background: null
                                 padding: 0
                                 selectByMouse: true
@@ -296,12 +297,12 @@ StyledRect {
                                     radius: Tokens.rounding.full
                                     clip: true
                                     color: root.newTodoRepeating
-                                           ? Colours.palette.m3primary
+                                           ? Colours.palette.primary
                                            : "transparent"
                                     border.width: 1
                                     border.color: root.newTodoRepeating
-                                                  ? Colours.palette.m3primary
-                                                  : Qt.alpha(Colours.palette.m3outlineVariant, 0.5)
+                                                  ? Colours.palette.primary
+                                                  : Qt.alpha(Colours.palette.outlineVariant, 0.5)
 
                                     Behavior on color {
                                         CAnim {}
@@ -316,15 +317,15 @@ StyledRect {
                                             text: "repeat"
                                             fontStyle: Tokens.font.icon.small
                                             color: root.newTodoRepeating
-                                                   ? Colours.palette.m3onPrimary
-                                                   : Colours.palette.m3onSurfaceVariant
+                                                   ? Colours.palette.onPrimary
+                                                   : Colours.palette.onSurfaceVariant
                                         }
 
                                         StyledText {
                                             visible: root.newTodoRepeating
                                             text: qsTr("Repeating")
                                             font: Tokens.font.label.small
-                                            color: Colours.palette.m3onPrimary
+                                            color: Colours.palette.onPrimary
                                         }
                                     }
                                 }
@@ -355,12 +356,12 @@ StyledRect {
                                     radius: Tokens.rounding.full
                                     clip: true
                                     color: root.calendarPickerOpen
-                                           ? Colours.palette.m3primary
-                                           : (root.selectedNewDue.length > 0 ? Colours.palette.m3surfaceContainerHighest : "transparent")
+                                           ? Colours.palette.primary
+                                           : (root.selectedNewDue.length > 0 ? Colours.palette.surfaceContainerHighest : "transparent")
                                     border.width: 1
                                     border.color: root.calendarPickerOpen
-                                                  ? Colours.palette.m3primary
-                                                  : (root.selectedNewDue.length > 0 ? Qt.alpha(Colours.palette.m3primary, 0.5) : Qt.alpha(Colours.palette.m3outlineVariant, 0.5))
+                                                  ? Colours.palette.primary
+                                                  : (root.selectedNewDue.length > 0 ? Qt.alpha(Colours.palette.primary, 0.5) : Qt.alpha(Colours.palette.outlineVariant, 0.5))
 
                                     Behavior on color {
                                         CAnim {}
@@ -375,8 +376,8 @@ StyledRect {
                                             text: root.selectedNewDue.length > 0 ? "event" : "calendar_today"
                                             fontStyle: Tokens.font.icon.small
                                             color: root.calendarPickerOpen
-                                                   ? Colours.palette.m3onPrimary
-                                                   : (root.selectedNewDue.length > 0 ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant)
+                                                   ? Colours.palette.onPrimary
+                                                   : (root.selectedNewDue.length > 0 ? Colours.palette.primary : Colours.palette.onSurfaceVariant)
                                         }
 
                                         StyledText {
@@ -384,8 +385,8 @@ StyledRect {
                                             text: datePickerTrigger.dueInfo ? datePickerTrigger.dueInfo.label : qsTr("Date")
                                             font: Tokens.font.label.small
                                             color: root.calendarPickerOpen
-                                                   ? Colours.palette.m3onPrimary
-                                                   : (root.selectedNewDue.length > 0 ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant)
+                                                   ? Colours.palette.onPrimary
+                                                   : (root.selectedNewDue.length > 0 ? Colours.palette.primary : Colours.palette.onSurfaceVariant)
                                         }
                                     }
                                 }
@@ -517,7 +518,7 @@ StyledRect {
                                 Layout.alignment: Qt.AlignHCenter
                                 text: root.showTrash ? "auto_delete" : "check_circle"
                                 fontStyle: Tokens.font.icon.extraLarge
-                                color: Colours.palette.m3primary
+                                color: Colours.palette.primary
                                 opacity: 0.8
                             }
 
@@ -526,7 +527,7 @@ StyledRect {
                                 horizontalAlignment: Text.AlignHCenter
                                 text: root.showTrash ? qsTr("Trash is empty") : qsTr("All clear for today")
                                 font: Tokens.font.body.medium
-                                color: Colours.palette.m3onSurface
+                                color: Colours.palette.onSurface
                                 wrapMode: Text.Wrap
                             }
 
@@ -539,7 +540,7 @@ StyledRect {
                                       ? qsTr("Completed and removed tasks will appear here")
                                       : qsTr("Tap + to add your first task")
                                 font: Tokens.font.body.small
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                                 wrapMode: Text.Wrap
                             }
                         }
@@ -724,7 +725,7 @@ StyledRect {
                                 StyledRect {
                                     anchors.fill: parent
                                     radius: Tokens.rounding.small
-                                    color: Colours.palette.m3onSurface
+                                    color: Colours.palette.onSurface
                                     opacity: todoRow.isRowHovered ? 0.06 : 0
 
                                     Behavior on opacity {
@@ -765,8 +766,8 @@ StyledRect {
 
                                             shape: isChecked ? todoRow.taskShape : MaterialShape.Square
 
-                                            color: isChecked ? Colours.palette.m3primary : "transparent"
-                                            strokeColor: isChecked ? Colours.palette.m3primary : (checkMouseArea.containsMouse || todoRow.isRowHovered ? Colours.palette.m3primary : Colours.palette.m3outline)
+                                            color: isChecked ? Colours.palette.primary : "transparent"
+                                            strokeColor: isChecked ? Colours.palette.primary : (checkMouseArea.containsMouse || todoRow.isRowHovered ? Colours.palette.primary : Colours.palette.outline)
                                             strokeWidth: isChecked ? 0 : 1.5
 
                                             scale: checkMouseArea.pressed ? 0.88 : (checkMouseArea.containsMouse ? 1.08 : 1.0)
@@ -790,7 +791,7 @@ StyledRect {
                                                 anchors.centerIn: parent
                                                 text: "check"
                                                 fontStyle: Tokens.font.icon.small
-                                                color: Colours.palette.m3onPrimary
+                                                color: Colours.palette.onPrimary
                                                 visible: opacity > 0
                                                 opacity: checkShape.isChecked ? 1 : 0
                                                 scale: checkShape.isChecked ? 1.0 : 0.4
@@ -840,7 +841,7 @@ StyledRect {
                                                     width: textContainer.isMarqueeActive ? implicitWidth : parent.width
                                                     text: todoRow.modelData ? (todoRow.modelData.title || "") : ""
                                                     font: Tokens.font.body.medium
-                                                    color: (todoRow.isDone || root.showTrash || todoRow.isScratching) ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3onSurface
+                                                    color: (todoRow.isDone || root.showTrash || todoRow.isScratching) ? Colours.palette.onSurfaceVariant : Colours.palette.onSurface
                                                     opacity: (todoRow.isDone || root.showTrash) ? 0.7 : 1.0
                                                     elide: textContainer.isMarqueeActive ? Text.ElideNone : Text.ElideRight
                                                     maximumLineCount: 1
@@ -874,7 +875,7 @@ StyledRect {
                                                     frequency: Math.max(2, Math.round(width / 24))
                                                     fullLength: width
                                                     value: isActionActive ? todoRow.scratchProgress : 1.0
-                                                    color: todoRow.isDeleting ? Colours.palette.m3error : (isActionActive ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant)
+                                                    color: todoRow.isDeleting ? Colours.palette.error : (isActionActive ? Colours.palette.primary : Colours.palette.onSurfaceVariant)
                                                     opacity: isActionActive ? 1.0 : 0.7
 
                                                     Anim on waveProgress {
@@ -947,7 +948,7 @@ StyledRect {
                                         radius: Tokens.rounding.full
                                         implicitHeight: 20
                                         implicitWidth: streakDetailRow.implicitWidth + 12
-                                        color: Colours.palette.m3tertiaryContainer
+                                        color: Colours.palette.tertiaryContainer
 
                                         HoverHandler {
                                             id: streakPillHover
@@ -963,15 +964,15 @@ StyledRect {
                                                 Layout.alignment: Qt.AlignVCenter
                                                 implicitWidth: 18
                                                 implicitHeight: 18
-                                                outerColor: Colours.palette.m3onTertiaryContainer
-                                                innerColor: Colours.palette.m3tertiaryContainer
+                                                outerColor: Colours.palette.onTertiaryContainer
+                                                innerColor: Colours.palette.tertiaryContainer
                                                 autoplay: todoRow.isRowHovered || streakPillHover.hovered
                                             }
 
                                             StyledText {
                                                 text: todoRow.modelData ? String(todoRow.modelData.streak || 0) : "0"
                                                 font: Tokens.font.label.small
-                                                color: Colours.palette.m3onTertiaryContainer
+                                                color: Colours.palette.onTertiaryContainer
                                             }
                                         }
                                     }
@@ -983,14 +984,14 @@ StyledRect {
                                         radius: Tokens.rounding.full
                                         implicitHeight: 20
                                         implicitWidth: repeatingPillText.implicitWidth + 12
-                                        color: Colours.palette.m3tertiaryContainer
+                                        color: Colours.palette.tertiaryContainer
 
                                         StyledText {
                                             id: repeatingPillText
                                             anchors.centerIn: parent
                                             text: qsTr("Repeating")
                                             font: Tokens.font.label.small
-                                            color: Colours.palette.m3onTertiaryContainer
+                                            color: Colours.palette.onTertiaryContainer
                                         }
                                     }
 
@@ -1001,14 +1002,14 @@ StyledRect {
                                         radius: Tokens.rounding.full
                                         implicitHeight: 20
                                         implicitWidth: resettingText.implicitWidth + 12
-                                        color: Qt.alpha(Colours.palette.m3secondary, 0.22)
+                                        color: Qt.alpha(Colours.palette.secondary, 0.22)
 
                                         StyledText {
                                             id: resettingText
                                             anchors.centerIn: parent
                                             text: NotesStore.getResettingTimeText()
                                             font: Tokens.font.label.small
-                                            color: Colours.palette.m3secondary
+                                            color: Colours.palette.secondary
                                         }
                                     }
 
@@ -1020,12 +1021,12 @@ StyledRect {
                                         implicitHeight: 20
                                         implicitWidth: dueText.implicitWidth + 12
                                         color: {
-                                            if (!todoRow.duePillInfo) return Colours.palette.m3surfaceContainerHighest;
+                                            if (!todoRow.duePillInfo) return Colours.palette.surfaceContainerHighest;
                                             switch (todoRow.duePillInfo.status) {
-                                                case "overdue": return Colours.palette.m3error;
-                                                case "today": return Colours.palette.m3tertiary;
-                                                case "tomorrow": return Colours.palette.m3secondary;
-                                                default: return Colours.palette.m3surfaceContainerHighest;
+                                                case "overdue": return Colours.palette.error;
+                                                case "today": return Colours.palette.tertiary;
+                                                case "tomorrow": return Colours.palette.secondary;
+                                                default: return Colours.palette.surfaceContainerHighest;
                                             }
                                         }
 
@@ -1035,12 +1036,12 @@ StyledRect {
                                             text: todoRow.duePillInfo ? todoRow.duePillInfo.label : ""
                                             font: Tokens.font.label.small
                                             color: {
-                                                if (!todoRow.duePillInfo) return Colours.palette.m3onSurfaceVariant;
+                                                if (!todoRow.duePillInfo) return Colours.palette.onSurfaceVariant;
                                                 switch (todoRow.duePillInfo.status) {
-                                                    case "overdue": return Colours.palette.m3onError;
-                                                    case "today": return Colours.palette.m3onTertiary;
-                                                    case "tomorrow": return Colours.palette.m3onSecondary;
-                                                    default: return Colours.palette.m3onSurfaceVariant;
+                                                    case "overdue": return Colours.palette.onError;
+                                                    case "today": return Colours.palette.onTertiary;
+                                                    case "tomorrow": return Colours.palette.onSecondary;
+                                                    default: return Colours.palette.onSurfaceVariant;
                                                 }
                                             }
                                         }
@@ -1106,13 +1107,13 @@ StyledRect {
                                 MaterialIcon {
                                     text: "repeat"
                                     fontStyle: Tokens.font.icon.small
-                                    color: Colours.palette.m3tertiary
+                                    color: Colours.palette.tertiary
                                 }
 
                                 StyledText {
                                     text: qsTr(`Repeating Habits (${root.repeatingTrashList.length})`)
                                     font: Tokens.font.label.medium
-                                    color: Colours.palette.m3tertiary
+                                    color: Colours.palette.tertiary
                                 }
                             }
 
@@ -1129,7 +1130,7 @@ StyledRect {
                             Layout.topMargin: 6
                             Layout.bottomMargin: 6
                             implicitHeight: 1
-                            color: Colours.palette.m3outlineVariant
+                            color: Colours.palette.outlineVariant
                             opacity: 0.3
                             visible: root.showTrash && root.repeatingTrashList.length > 0 && root.generalTrashList.length > 0
                         }
@@ -1149,13 +1150,13 @@ StyledRect {
                                 MaterialIcon {
                                     text: "delete_outline"
                                     fontStyle: Tokens.font.icon.small
-                                    color: Colours.palette.m3onSurfaceVariant
+                                    color: Colours.palette.onSurfaceVariant
                                 }
 
                                 StyledText {
                                     text: qsTr(`General (${root.generalTrashList.length})`)
                                     font: Tokens.font.label.medium
-                                    color: Colours.palette.m3onSurfaceVariant
+                                    color: Colours.palette.onSurfaceVariant
                                 }
                             }
 

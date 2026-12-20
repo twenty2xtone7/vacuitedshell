@@ -10,6 +10,7 @@
 
 #include "imagecache.hpp"
 #include "ktxencoder.hpp"
+#include "remotecache.hpp"
 
 namespace {
 
@@ -18,8 +19,6 @@ Q_LOGGING_CATEGORY(lcVisual, "caelestia.multimedia.visual", QtInfoMsg)
 } // namespace
 
 namespace caelestia::shell::multimedia {
-
-using Qt::StringLiterals::operator""_s;
 
 namespace {
 
@@ -50,6 +49,11 @@ VisualSource::VisualSource(QObject* parent)
     QObject::connect(&m_unloadTimer, &QTimer::timeout, this, [this] {
         m_position = m_player.position();
         unload();
+    });
+
+    QObject::connect(RemoteCache::instance(), &RemoteCache::updated, this, [this](const QUrl& url, const QUrl& file) {
+        if (QUrl(m_source) == url)
+            setLocalPath(file.toLocalFile());
     });
 }
 
@@ -97,18 +101,40 @@ void VisualSource::setSource(const QString& source) {
     m_source = source;
     emit sourceChanged();
 
-    const auto path = localPath();
-    const auto provider = QUrl(m_source).scheme() == u"image"_s;
-    const auto mime = path.isEmpty() || provider ? QString() : QMimeDatabase().mimeTypeForFile(path).name();
+    const QUrl url(m_source);
+    if (RemoteCache::isRemote(url)) {
+        m_localPath.clear();
+        load();
+        RemoteCache::instance()->fetch(url).then(this, [this, url](const QUrl& file) {
+            if (QUrl(m_source) == url)
+                setLocalPath(file.toLocalFile());
+        });
+    } else {
+        m_localPath = url.isLocalFile() ? url.toLocalFile() : m_source;
+        load();
+    }
+}
+
+void VisualSource::setLocalPath(const QString& path) {
+    if (m_localPath == path)
+        return;
+
+    m_localPath = path;
+    load();
+}
+
+void VisualSource::load() {
+    const auto provider = QUrl(m_source).scheme() == u"image";
+    const auto mime =
+        m_localPath.isEmpty() || provider ? QString() : QMimeDatabase().mimeTypeForFile(m_localPath).name();
     // We don't use the mime type for svg checking because Qt doesn't.
     // See QQuickPixmap::isScalableImageFormat.
     const auto prettyPath = QUrl(m_source).path(QUrl::PrettyDecoded);
-    m_scalable =
-        provider || prettyPath.endsWith(u"svg"_s) || prettyPath.endsWith(u"svgz"_s) || prettyPath.endsWith(u"pdf"_s);
+    m_scalable = provider || prettyPath.endsWith(u"svg") || prettyPath.endsWith(u"svgz") || prettyPath.endsWith(u"pdf");
 
-    if (mime.startsWith(u"video/"_s))
+    if (mime.startsWith(u"video/"))
         setType(Type::Live);
-    else if (provider || mime.startsWith(u"image/"_s) || mime == u"application/pdf"_s)
+    else if (provider || mime.startsWith(u"image/") || mime == u"application/pdf")
         setType(Type::Still);
     else
         setType(Type::Unknown);
@@ -296,7 +322,7 @@ void VisualSource::refresh() {
         updateImageRect();
     });
 
-    const auto path = localPath();
+    const auto& path = m_localPath;
     if (path.isEmpty()) {
         setImagePath({});
         return;
@@ -329,8 +355,8 @@ void VisualSource::refresh() {
 
 void VisualSource::loadBucket(const QSize& bucket) {
     auto* const cache = ImageCache::instance();
-    const auto path = localPath();
-    const auto cached = cache->lookup(m_key);
+    const auto& path = m_localPath;
+    const auto cached = cache->lookupSync(m_key);
 
     m_textureSize = bucket;
 
@@ -365,7 +391,7 @@ void VisualSource::loadBucket(const QSize& bucket) {
 }
 
 void VisualSource::onPreviewStored() {
-    m_preview = ImageCache::instance()->lookup(m_key);
+    m_preview = ImageCache::instance()->lookupSync(m_key);
     if (!m_videoReady && !m_preview.isEmpty())
         setImagePath(m_preview);
 }
@@ -401,7 +427,7 @@ void VisualSource::onMediaStatusChanged(QMediaPlayer::MediaStatus status) {
 }
 
 void VisualSource::syncPlayer() {
-    const auto url = m_type == Type::Live ? QUrl::fromLocalFile(localPath()) : QUrl();
+    const auto url = m_type == Type::Live ? QUrl::fromLocalFile(m_localPath) : QUrl();
     if (!m_player.source().isEmpty() && m_player.source() != url)
         unload();
 
@@ -458,13 +484,10 @@ void VisualSource::unload() {
     m_player.setSource({});
 }
 
-QString VisualSource::localPath() const {
-    const QUrl url(m_source);
-    return url.isLocalFile() ? url.toLocalFile() : m_source;
-}
-
 QUrl VisualSource::rawUrl() const {
     const QUrl url(m_source);
+    if (RemoteCache::isRemote(url))
+        return QUrl::fromLocalFile(m_localPath);
     return url.isLocalFile() || !url.scheme().isEmpty() ? url : QUrl::fromLocalFile(m_source);
 }
 

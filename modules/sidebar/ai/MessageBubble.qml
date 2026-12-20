@@ -8,6 +8,7 @@ import Caelestia.Config
 import qs.components
 import qs.services
 import "LatexFormatter.js" as LatexFormatter
+import Caelestia.Scheme
 
 Item {
     id: delegateItem
@@ -58,7 +59,7 @@ Item {
         width: Math.min(maxBubbleWidth, bubbleLayout.implicitWidth + Tokens.padding.medium * 2 + 8)
         height: bubbleLayout.implicitHeight + Tokens.padding.medium * 2
         radius: Tokens.rounding.large
-        color: delegateItem.isUser ? Colours.palette.m3primary : Colours.tPalette.m3surfaceContainer
+        color: delegateItem.isUser ? Colours.palette.primary : Colours.tPalette.surfaceContainer
 
         // Asymmetric Material 3 message corners
         topLeftRadius: Tokens.rounding.large
@@ -89,14 +90,14 @@ Item {
 
                     StyledText {
                         text: qsTr("Thought Process")
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         font: Tokens.font.body.small
                     }
 
                     MaterialIcon {
                         id: thoughtArrow
                         text: "expand_more"
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         fontStyle: Tokens.font.icon.small
                         rotation: bubbleLayout.isExpanded ? 180 : 0
                         Behavior on rotation { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
@@ -135,13 +136,13 @@ Item {
                     }
 
                     text: delegateItem.isFinished ? fullThought : fullThought + (cursorVisible ? "▌" : "")
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     font: Tokens.font.body.small
                     wrapMode: Text.Wrap
                     readOnly: true
                     selectByMouse: true
-                    selectionColor: Colours.palette.m3primary
-                    selectedTextColor: Colours.palette.m3onPrimary
+                    selectionColor: Colours.palette.primary
+                    selectedTextColor: Colours.palette.onPrimary
                     opacity: bubbleLayout.isExpanded ? 1.0 : 0.0
 
                     Behavior on opacity {
@@ -170,13 +171,13 @@ Item {
                 }
 
                 text: delegateItem.isFinished ? fullText : fullText + (cursorVisible ? "▌" : "")
-                color: delegateItem.isUser ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+                color: delegateItem.isUser ? Colours.palette.onPrimary : Colours.palette.onSurface
                 font: Tokens.font.body.small
                 wrapMode: Text.Wrap
                 readOnly: true
                 selectByMouse: true
-                selectionColor: Colours.palette.m3primary
-                selectedTextColor: Colours.palette.m3onPrimary
+                selectionColor: Colours.palette.primary
+                selectedTextColor: Colours.palette.onPrimary
                 onLinkActivated: link => Qt.openUrlExternally(link)
 
                 MouseArea {

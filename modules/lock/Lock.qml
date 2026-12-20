@@ -95,7 +95,7 @@ Scope {
         onPressed: SessionManager.unlockRequested()
     }
 
-    IpcHandler {
+    InternalIpc.Handler {
         function lock(): void {
             SessionManager.lockRequested();
         }

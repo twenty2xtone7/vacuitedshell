@@ -12,6 +12,7 @@ import qs.services
 import qs.utils
 import qs.modules.bar.components as BarComponents
 import "Dial.js" as Dial
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -26,7 +27,7 @@ Item {
     readonly property bool hubEnabled: Config.session.powerHub === true
     readonly property bool opened: hubEnabled && screenState.session && Config.session.enabled
     readonly property bool blurActive: Config.session.powerHubBlur !== false && !GameMode.enabled && !GlobalConfig.appearance.pitchBlack
-    readonly property bool translucentBg: blurActive || Colours.transparency.enabled
+    readonly property bool translucentBg: blurActive || Tokens.transparency.enabled
     property bool prepared: false
     property bool presenting: false
     property bool cursorReady: false
@@ -44,7 +45,7 @@ Item {
     readonly property Item powerGlyph: powerSource?.glyph ?? null
     readonly property string actionTitle: (view.item as PowerView)?.action?.title ?? Tr.tr("Session")
     readonly property string actionIcon: (view.item as PowerView)?.action?.icon ?? "power_settings_new"
-    readonly property color actionColour: (view.item as PowerView)?.accent ?? Colours.palette.m3primary
+    readonly property color actionColour: (view.item as PowerView)?.accent ?? Colours.palette.primary
 
     readonly property string barPosition: Config.bar.position
     readonly property bool horizontalBar: barPosition === "top" || barPosition === "bottom"
@@ -324,7 +325,7 @@ Item {
             borderThickness: Config.border.thickness
             borderRounding: Config.border.rounding
             transparentMode: root.translucentBg
-            lightSurface: Colours.light
+            lightSurface: (Colours.mode === Colours.Light)
 
             useVacuitedLogo: root.useVacuitedLogo
             mascotPath: root.mascotPath
@@ -334,21 +335,21 @@ Item {
             baseColour: GlobalConfig.appearance.pitchBlack
                 ? "#000000"
                 : (root.blurActive
-                    ? Qt.alpha(Colours.palette.m3surface, Colours.transparency.enabled ? Math.max(0.42, Colours.transparency.base + 0.04) : (Colours.light ? 0.68 : 0.58))
-                    : (Colours.transparency.enabled
-                        ? Qt.alpha(Colours.palette.m3surface, Math.max(0.42, Colours.transparency.base + 0.04))
-                        : Colours.palette.m3surface))
+                    ? Qt.alpha(Colours.palette.surface, Tokens.transparency.enabled ? Math.max(0.42, Tokens.transparency.base + 0.04) : ((Colours.mode === Colours.Light) ? 0.68 : 0.58))
+                    : (Tokens.transparency.enabled
+                        ? Qt.alpha(Colours.palette.surface, Math.max(0.42, Tokens.transparency.base + 0.04))
+                        : Colours.palette.surface))
             panelColour: root.blurActive
-                ? Qt.alpha(Colours.palette.m3surfaceContainerLow, Colours.transparency.enabled ? Math.max(0.50, Colours.transparency.base + 0.14) : (Colours.light ? 0.62 : 0.50))
-                : (Colours.transparency.enabled
-                    ? Qt.alpha(Colours.palette.m3surfaceContainerLow, Math.max(0.56, Colours.transparency.base + 0.18))
-                    : Colours.palette.m3surfaceContainerLow)
+                ? Qt.alpha(Colours.palette.surfaceContainerLow, Tokens.transparency.enabled ? Math.max(0.50, Tokens.transparency.base + 0.14) : ((Colours.mode === Colours.Light) ? 0.62 : 0.50))
+                : (Tokens.transparency.enabled
+                    ? Qt.alpha(Colours.palette.surfaceContainerLow, Math.max(0.56, Tokens.transparency.base + 0.18))
+                    : Colours.palette.surfaceContainerLow)
             panelEdgeColour: root.blurActive
-                ? Qt.alpha(Colours.palette.m3surfaceContainerHigh, Colours.transparency.enabled ? Math.max(0.58, Colours.transparency.base + 0.22) : (Colours.light ? 0.72 : 0.62))
-                : (Colours.transparency.enabled
-                    ? Qt.alpha(Colours.palette.m3surfaceContainerHigh, Math.max(0.64, Colours.transparency.base + 0.26))
-                    : Colours.palette.m3surfaceContainerHigh)
-            optionColour: Colours.tPalette.m3surfaceContainerHigh
+                ? Qt.alpha(Colours.palette.surfaceContainerHigh, Tokens.transparency.enabled ? Math.max(0.58, Tokens.transparency.base + 0.22) : ((Colours.mode === Colours.Light) ? 0.72 : 0.62))
+                : (Tokens.transparency.enabled
+                    ? Qt.alpha(Colours.palette.surfaceContainerHigh, Math.max(0.64, Tokens.transparency.base + 0.26))
+                    : Colours.palette.surfaceContainerHigh)
+            optionColour: Colours.tPalette.surfaceContainerHigh
 
             railWidth: root.railWidth
             horizontalBar: root.horizontalBar
@@ -358,7 +359,7 @@ Item {
             dialExpansion: motion.expansion
             handleMorph: motion.expansion
             normalPowerFont: root.powerGlyph?.font ?? Tokens.font.icon.small
-            normalPowerColour: root.powerGlyph?.color ?? Colours.palette.m3error
+            normalPowerColour: root.powerGlyph?.color ?? Colours.palette.error
             reveal: root.reveal
             backdropReveal: motion.backdropReveal
             contentReveal: motion.contentReveal

@@ -10,6 +10,7 @@ import qs.components.containers
 import qs.components.controls
 import qs.services
 import qs.modules.nexus.common
+import Caelestia.Scheme
 
 PageBase {
     id: root
@@ -106,10 +107,10 @@ PageBase {
                         Layout.fillWidth: false
                         radius: Tokens.rounding.full
                         color: Updates.lastError !== ""
-                            ? Colours.palette.m3errorContainer
+                            ? Colours.palette.errorContainer
                             : Updates.hasAnyUpdate
-                                ? Colours.palette.m3primaryContainer
-                                : Colours.palette.m3secondaryContainer
+                                ? Colours.palette.primaryContainer
+                                : Colours.palette.secondaryContainer
 
                         MaterialIcon {
                             anchors.centerIn: parent
@@ -127,10 +128,10 @@ PageBase {
                                                 ? "sync_problem"
                                                 : "check_circle"
                             color: Updates.lastError !== ""
-                                ? Colours.palette.m3onErrorContainer
+                                ? Colours.palette.onErrorContainer
                                 : Updates.hasAnyUpdate
-                                    ? Colours.palette.m3onPrimaryContainer
-                                    : Colours.palette.m3onSecondaryContainer
+                                    ? Colours.palette.onPrimaryContainer
+                                    : Colours.palette.onSecondaryContainer
                         }
                     }
 
@@ -162,7 +163,7 @@ PageBase {
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
                             elide: Text.ElideRight
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             font: Tokens.font.body.small
                             text: {
                                 const checked = qsTr("Checked %1").arg(root.formatRelativeTime(Updates.lastCheckedIso));
@@ -254,7 +255,7 @@ PageBase {
                     visible: !Updates.updating && !Updates.hasAnyUpdate && Updates.baselineMissing && Updates.lastError === ""
                     Layout.fillWidth: true
                     radius: Tokens.rounding.large
-                    color: Colours.layer(Colours.palette.m3surfaceContainerHigh, 1)
+                    color: Colours.layer(Colours.palette.surfaceContainerHigh, 1)
                     implicitHeight: baselineRow.implicitHeight + Tokens.padding.medium * 2
 
                     RowLayout {
@@ -266,7 +267,7 @@ PageBase {
                         MaterialIcon {
                             text: "info"
                             fontStyle: Tokens.font.icon.medium
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                         }
 
                         StyledText {
@@ -274,7 +275,7 @@ PageBase {
                             Layout.minimumWidth: 0
                             wrapMode: Text.WordWrap
                             font: Tokens.font.body.small
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             text: qsTr("No install baseline recorded yet. Click Mark synced if you're already up to date, or Reinstall latest to pull origin/main.")
                         }
                     }
@@ -284,7 +285,7 @@ PageBase {
                     visible: Updates.lastError !== ""
                     Layout.fillWidth: true
                     radius: Tokens.rounding.large
-                    color: Colours.palette.m3errorContainer
+                    color: Colours.palette.errorContainer
                     implicitHeight: errRow.implicitHeight + Tokens.padding.medium * 2
 
                     RowLayout {
@@ -296,7 +297,7 @@ PageBase {
                         MaterialIcon {
                             text: "error"
                             fontStyle: Tokens.font.icon.medium
-                            color: Colours.palette.m3onErrorContainer
+                            color: Colours.palette.onErrorContainer
                         }
 
                         StyledText {
@@ -304,7 +305,7 @@ PageBase {
                             Layout.minimumWidth: 0
                             wrapMode: Text.WordWrap
                             font: Tokens.font.body.small
-                            color: Colours.palette.m3onErrorContainer
+                            color: Colours.palette.onErrorContainer
                             text: Updates.lastError
                         }
 
@@ -322,7 +323,7 @@ PageBase {
                     visible: Boolean(Updates.shellInfo?.touchesDeps) || Boolean(Updates.cliInfo?.touchesDeps)
                     Layout.fillWidth: true
                     radius: Tokens.rounding.large
-                    color: Colours.palette.m3tertiaryContainer
+                    color: Colours.palette.tertiaryContainer
                     implicitHeight: depsRow.implicitHeight + Tokens.padding.medium * 2
 
                     RowLayout {
@@ -334,7 +335,7 @@ PageBase {
                         MaterialIcon {
                             text: "info"
                             fontStyle: Tokens.font.icon.medium
-                            color: Colours.palette.m3onTertiaryContainer
+                            color: Colours.palette.onTertiaryContainer
                         }
 
                         StyledText {
@@ -342,7 +343,7 @@ PageBase {
                             Layout.minimumWidth: 0
                             wrapMode: Text.WordWrap
                             font: Tokens.font.body.small
-                            color: Colours.palette.m3onTertiaryContainer
+                            color: Colours.palette.onTertiaryContainer
                             text: qsTr("Incoming changes update dependencies in install.sh. Package installs stay manual—review install.sh if new packages are required.")
                         }
                     }
@@ -352,7 +353,7 @@ PageBase {
                     visible: Updates.systemSyncNeeded && !Updates.updating
                     Layout.fillWidth: true
                     radius: Tokens.rounding.large
-                    color: Colours.palette.m3secondaryContainer
+                    color: Colours.palette.secondaryContainer
                     implicitHeight: sysSyncRow.implicitHeight + Tokens.padding.medium * 2
 
                     RowLayout {
@@ -364,7 +365,7 @@ PageBase {
                         MaterialIcon {
                             text: "admin_panel_settings"
                             fontStyle: Tokens.font.icon.medium
-                            color: Colours.palette.m3onSecondaryContainer
+                            color: Colours.palette.onSecondaryContainer
                         }
 
                         StyledText {
@@ -372,7 +373,7 @@ PageBase {
                             Layout.minimumWidth: 0
                             wrapMode: Text.WordWrap
                             font: Tokens.font.body.small
-                            color: Colours.palette.m3onSecondaryContainer
+                            color: Colours.palette.onSecondaryContainer
                             text: {
                                 const items = Updates.systemSyncReasons.length > 0
                                     ? Updates.systemSyncReasons.join(", ")
@@ -448,9 +449,9 @@ PageBase {
                     selectByMouse: true
                     wrapMode: TextEdit.Wrap
                     font: Tokens.font.mono.small
-                    color: Colours.palette.m3onSurfaceVariant
-                    selectionColor: Colours.palette.m3primaryContainer
-                    selectedTextColor: Colours.palette.m3onPrimaryContainer
+                    color: Colours.palette.onSurfaceVariant
+                    selectionColor: Colours.palette.primaryContainer
+                    selectedTextColor: Colours.palette.onPrimaryContainer
                     text: Updates.logLines.map(e => e.line).join("\n")
 
                     onTextChanged: {
@@ -501,7 +502,7 @@ PageBase {
                     MaterialIcon {
                         text: "history"
                         fontStyle: root.Tokens.font.icon.medium
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                     }
 
                     ColumnLayout {
@@ -525,20 +526,20 @@ PageBase {
                                 implicitWidth: abiLabel.implicitWidth + root.Tokens.padding.small * 2
                                 implicitHeight: abiLabel.implicitHeight + root.Tokens.padding.extraSmall
                                 color: bakRow.modelData.pluginAbiMatch === false
-                                    ? Colours.palette.m3errorContainer
+                                    ? Colours.palette.errorContainer
                                     : bakRow.modelData.pluginAbiMatch === true
-                                        ? Colours.palette.m3secondaryContainer
-                                        : Colours.layer(Colours.palette.m3surfaceContainerHighest, 1)
+                                        ? Colours.palette.secondaryContainer
+                                        : Colours.layer(Colours.palette.surfaceContainerHighest, 1)
 
                                 StyledText {
                                     id: abiLabel
                                     anchors.centerIn: parent
                                     font: root.Tokens.font.label.small
                                     color: bakRow.modelData.pluginAbiMatch === false
-                                        ? Colours.palette.m3onErrorContainer
+                                        ? Colours.palette.onErrorContainer
                                         : bakRow.modelData.pluginAbiMatch === true
-                                            ? Colours.palette.m3onSecondaryContainer
-                                            : Colours.palette.m3onSurfaceVariant
+                                            ? Colours.palette.onSecondaryContainer
+                                            : Colours.palette.onSurfaceVariant
                                     text: bakRow.modelData.pluginAbiMatch === false
                                         ? qsTr("Plugin SHA differs · QML only")
                                         : bakRow.modelData.pluginAbiMatch === true
@@ -557,7 +558,7 @@ PageBase {
                             Layout.minimumWidth: 0
                             elide: Text.ElideRight
                             font: root.Tokens.font.label.small
-                            color: Colours.palette.m3outline
+                            color: Colours.palette.outline
                             text: {
                                 const sha = bakRow.modelData.shellShort ? `Commit ${bakRow.modelData.shellShort}` : qsTr("Unrecorded commit");
                                 const dateStr = root.formatRelativeTime(bakRow.modelData.createdAt);
@@ -668,14 +669,14 @@ PageBase {
                     Layout.preferredHeight: 36
                     Layout.fillWidth: false
                     radius: root.Tokens.rounding.full
-                    color: card.hasUpdate ? Colours.palette.m3primaryContainer : Colours.palette.m3secondaryContainer
+                    color: card.hasUpdate ? Colours.palette.primaryContainer : Colours.palette.secondaryContainer
 
                     MaterialIcon {
                         anchors.centerIn: parent
                         fill: 1
                         fontStyle: root.Tokens.font.icon.medium
                         text: card.icon
-                        color: card.hasUpdate ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSecondaryContainer
+                        color: card.hasUpdate ? Colours.palette.onPrimaryContainer : Colours.palette.onSecondaryContainer
                     }
                 }
 
@@ -700,16 +701,16 @@ PageBase {
                             implicitWidth: modeLabel.implicitWidth + root.Tokens.padding.small * 2
                             implicitHeight: modeLabel.implicitHeight + root.Tokens.padding.extraSmall
                             color: card.isShell && card.info?.needsPluginRebuild
-                                ? Colours.palette.m3tertiaryContainer
-                                : Colours.palette.m3secondaryContainer
+                                ? Colours.palette.tertiaryContainer
+                                : Colours.palette.secondaryContainer
 
                             StyledText {
                                 id: modeLabel
                                 anchors.centerIn: parent
                                 font: root.Tokens.font.label.small
                                 color: card.isShell && card.info?.needsPluginRebuild
-                                    ? Colours.palette.m3onTertiaryContainer
-                                    : Colours.palette.m3onSecondaryContainer
+                                    ? Colours.palette.onTertiaryContainer
+                                    : Colours.palette.onSecondaryContainer
                                 text: {
                                     if (!card.isShell)
                                         return qsTr("Rootless wheel");
@@ -730,7 +731,7 @@ PageBase {
                         Layout.minimumWidth: 0
                         elide: Text.ElideRight
                         font: root.Tokens.font.label.small
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         text: {
                             const inst = card.info?.installedShort || qsTr("untracked");
                             const rem = card.info?.remoteShort || "";
@@ -768,7 +769,7 @@ PageBase {
                 Layout.minimumWidth: 0
                 wrapMode: Text.WordWrap
                 font: root.Tokens.font.label.small
-                color: Colours.palette.m3outline
+                color: Colours.palette.outline
                 text: card.info?.rateLimited
                     ? qsTr("GitHub API rate limit reached; commit list unavailable (%1).").arg(card.info.checkError)
                     : String(card.info?.checkError || "")
@@ -783,7 +784,7 @@ PageBase {
                 StyledText {
                     Layout.fillWidth: true
                     font: root.Tokens.font.label.small
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.outline
                     text: card.baselineMissing
                         ? qsTr("Recent commits on main")
                         : qsTr("Incoming commits (%1)").arg(card.aheadBy)
@@ -803,7 +804,7 @@ PageBase {
                         StyledRect {
                             Layout.fillWidth: false
                             radius: root.Tokens.rounding.small
-                            color: Colours.layer(Colours.palette.m3surfaceContainerHigh, 1)
+                            color: Colours.layer(Colours.palette.surfaceContainerHigh, 1)
                             implicitWidth: shaText.implicitWidth + root.Tokens.padding.small * 2
                             implicitHeight: shaText.implicitHeight + root.Tokens.padding.extraSmall
 
@@ -811,7 +812,7 @@ PageBase {
                                 id: shaText
                                 anchors.centerIn: parent
                                 font: root.Tokens.font.mono.small
-                                color: Colours.palette.m3primary
+                                color: Colours.palette.primary
                                 text: commitRow.modelData.shortSha || ""
                             }
                         }
@@ -827,7 +828,7 @@ PageBase {
                         StyledText {
                             Layout.fillWidth: false
                             font: root.Tokens.font.label.small
-                            color: Colours.palette.m3outline
+                            color: Colours.palette.outline
                             text: root.formatShortDate(commitRow.modelData.date || "")
                         }
                     }
@@ -837,7 +838,7 @@ PageBase {
                     visible: card.aheadBy > 10
                     Layout.fillWidth: true
                     font: root.Tokens.font.label.small
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.outline
                     text: qsTr("+ %1 older commit(s)").arg(card.aheadBy - 10)
                 }
 

@@ -5,6 +5,7 @@ import QtQuick.Effects
 import Quickshell
 import Caelestia.Components
 import Caelestia.Config
+import Caelestia.Scheme
 import Caelestia.Services
 import qs.components
 import qs.services
@@ -34,23 +35,23 @@ Item {
     function resolveM3Color(role: string): color {
         switch (role) {
         case "secondary":
-            return Colours.palette.m3secondary;
+            return Colours.palette.secondary;
         case "tertiary":
-            return Colours.palette.m3tertiary;
+            return Colours.palette.tertiary;
         case "inversePrimary":
-            return Colours.palette.m3inversePrimary;
+            return Colours.palette.inversePrimary;
         case "onSurface":
-            return Colours.palette.m3onSurface;
+            return Colours.palette.onSurface;
         case "primaryContainer":
-            return Colours.palette.m3primaryContainer;
+            return Colours.palette.primaryContainer;
         case "secondaryContainer":
-            return Colours.palette.m3secondaryContainer;
+            return Colours.palette.secondaryContainer;
         case "tertiaryContainer":
-            return Colours.palette.m3tertiaryContainer;
+            return Colours.palette.tertiaryContainer;
         case "inverseSurface":
-            return Colours.palette.m3inverseSurface;
+            return Colours.palette.inverseSurface;
         default:
-            return Colours.palette.m3primary;
+            return Colours.palette.primary;
         }
     }
 

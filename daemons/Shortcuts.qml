@@ -1,8 +1,9 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Caelestia
 import Caelestia.Config
+import Caelestia.Scheme
+import Caelestia.State
 import qs.components.misc
 import qs.services
 import qs.modules.nexus
@@ -236,7 +237,7 @@ Scope {
         }
     }
 
-    IpcHandler {
+    InternalIpc.Handler {
         function toggle(drawer: string): void {
             if (list().split("\n").includes(drawer)) {
                 if (root.hasFullscreen && (["launcher", "dashboard"].includes(drawer) || (drawer === "session" && GlobalConfig.session.powerHub !== true)))
@@ -280,7 +281,7 @@ Scope {
         target: "drawers"
     }
 
-    IpcHandler {
+    InternalIpc.Handler {
         function open(): void {
             WindowFactory.create();
         }
@@ -288,7 +289,7 @@ Scope {
         target: "nexus"
     }
 
-    IpcHandler {
+    InternalIpc.Handler {
         function openEmoji(): void {
             if (root.hasFullscreen)
                 return;
@@ -308,7 +309,7 @@ Scope {
         target: "launcher"
     }
 
-    IpcHandler {
+    InternalIpc.Handler {
         function info(title: string, message: string, icon: string): void {
             Toaster.toast(title, message, icon, Toast.Info);
         }
@@ -326,6 +327,46 @@ Scope {
         }
 
         target: "toaster"
+    }
+
+    InternalIpc.Handler {
+        function get(): string {
+            return WallpaperBridge.current;
+        }
+
+        function set(path: string): void {
+            WallpaperBridge.setWallpaper(path);
+        }
+
+        function preview(path: string): void {
+            WallpaperBridge.preview(path);
+        }
+
+        function stopPreview(): void {
+            WallpaperBridge.stopPreview();
+        }
+
+        function random(): void {
+            WallpaperBridge.setRandom();
+        }
+
+        function pause(): void {
+            PersistentState.wallpaperPlaying = false;
+        }
+
+        function play(): void {
+            PersistentState.wallpaperPlaying = true;
+        }
+
+        function togglePlaying(): void {
+            PersistentState.wallpaperPlaying = !PersistentState.wallpaperPlaying;
+        }
+
+        function isPlaying(): bool {
+            return PersistentState.wallpaperPlaying;
+        }
+
+        target: "wallpaper"
     }
 
     LoggingCategory {

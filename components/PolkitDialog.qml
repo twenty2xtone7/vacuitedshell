@@ -12,6 +12,7 @@ import qs.components.containers
 import qs.components.controls
 import qs.services
 import M3Shapes
+import Caelestia.Scheme
 
 StyledWindow {
     id: root
@@ -163,13 +164,13 @@ StyledWindow {
 
             anchors.fill: parent
             radius: dialogContainer.initialRadius
-            color: Colours.layer(Colours.palette.m3surface, 0)
+            color: Colours.layer(Colours.palette.surface, 0)
             
             layer.enabled: true
             layer.effect: MultiEffect {
                 shadowEnabled: true
                 blurMax: 15
-                shadowColor: Qt.alpha(Colours.palette.m3shadow, 0.7)
+                shadowColor: Qt.alpha(Qt.rgba(0, 0, 0, 1), 0.7)
             }
         }
 
@@ -180,7 +181,7 @@ StyledWindow {
             text: "shield_person"
             fill: 1
             fontStyle: Tokens.font.icon.builders.extraLarge.scale(2).weight(Font.Medium).build()
-            color: Colours.palette.m3secondary
+            color: Colours.palette.secondary
         }
 
         ColumnLayout {
@@ -197,7 +198,7 @@ StyledWindow {
             StyledRect {
                 Layout.fillWidth: true
                 implicitHeight: titleLayout.implicitHeight + Tokens.padding.large * 2
-                color: Colours.layer(Colours.palette.m3surfaceContainer, 1)
+                color: Colours.layer(Colours.palette.surfaceContainer, 1)
                 radius: Tokens.rounding.large
                 
                 ColumnLayout {
@@ -210,7 +211,7 @@ StyledWindow {
                         Layout.fillWidth: true
                         text: "Authentication Required"
                         font: Tokens.font.title.builders.large.weight(Font.Medium).build()
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                         horizontalAlignment: Text.AlignHCenter
                     }
                 }
@@ -225,7 +226,7 @@ StyledWindow {
                     width: parent.width
                     text: root.mainMessage
                     font: Tokens.font.body.medium
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     wrapMode: Text.WordWrap
                     horizontalAlignment: Text.AlignHCenter
                 }
@@ -235,7 +236,7 @@ StyledWindow {
                     visible: root.commandText.length > 0
                     width: Math.min(commandLabel.implicitWidth + Tokens.padding.large * 2, parent.width)
                     implicitHeight: commandLabel.implicitHeight + Tokens.padding.small * 2
-                    color: Colours.layer(Colours.palette.m3surfaceContainerHigh, 1)
+                    color: Colours.layer(Colours.palette.surfaceContainerHigh, 1)
                     radius: Tokens.rounding.small
                     
                     StyledText {
@@ -246,7 +247,7 @@ StyledWindow {
                         anchors.rightMargin: Tokens.padding.large
                         text: root.commandText
                         font: Tokens.font.mono.medium
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.WrapAnywhere
                     }
@@ -256,7 +257,7 @@ StyledWindow {
                     width: parent.width
                     text: agent.flow && agent.flow.supplementaryMessage ? agent.flow.supplementaryMessage : ""
                     font: Tokens.font.body.small
-                    color: agent.flow && agent.flow.supplementaryIsError ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
+                    color: agent.flow && agent.flow.supplementaryIsError ? Colours.palette.error : Colours.palette.onSurfaceVariant
                     visible: text.length > 0
                     wrapMode: Text.WordWrap
                     horizontalAlignment: Text.AlignHCenter
@@ -271,7 +272,7 @@ StyledWindow {
                     return root.buffer.length > 0 ? root.passwordMaxWidth : Math.min(root.passwordMaxWidth, emptyW);
                 }
                 implicitHeight: passwordInputLayout.implicitHeight + Tokens.padding.small
-                color: Colours.layer(Colours.palette.m3surfaceContainer, 1)
+                color: Colours.layer(Colours.palette.surfaceContainer, 1)
                 radius: Tokens.rounding.full
                 
                 focus: true
@@ -339,7 +340,7 @@ StyledWindow {
                         MaterialIcon {
                             anchors.centerIn: parent
                             text: "lock"
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             fontStyle: Tokens.font.icon.builders.medium.scale(centerScale).build()
                         }
                     }
@@ -356,7 +357,7 @@ StyledWindow {
                             anchors.verticalCenterOffset: 1
                             text: nonAnimPlaceholder.text
                             animate: true
-                            color: Colours.palette.m3outline
+                            color: Colours.palette.outline
                             font: nonAnimPlaceholder.font
                             opacity: root.buffer ? 0 : 1
 
@@ -413,7 +414,7 @@ StyledWindow {
 
                         MaterialShape {
                             anchors.fill: parent
-                            color: root.buffer ? Colours.palette.m3primary : Colours.layer(Colours.palette.m3surfaceContainerHigh, 2)
+                            color: root.buffer ? Colours.palette.primary : Colours.layer(Colours.palette.surfaceContainerHigh, 2)
                             shape: root.buffer ? MaterialShape.Arrow : MaterialShape.Circle
                             scale: !root.buffer ? 1 : enterMouse.pressed ? 0.6 : enterMouse.containsMouse ? 0.8 : 0.7
                             rotation: 90
@@ -441,7 +442,7 @@ StyledWindow {
 
                             anchors.centerIn: parent
                             text: "arrow_forward"
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             fontStyle: Tokens.font.icon.builders.medium.scale(centerScale * 1.2).build()
                             opacity: root.buffer ? 0 : 1
 
@@ -472,7 +473,7 @@ StyledWindow {
             anchors.centerIn: parent
             implicitSize: charList.implicitHeight * 1.5
             shape: root.shapeQueue[char.index % root.shapeQueue.length] ?? MaterialShape.Circle
-            color: Colours.palette.m3onSurface
+            color: Colours.palette.onSurface
 
             Behavior on color {
                 CAnim {}

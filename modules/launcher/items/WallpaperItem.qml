@@ -4,9 +4,10 @@ import Caelestia
 import Caelestia.Config
 import Caelestia.Models
 import Caelestia.Multimedia
+import Caelestia.Scheme
 import qs.components
 import qs.components.effects
-import qs.components.images
+import qs.components.widgets
 import qs.services
 import qs.utils
 
@@ -16,7 +17,7 @@ Item {
     required property FileSystemEntry modelData
     required property ScreenState screenState
 
-    readonly property string thumbPath: Wallpapers.getVisualPath(root.modelData.path)
+    readonly property string thumbPath: WallpaperBridge.getVisualPath(root.modelData.path)
     readonly property string cleanThumbPath: String(root.thumbPath).split(/[?#]/)[0]
     readonly property bool isGif: root.cleanThumbPath.toLowerCase().endsWith(".gif")
 
@@ -37,7 +38,7 @@ Item {
 
         radius: Tokens.rounding.large
         onClicked: {
-            Wallpapers.setWallpaper(root.modelData.path);
+            WallpaperBridge.setWallpaper(root.modelData.path);
             root.screenState.launcher = false;
         }
     }
@@ -60,7 +61,7 @@ Item {
 
         anchors.horizontalCenter: parent.horizontalCenter
         y: Tokens.padding.large
-        color: Colours.tPalette.m3surfaceContainer
+        color: Colours.tPalette.surfaceContainer
         radius: Tokens.rounding.large
 
         implicitWidth: Tokens.sizes.launcher.wallpaperWidth
@@ -69,7 +70,7 @@ Item {
         MaterialIcon {
             anchors.centerIn: parent
             text: "image"
-            color: Colours.tPalette.m3outline
+            color: Colours.tPalette.outline
             fontStyle: Tokens.font.icon.builders.extraLarge.scale(2).weight(Font.DemiBold).build()
             visible: root.isGif ? (gifLoader.item?.status !== Image.Ready) : !visImg.ready
         }

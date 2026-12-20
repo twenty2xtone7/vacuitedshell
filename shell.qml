@@ -17,7 +17,7 @@ import Caelestia.Config
 import qs.components.containers
 import qs.daemons
 import qs.modules
-import qs.modules.areapicker
+import qs.services
 import qs.modules.background
 import qs.modules.drawers
 import qs.modules.lock
@@ -40,6 +40,8 @@ ShellRoot {
         HyprSunset;
         ScreenTime;
         Updates;
+        LibConfig;
+        Weather.reload();
 
         if (GlobalConfig.utilities.vpn.enabled)
             VPN;
@@ -67,7 +69,6 @@ ShellRoot {
     BadAppleOverlay {}
 
     Drawers {}
-    AreaPicker {}
 
     Loader {
         active: GlobalConfig.lock.enabled
@@ -114,7 +115,9 @@ ShellRoot {
 
     // Daemons
     Shortcuts {}
+    IpcReceiver {}
     BatteryMonitor {}
+    BlurController {}
     IdleMonitors {}
     BluetoothReconnect {}
 

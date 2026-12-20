@@ -10,6 +10,7 @@ import qs.components.filedialog
 import qs.services
 import qs.utils
 import qs.modules.nexus.common
+import Caelestia.Scheme
 
 // NOTE(fork): a single editable caelestia asset, e.g. the logo or the session screen gif.
 //
@@ -186,8 +187,7 @@ ConnectedRect {
         id: dialog
 
         title: Tr.tr("Choose an image")
-        filterLabel: Tr.tr("Image files")
-        filters: root.filters
+        nameFilters: root.filters.map(e => "*." + e)
         onAccepted: path => root.choose(path)
     }
 
@@ -204,7 +204,7 @@ ConnectedRect {
             implicitWidth: Tokens.padding.extraExtraLarge
             implicitHeight: Tokens.padding.extraExtraLarge
             radius: Tokens.rounding.large
-            color: Colours.tPalette.m3surfaceContainerHigh
+            color: Colours.tPalette.surfaceContainerHigh
 
             HoverHandler {
                 cursorShape: Qt.PointingHandCursor
@@ -248,7 +248,7 @@ ConnectedRect {
                 anchors.centerIn: parent
                 visible: root.previewFailed
                 text: root.fallbackIcon
-                color: Colours.palette.m3outline
+                color: Colours.palette.outline
                 fontStyle: Tokens.font.icon.medium
             }
         }
@@ -267,7 +267,7 @@ ConnectedRect {
             StyledText {
                 Layout.fillWidth: true
                 text: root.subtext
-                color: Colours.palette.m3outline
+                color: Colours.palette.outline
                 font: Tokens.font.label.small
                 elide: Text.ElideRight
             }
@@ -275,7 +275,7 @@ ConnectedRect {
             StyledText {
                 Layout.fillWidth: true
                 text: root.sourceLabel
-                color: Colours.palette.m3outline
+                color: Colours.palette.outline
                 font: Tokens.font.label.small
                 elide: Text.ElideRight
             }

@@ -13,6 +13,7 @@ import qs.components
 import qs.components.controls
 import qs.services
 import qs.utils
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -42,11 +43,11 @@ Item {
     }
 
     readonly property list<color> subjectColors: [
-        Colours.palette.m3primary,
-        Colours.palette.m3tertiary,
-        Colours.palette.m3secondary,
-        Colours.palette.m3inversePrimary,
-        Colours.palette.m3outline
+        Colours.palette.primary,
+        Colours.palette.tertiary,
+        Colours.palette.secondary,
+        Colours.palette.inversePrimary,
+        Colours.palette.outline
     ]
 
     readonly property list<int> subjectShapes: [
@@ -373,7 +374,7 @@ Item {
             Layout.maximumWidth: 286
             Layout.fillHeight: true
             radius: Tokens.rounding.extraLarge
-            color: Colours.tPalette.m3surfaceContainer
+            color: Colours.tPalette.surfaceContainer
 
             ColumnLayout {
                 anchors.fill: parent
@@ -388,7 +389,7 @@ Item {
                     MaterialShape {
                         implicitSize: 28
                         shape: FocusTimer.running ? MaterialShape.Sunny : MaterialShape.Gem
-                        color: FocusTimer.phase === "focus" ? Colours.palette.m3primaryContainer : Colours.palette.m3tertiaryContainer
+                        color: FocusTimer.phase === "focus" ? Colours.palette.primaryContainer : Colours.palette.tertiaryContainer
 
                         animationEasing: Tokens.anim.expressiveDefaultSpatial
                         animationDuration: Tokens.anim.durations.expressiveDefaultSpatial
@@ -401,7 +402,7 @@ Item {
                         MaterialIcon {
                             anchors.centerIn: parent
                             text: FocusTimer.mode === "stopwatch" ? "waves" : "timer"
-                            color: FocusTimer.phase === "focus" ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onTertiaryContainer
+                            color: FocusTimer.phase === "focus" ? Colours.palette.onPrimaryContainer : Colours.palette.onTertiaryContainer
                             fontStyle: Tokens.font.icon.small
                         }
                     }
@@ -409,7 +410,7 @@ Item {
                     StyledText {
                         text: Tr.tr("Focus")
                         font: Tokens.font.title.medium
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                     }
 
                     Item {
@@ -423,7 +424,7 @@ Item {
                         implicitWidth: 32
                         implicitHeight: 32
                         radius: Tokens.rounding.full
-                        color: root.presetsOpen ? Colours.palette.m3primaryContainer : Colours.tPalette.m3surfaceContainerHigh
+                        color: root.presetsOpen ? Colours.palette.primaryContainer : Colours.tPalette.surfaceContainerHigh
 
                         Behavior on color {
                             enabled: root.initialized
@@ -432,7 +433,7 @@ Item {
 
                         StateLayer {
                             radius: Tokens.rounding.full
-                            color: root.presetsOpen ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurface
+                            color: root.presetsOpen ? Colours.palette.onPrimaryContainer : Colours.palette.onSurface
                             onClicked: root.presetsOpen = !root.presetsOpen
                         }
 
@@ -440,7 +441,7 @@ Item {
                             anchors.centerIn: parent
                             text: "tune"
                             fontStyle: Tokens.font.icon.small
-                            color: root.presetsOpen ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurfaceVariant
+                            color: root.presetsOpen ? Colours.palette.onPrimaryContainer : Colours.palette.onSurfaceVariant
 
                             Behavior on color {
                                 enabled: root.initialized
@@ -458,7 +459,7 @@ Item {
                         implicitWidth: 32
                         implicitHeight: 32
                         radius: Tokens.rounding.full
-                        color: inFlow ? Colours.palette.m3secondaryContainer : Colours.tPalette.m3surfaceContainerHigh
+                        color: inFlow ? Colours.palette.secondaryContainer : Colours.tPalette.surfaceContainerHigh
                         opacity: FocusTimer.canSwitchMode ? 1.0 : 0.4
 
                         Behavior on color {
@@ -468,7 +469,7 @@ Item {
 
                         StateLayer {
                             radius: Tokens.rounding.full
-                            color: modeToggleBtn.inFlow ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
+                            color: modeToggleBtn.inFlow ? Colours.palette.onSecondaryContainer : Colours.palette.onSurface
                             disabled: !FocusTimer.canSwitchMode
                             onClicked: FocusTimer.setMode(modeToggleBtn.inFlow ? "timer" : "stopwatch")
                         }
@@ -477,7 +478,7 @@ Item {
                             anchors.centerIn: parent
                             text: "timer"
                             fontStyle: Tokens.font.icon.small
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             opacity: modeToggleBtn.inFlow ? 0 : 1
                             scale: modeToggleBtn.inFlow ? 0.65 : 1
                             rotation: modeToggleBtn.inFlow ? -45 : 0
@@ -508,7 +509,7 @@ Item {
                             anchors.centerIn: parent
                             text: "waves"
                             fontStyle: Tokens.font.icon.small
-                            color: Colours.palette.m3onSecondaryContainer
+                            color: Colours.palette.onSecondaryContainer
                             opacity: modeToggleBtn.inFlow ? 1 : 0
                             scale: modeToggleBtn.inFlow ? 1 : 0.65
                             rotation: modeToggleBtn.inFlow ? 0 : 45
@@ -576,12 +577,12 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 26
                                 radius: Tokens.rounding.full
-                                color: active ? Colours.palette.m3primaryContainer : Colours.tPalette.m3surfaceContainerHigh
+                                color: active ? Colours.palette.primaryContainer : Colours.tPalette.surfaceContainerHigh
                                 opacity: lockedOut ? 0.45 : 1.0
 
                                 StateLayer {
                                     radius: Tokens.rounding.full
-                                    color: presetPill.active ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurface
+                                    color: presetPill.active ? Colours.palette.onPrimaryContainer : Colours.palette.onSurface
                                     disabled: presetPill.lockedOut
                                     onClicked: {
                                         FocusTimer.applyPreset(presetPill.modelData.fM, presetPill.modelData.sM);
@@ -593,7 +594,7 @@ Item {
                                     anchors.centerIn: parent
                                     text: presetPill.modelData.label
                                     font: Tokens.font.label.builders.small.weight(presetPill.active ? Font.Bold : Font.Medium).build()
-                                    color: presetPill.active ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurfaceVariant
+                                    color: presetPill.active ? Colours.palette.onPrimaryContainer : Colours.palette.onSurfaceVariant
                                 }
                             }
                         }
@@ -615,18 +616,18 @@ Item {
                         return 0;
                     }
                     readonly property color activeColor: FocusTimer.phase === "focus"
-                        ? Colours.palette.m3primary
-                        : Colours.palette.m3tertiary
+                        ? Colours.palette.primary
+                        : Colours.palette.tertiary
                     readonly property color activeOnColor: FocusTimer.phase === "focus"
-                        ? Colours.palette.m3onPrimary
-                        : Colours.palette.m3onTertiary
+                        ? Colours.palette.onPrimary
+                        : Colours.palette.onTertiary
 
                     Layout.alignment: Qt.AlignHCenter
                     Layout.topMargin: 2
                     implicitWidth: phasePillRow.width
                     implicitHeight: 34
                     radius: Tokens.rounding.full
-                    color: Colours.tPalette.m3surfaceContainerHigh
+                    color: Colours.tPalette.surfaceContainerHigh
 
                     StyledRect {
                         id: activePhaseIndicator
@@ -697,7 +698,7 @@ Item {
                                     id: phaseState
 
                                     radius: Tokens.rounding.full
-                                    color: phaseBtn.active ? phasePillTrack.activeOnColor : Colours.palette.m3onSurface
+                                    color: phaseBtn.active ? phasePillTrack.activeOnColor : Colours.palette.onSurface
                                     onClicked: FocusTimer.setPhase(phaseBtn.modelData.phase)
                                 }
 
@@ -721,7 +722,7 @@ Item {
                                         text: phaseBtn.modelData.icon
                                         color: phaseBtn.active
                                             ? phasePillTrack.activeOnColor
-                                            : (phaseState.containsMouse ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant)
+                                            : (phaseState.containsMouse ? Colours.palette.onSurface : Colours.palette.onSurfaceVariant)
                                         fontStyle: Tokens.font.icon.small
                                         fill: phaseBtn.active ? 1 : 0
 
@@ -795,8 +796,8 @@ Item {
                             implicitSize: 138
                             strokeWidth: 7
                             value: FocusTimer.progress
-                            fgColour: FocusTimer.phase === "focus" ? Colours.palette.m3primary : Colours.palette.m3tertiary
-                            // Uses default Caelestia bgColour (Colours.palette.m3secondaryContainer) like MemoryCard & Media!
+                            fgColour: FocusTimer.phase === "focus" ? Colours.palette.primary : Colours.palette.tertiary
+                            // Uses default Caelestia bgColour (Colours.palette.secondaryContainer) like MemoryCard & Media!
                             wavy: FocusTimer.running
                             waveFrequency: 8
                             waveDuration: 2200
@@ -819,7 +820,7 @@ Item {
                                 StyledText {
                                     Layout.alignment: Qt.AlignHCenter
                                     text: FocusTimer.display
-                                    color: FocusTimer.phase === "focus" ? Colours.palette.m3primary : Colours.palette.m3tertiary
+                                    color: FocusTimer.phase === "focus" ? Colours.palette.primary : Colours.palette.tertiary
                                     font: Tokens.font.clock.size(28).weight(Font.Bold).build()
 
                                     Behavior on color {
@@ -831,7 +832,7 @@ Item {
                                 StyledText {
                                     Layout.alignment: Qt.AlignHCenter
                                     text: FocusTimer.phaseLabel
-                                    color: Colours.palette.m3onSurfaceVariant
+                                    color: Colours.palette.onSurfaceVariant
                                     font: Tokens.font.body.small
                                 }
                             }
@@ -852,7 +853,7 @@ Item {
                                     width: (FocusTimer.cycleCount > index) ? 16 : 6
                                     height: 6
                                     radius: Tokens.rounding.full
-                                    color: (FocusTimer.cycleCount > index) ? Colours.palette.m3primary : Colours.palette.m3secondaryContainer
+                                    color: (FocusTimer.cycleCount > index) ? Colours.palette.primary : Colours.palette.secondaryContainer
 
                                     Behavior on width {
                                         enabled: root.initialized
@@ -900,7 +901,7 @@ Item {
                                     readonly property bool isSelected: FocusTimer.subject === modelData
 
                                     radius: Tokens.rounding.full
-                                    color: isSelected ? Colours.palette.m3primary : Colours.tPalette.m3surfaceContainerHigh
+                                    color: isSelected ? Colours.palette.primary : Colours.tPalette.surfaceContainerHigh
                                     implicitWidth: subjText.implicitWidth + Tokens.padding.small * 2
                                     implicitHeight: 24
 
@@ -911,7 +912,7 @@ Item {
 
                                     StateLayer {
                                         radius: Tokens.rounding.full
-                                        color: subjChip.isSelected ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+                                        color: subjChip.isSelected ? Colours.palette.onPrimary : Colours.palette.onSurface
                                         onClicked: FocusTimer.setSubject(subjChip.modelData)
                                     }
 
@@ -920,7 +921,7 @@ Item {
 
                                         anchors.centerIn: parent
                                         text: subjChip.modelData
-                                        color: subjChip.isSelected ? Colours.palette.m3onPrimary : Colours.palette.m3onSurfaceVariant
+                                        color: subjChip.isSelected ? Colours.palette.onPrimary : Colours.palette.onSurfaceVariant
                                         font: Tokens.font.label.small
 
                                         Behavior on color {
@@ -958,7 +959,7 @@ Item {
                         implicitHeight: 36
                         implicitWidth: adjustRow.implicitWidth + Tokens.padding.extraSmall * 2
                         radius: Tokens.rounding.full
-                        color: Colours.tPalette.m3surfaceContainerHigh
+                        color: Colours.tPalette.surfaceContainerHigh
                         opacity: (!FocusTimer.sessionActive || FocusTimer.isStopwatch) ? 0.38 : 1.0
 
                         RowLayout {
@@ -975,7 +976,7 @@ Item {
 
                                 StateLayer {
                                     radius: Tokens.rounding.full
-                                    color: Colours.palette.m3onSurface
+                                    color: Colours.palette.onSurface
                                     disabled: !FocusTimer.sessionActive || FocusTimer.isStopwatch
                                     onClicked: FocusTimer.reduce()
                                 }
@@ -984,14 +985,14 @@ Item {
                                     anchors.centerIn: parent
                                     text: "remove"
                                     fontStyle: Tokens.font.icon.small
-                                    color: Colours.palette.m3onSurface
+                                    color: Colours.palette.onSurface
                                 }
                             }
 
                             StyledText {
                                 text: "5m"
                                 font: Tokens.font.label.builders.small.weight(Font.DemiBold).build()
-                                color: Colours.palette.m3onSurface
+                                color: Colours.palette.onSurface
                             }
 
                             StyledRect {
@@ -1002,7 +1003,7 @@ Item {
 
                                 StateLayer {
                                     radius: Tokens.rounding.full
-                                    color: Colours.palette.m3onSurface
+                                    color: Colours.palette.onSurface
                                     disabled: !FocusTimer.sessionActive || FocusTimer.isStopwatch
                                     onClicked: FocusTimer.extend()
                                 }
@@ -1011,7 +1012,7 @@ Item {
                                     anchors.centerIn: parent
                                     text: "add"
                                     fontStyle: Tokens.font.icon.small
-                                    color: Colours.palette.m3onSurface
+                                    color: Colours.palette.onSurface
                                 }
                             }
                         }
@@ -1055,7 +1056,7 @@ Item {
                 Layout.preferredHeight: 162
                 Layout.maximumHeight: 162
                 radius: Tokens.rounding.extraLarge
-                color: Colours.tPalette.m3surfaceContainer
+                color: Colours.tPalette.surfaceContainer
 
                 HoverHandler {
                     id: streakCardHover
@@ -1074,14 +1075,14 @@ Item {
                         MaterialIcon {
                             text: "local_fire_department"
                             fill: 1
-                            color: Colours.palette.m3primary
+                            color: Colours.palette.primary
                             fontStyle: Tokens.font.icon.medium
                         }
 
                         StyledText {
                             text: Tr.tr("Streak")
                             font: Tokens.font.title.small
-                            color: Colours.palette.m3onSurface
+                            color: Colours.palette.onSurface
                         }
 
                         Item {
@@ -1093,7 +1094,7 @@ Item {
                             implicitHeight: 24
                             implicitWidth: restRow.implicitWidth + Tokens.padding.small * 2
                             radius: Tokens.rounding.full
-                            color: FocusLedger.todayRest ? Colours.palette.m3tertiaryContainer : Colours.tPalette.m3surfaceContainerHigh
+                            color: FocusLedger.todayRest ? Colours.palette.tertiaryContainer : Colours.tPalette.surfaceContainerHigh
 
                             Behavior on color {
                                 enabled: root.initialized
@@ -1102,7 +1103,7 @@ Item {
 
                             StateLayer {
                                 radius: Tokens.rounding.full
-                                color: FocusLedger.todayRest ? Colours.palette.m3onTertiaryContainer : Colours.palette.m3onSurface
+                                color: FocusLedger.todayRest ? Colours.palette.onTertiaryContainer : Colours.palette.onSurface
                                 onClicked: FocusLedger.setRestDay(FocusLedger.todayKey, !FocusLedger.todayRest)
                             }
 
@@ -1115,13 +1116,13 @@ Item {
                                 MaterialIcon {
                                     text: "bedtime"
                                     fontStyle: Tokens.font.icon.small
-                                    color: FocusLedger.todayRest ? Colours.palette.m3onTertiaryContainer : Colours.palette.m3onSurfaceVariant
+                                    color: FocusLedger.todayRest ? Colours.palette.onTertiaryContainer : Colours.palette.onSurfaceVariant
                                 }
 
                                 StyledText {
                                     text: Tr.tr("Rest")
                                     font: Tokens.font.label.small
-                                    color: FocusLedger.todayRest ? Colours.palette.m3onTertiaryContainer : Colours.palette.m3onSurfaceVariant
+                                    color: FocusLedger.todayRest ? Colours.palette.onTertiaryContainer : Colours.palette.onSurfaceVariant
                                 }
                             }
                         }
@@ -1143,7 +1144,7 @@ Item {
                                     ? Tr.tr("%1 days in a row").arg(FocusLedger.streak)
                                     : Tr.tr("Start a streak today")
                                 font: Tokens.font.body.small
-                                color: FocusLedger.streak > 0 ? Colours.palette.m3primary : Colours.palette.m3onSurface
+                                color: FocusLedger.streak > 0 ? Colours.palette.primary : Colours.palette.onSurface
                                 elide: Text.ElideRight
                             }
 
@@ -1151,7 +1152,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: Tr.tr("%1 sessions completed today").arg(FocusLedger.todaySessions)
                                 font: Tokens.font.label.small
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                                 elide: Text.ElideRight
                             }
                         }
@@ -1159,7 +1160,7 @@ Item {
                         // Signature Caelestia HeroCard MaterialShape Badge
                         MaterialShape {
                             implicitSize: 44
-                            color: Colours.palette.m3secondaryContainer
+                            color: Colours.palette.secondaryContainer
                             shape: {
                                 if (FocusLedger.streak >= 7)
                                     return MaterialShape.SoftBurst;
@@ -1178,7 +1179,7 @@ Item {
                             StyledText {
                                 anchors.centerIn: parent
                                 text: `${FocusLedger.streak}d`
-                                color: Colours.palette.m3primary
+                                color: Colours.palette.primary
                                 font: Tokens.font.title.builders.medium.width(50).build()
                             }
                         }
@@ -1219,10 +1220,10 @@ Item {
                                             ? MaterialShape.Cookie6Sided
                                             : (dayCol.isToday ? MaterialShape.Sunny : MaterialShape.Circle)
                                         color: dayCol.dayState === "done"
-                                            ? Colours.palette.m3tertiaryContainer
+                                            ? Colours.palette.tertiaryContainer
                                             : (dayCol.dayState === "rest"
-                                                ? Colours.palette.m3secondaryContainer
-                                                : (dayCol.isToday ? Colours.palette.m3primaryContainer : Colours.tPalette.m3surfaceContainerHigh))
+                                                ? Colours.palette.secondaryContainer
+                                                : (dayCol.isToday ? Colours.palette.primaryContainer : Colours.tPalette.surfaceContainerHigh))
 
                                         animationEasing: Tokens.anim.expressiveDefaultSpatial
                                         animationDuration: Tokens.anim.durations.expressiveDefaultSpatial
@@ -1237,8 +1238,8 @@ Item {
                                         visible: dayCol.dayState === "done"
                                         implicitWidth: 15
                                         implicitHeight: 15
-                                        outerColor: Colours.palette.m3onTertiaryContainer
-                                        innerColor: Colours.palette.m3tertiaryContainer
+                                        outerColor: Colours.palette.onTertiaryContainer
+                                        innerColor: Colours.palette.tertiaryContainer
                                         autoplay: dayCol.dayState === "done" && (dayCol.isToday || dayCircleHover.hovered || streakCardHover.hovered)
                                     }
 
@@ -1246,7 +1247,7 @@ Item {
                                         anchors.centerIn: parent
                                         visible: dayCol.dayState === "rest"
                                         text: "bedtime"
-                                        color: Colours.palette.m3onSecondaryContainer
+                                        color: Colours.palette.onSecondaryContainer
                                         fontStyle: Tokens.font.icon.small
                                     }
                                 }
@@ -1256,8 +1257,8 @@ Item {
                                     text: root.dayInitials[dayCol.index] || ""
                                     font: Tokens.font.label.builders.small.weight(dayCol.isToday ? Font.Bold : Font.Medium).build()
                                     color: dayCol.isToday
-                                        ? Colours.palette.m3primary
-                                        : ((dayCol.index === 5 || dayCol.index === 6) ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant)
+                                        ? Colours.palette.primary
+                                        : ((dayCol.index === 5 || dayCol.index === 6) ? Colours.palette.tertiary : Colours.palette.onSurfaceVariant)
                                 }
                             }
                         }
@@ -1269,7 +1270,7 @@ Item {
             StyledRect {
                 id: dailyGoalCard
 
-                readonly property color accent: Colours.palette.m3tertiary
+                readonly property color accent: Colours.palette.tertiary
                 readonly property int goalSecs: Math.max(60, GlobalConfig.focus.dailyGoalMins * 60)
                 readonly property real percentage: Math.max(0, Math.min(1, FocusLedger.todaySecs / goalSecs))
                 readonly property int remainingSecs: Math.max(0, goalSecs - FocusLedger.todaySecs)
@@ -1277,7 +1278,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 136
                 Layout.maximumHeight: 136
-                color: Colours.tPalette.m3surfaceContainer
+                color: Colours.tPalette.surfaceContainer
                 radius: Tokens.rounding.extraLarge
 
                 RowLayout {
@@ -1322,7 +1323,7 @@ Item {
                                 Layout.alignment: Qt.AlignHCenter
                                 text: Tr.tr("Goal")
                                 font: Tokens.font.label.small
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                             }
                         }
                     }
@@ -1336,7 +1337,7 @@ Item {
                             Layout.fillWidth: true
                             text: Tr.tr("Daily Goal")
                             font: Tokens.font.title.small
-                            color: Colours.palette.m3onSurface
+                            color: Colours.palette.onSurface
                             elide: Text.ElideRight
                         }
 
@@ -1352,13 +1353,13 @@ Item {
                             Layout.fillWidth: true
                             text: Tr.tr("%1 sessions today").arg(FocusLedger.todaySessions)
                             font: Tokens.font.label.small
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             elide: Text.ElideRight
                         }
 
                         StyledRect {
                             radius: Tokens.rounding.full
-                            color: Colours.tPalette.m3surfaceContainerHigh
+                            color: Colours.tPalette.surfaceContainerHigh
                             implicitHeight: 22
                             implicitWidth: Math.min(parent.width, goalRemRow.implicitWidth + Tokens.padding.small * 2)
 
@@ -1371,7 +1372,7 @@ Item {
                                 MaterialIcon {
                                     text: dailyGoalCard.remainingSecs <= 0 ? "check_circle" : "schedule"
                                     fontStyle: Tokens.font.icon.small
-                                    color: dailyGoalCard.remainingSecs <= 0 ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                                    color: dailyGoalCard.remainingSecs <= 0 ? Colours.palette.primary : Colours.palette.onSurfaceVariant
                                 }
 
                                 StyledText {
@@ -1379,7 +1380,7 @@ Item {
                                         ? Tr.tr("Goal reached!")
                                         : Tr.tr("%1 left").arg(FocusLedger.fmt(dailyGoalCard.remainingSecs))
                                     font: Tokens.font.label.small
-                                    color: dailyGoalCard.remainingSecs <= 0 ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                                    color: dailyGoalCard.remainingSecs <= 0 ? Colours.palette.primary : Colours.palette.onSurfaceVariant
                                 }
                             }
                         }
@@ -1399,7 +1400,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 radius: Tokens.rounding.extraLarge
-                color: Colours.tPalette.m3surfaceContainer
+                color: Colours.tPalette.surfaceContainer
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -1413,14 +1414,14 @@ Item {
                         MaterialIcon {
                             text: "event_upcoming"
                             fill: 1
-                            color: Colours.palette.m3secondary
+                            color: Colours.palette.secondary
                             fontStyle: Tokens.font.icon.medium
                         }
 
                         StyledText {
                             text: Tr.tr("Countdowns")
                             font: Tokens.font.title.small
-                            color: Colours.palette.m3onSurface
+                            color: Colours.palette.onSurface
                         }
 
                         Item {
@@ -1432,14 +1433,14 @@ Item {
                             implicitHeight: 20
                             implicitWidth: cdCountTxt.implicitWidth + Tokens.padding.small * 2
                             radius: Tokens.rounding.full
-                            color: Colours.tPalette.m3surfaceContainerHigh
+                            color: Colours.tPalette.surfaceContainerHigh
 
                             StyledText {
                                 id: cdCountTxt
                                 anchors.centerIn: parent
                                 text: `${countdownsCard.items.length}`
                                 font: Tokens.font.label.small
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                             }
                         }
                     }
@@ -1453,7 +1454,7 @@ Item {
                             visible: countdownsCard.items.length === 0
                             text: Tr.tr("Add countdowns in Nexus")
                             font: Tokens.font.body.small
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                         }
 
                         Flickable {
@@ -1488,7 +1489,7 @@ Item {
                                         Layout.fillWidth: true
                                         implicitHeight: 50
                                         radius: Tokens.rounding.large
-                                        color: Colours.tPalette.m3surfaceContainerHigh
+                                        color: Colours.tPalette.surfaceContainerHigh
 
                                         RowLayout {
                                             anchors.fill: parent
@@ -1499,13 +1500,13 @@ Item {
                                             MaterialShape {
                                                 implicitSize: 32
                                                 shape: cdItem.isPrimary ? MaterialShape.Sunny : MaterialShape.Cookie6Sided
-                                                color: cdItem.isPrimary ? Colours.palette.m3primaryContainer : Colours.palette.m3tertiaryContainer
+                                                color: cdItem.isPrimary ? Colours.palette.primaryContainer : Colours.palette.tertiaryContainer
 
                                                 MaterialIcon {
                                                     anchors.centerIn: parent
                                                     text: cdItem.isPrimary ? "school" : "flag"
                                                     fontStyle: Tokens.font.icon.small
-                                                    color: cdItem.isPrimary ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onTertiaryContainer
+                                                    color: cdItem.isPrimary ? Colours.palette.onPrimaryContainer : Colours.palette.onTertiaryContainer
                                                 }
                                             }
 
@@ -1517,7 +1518,7 @@ Item {
                                                     Layout.fillWidth: true
                                                     text: cdItem.modelData?.title ?? ""
                                                     font: Tokens.font.label.builders.medium.weight(Font.DemiBold).build()
-                                                    color: Colours.palette.m3onSurface
+                                                    color: Colours.palette.onSurface
                                                     elide: Text.ElideRight
                                                 }
 
@@ -1525,7 +1526,7 @@ Item {
                                                     Layout.fillWidth: true
                                                     text: FocusLedger.formatDateShort(cdItem.modelData?.date ?? "")
                                                     font: Tokens.font.label.small
-                                                    color: Colours.palette.m3onSurfaceVariant
+                                                    color: Colours.palette.onSurfaceVariant
                                                     elide: Text.ElideRight
                                                 }
                                             }
@@ -1539,7 +1540,7 @@ Item {
                                                         ? `${cdItem.daysLeft}d`
                                                         : (cdItem.daysLeft === 0 ? Tr.tr("Today") : `-${cdItem.absDays}d`)
                                                     font: Tokens.font.title.builders.small.weight(Font.Bold).build()
-                                                    color: cdItem.isPrimary ? Colours.palette.m3primary : Colours.palette.m3tertiary
+                                                    color: cdItem.isPrimary ? Colours.palette.primary : Colours.palette.tertiary
                                                 }
 
                                                 StyledText {
@@ -1547,7 +1548,7 @@ Item {
                                                     visible: cdItem.daysLeft > 0
                                                     text: cdItem.weeksPart > 0 ? `${cdItem.weeksPart}w ${cdItem.remPart}d` : `${cdItem.remPart}d`
                                                     font: Tokens.font.label.small
-                                                    color: Colours.palette.m3onSurfaceVariant
+                                                    color: Colours.palette.onSurfaceVariant
                                                 }
                                             }
                                         }
@@ -1570,7 +1571,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: Tokens.rounding.extraLarge
-            color: Colours.tPalette.m3surfaceContainer
+            color: Colours.tPalette.surfaceContainer
             clip: true
 
             ColumnLayout {
@@ -1585,7 +1586,7 @@ Item {
 
                     MaterialIcon {
                         text: root.rightView === 0 ? "school" : (root.rightView === 1 ? "calendar_month" : "monitoring")
-                        color: Colours.palette.m3primary
+                        color: Colours.palette.primary
                         fontStyle: Tokens.font.icon.medium
                     }
 
@@ -1594,7 +1595,7 @@ Item {
                             ? Tr.tr("Study Breakdown")
                             : (root.rightView === 1 ? Tr.tr("Consistency") : Tr.tr("Screen Time"))
                         font: Tokens.font.title.medium
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                     }
 
                     Item {
@@ -1656,7 +1657,7 @@ Item {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: root.focusScopeTitle
                                     font: Tokens.font.label.small
-                                    color: Colours.palette.m3onSurfaceVariant
+                                    color: Colours.palette.onSurfaceVariant
                                     horizontalAlignment: Text.AlignHCenter
                                 }
 
@@ -1664,7 +1665,7 @@ Item {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: root.focusIsEmpty ? "00h 00m" : root.prettyTotal(root.focusTotalSeconds)
                                     font: Tokens.font.body.builders.large.size(32).weight(Font.Bold).build()
-                                    color: Colours.palette.m3primary
+                                    color: Colours.palette.primary
                                     horizontalAlignment: Text.AlignHCenter
                                 }
                             }
@@ -1689,7 +1690,7 @@ Item {
                             MetricPill {
                                 icon: "schedule"
                                 text: Tr.tr("Avg %1/d").arg(FocusLedger.fmt(FocusLedger.weekDailyAvgSecs))
-                                accent: Colours.palette.m3primary
+                                accent: Colours.palette.primary
                             }
 
                             MetricPill {
@@ -1730,7 +1731,7 @@ Item {
                             StyledRect {
                                 anchors.fill: parent
                                 radius: Tokens.rounding.full
-                                color: Colours.tPalette.m3surfaceContainerHigh
+                                color: Colours.tPalette.surfaceContainerHigh
 
                                 RowLayout {
                                     anchors.fill: parent
@@ -1741,13 +1742,13 @@ Item {
                                     MaterialIcon {
                                         text: "swap_horiz"
                                         fontStyle: Tokens.font.icon.small
-                                        color: Colours.palette.m3primary
+                                        color: Colours.palette.primary
                                     }
 
                                     StyledText {
                                         text: Tr.tr("Move Untagged:")
                                         font: Tokens.font.label.small
-                                        color: Colours.palette.m3onSurfaceVariant
+                                        color: Colours.palette.onSurfaceVariant
                                     }
 
                                     Flickable {
@@ -1773,11 +1774,11 @@ Item {
                                                     implicitWidth: moveChipTxt.implicitWidth + Tokens.padding.small * 2
                                                     implicitHeight: 22
                                                     radius: Tokens.rounding.full
-                                                    color: Colours.palette.m3primaryContainer
+                                                    color: Colours.palette.primaryContainer
 
                                                     StateLayer {
                                                         radius: Tokens.rounding.full
-                                                        color: Colours.palette.m3onPrimaryContainer
+                                                        color: Colours.palette.onPrimaryContainer
                                                         onClicked: {
                                                             FocusLedger.reassignSubjectForScope(root.focusScopeOffset, "__none__", moveTargetChip.modelData);
                                                             root.reassigningUntagged = false;
@@ -1789,7 +1790,7 @@ Item {
                                                         anchors.centerIn: parent
                                                         text: moveTargetChip.modelData
                                                         font: Tokens.font.label.small
-                                                        color: Colours.palette.m3onPrimaryContainer
+                                                        color: Colours.palette.onPrimaryContainer
                                                     }
                                                 }
                                             }
@@ -1804,7 +1805,7 @@ Item {
 
                                         StateLayer {
                                             radius: Tokens.rounding.full
-                                            color: Colours.palette.m3onSurface
+                                            color: Colours.palette.onSurface
                                             onClicked: root.reassigningUntagged = false
                                         }
 
@@ -1812,7 +1813,7 @@ Item {
                                             anchors.centerIn: parent
                                             text: "close"
                                             fontStyle: Tokens.font.icon.small
-                                            color: Colours.palette.m3onSurfaceVariant
+                                            color: Colours.palette.onSurfaceVariant
                                         }
                                     }
                                 }
@@ -1835,14 +1836,14 @@ Item {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: "menu_book"
                                     fontStyle: Tokens.font.icon.builders.extraLarge.scale(1.6).build()
-                                    color: Colours.palette.m3onSurfaceVariant
+                                    color: Colours.palette.onSurfaceVariant
                                 }
 
                                 StyledText {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: Tr.tr("No study logged yet")
                                     font: Tokens.font.title.medium
-                                    color: Colours.palette.m3onSurface
+                                    color: Colours.palette.onSurface
                                 }
 
                                 StyledText {
@@ -1852,7 +1853,7 @@ Item {
                                     horizontalAlignment: Text.AlignHCenter
                                     text: Tr.tr("Start a focus session to see your subject balance here.")
                                     font: Tokens.font.body.small
-                                    color: Colours.palette.m3onSurfaceVariant
+                                    color: Colours.palette.onSurfaceVariant
                                 }
                             }
 
@@ -1890,7 +1891,7 @@ Item {
                                         readonly property int timeMinSize: Math.round(9 + ratio * (isHero ? 10 : 7))
                                         readonly property color baseColor: root.subjectColors[index % root.subjectColors.length]
                                         readonly property color barTop: root.mixColor(baseColor, Qt.rgba(1, 1, 1, 1), 0.35 - intensity * 0.2)
-                                        readonly property color barBottom: root.mixColor(baseColor, Colours.palette.m3primaryContainer, 0.55 - intensity * 0.35)
+                                        readonly property color barBottom: root.mixColor(baseColor, Colours.palette.primaryContainer, 0.55 - intensity * 0.35)
                                         readonly property int gen: root.focusAnimGen
 
                                         width: isHero ? 88 : 68
@@ -1940,7 +1941,7 @@ Item {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: `${subjCol.sharePct}%`
                                                     font: Tokens.font.body.builders.medium.size(subjCol.isHero ? 17 : 14).weight(Font.Bold).build()
-                                                    color: subjCol.isHero ? Colours.palette.m3primary : Colours.palette.m3secondary
+                                                    color: subjCol.isHero ? Colours.palette.primary : Colours.palette.secondary
                                                 }
                                             }
 
@@ -1978,21 +1979,21 @@ Item {
                                                         visible: root.hourLabel(subjCol.seconds).length > 0
                                                         text: root.hourLabel(subjCol.seconds)
                                                         font: Tokens.font.body.builders.medium.size(subjCol.timeHourSize).weight(Font.Bold).build()
-                                                        color: Colours.palette.m3onPrimary
+                                                        color: Colours.palette.onPrimary
                                                     }
 
                                                     StyledText {
                                                         anchors.horizontalCenter: parent.horizontalCenter
                                                         text: root.minuteLabel(subjCol.seconds)
                                                         font: Tokens.font.body.builders.medium.size(subjCol.timeMinSize).weight(Font.DemiBold).build()
-                                                        color: Colours.palette.m3onPrimary
+                                                        color: Colours.palette.onPrimary
                                                     }
                                                 }
 
                                                 StateLayer {
                                                     visible: subjCol.subject === "__none__" && GlobalConfig.focus.subjects.length > 0
                                                     radius: Tokens.rounding.large
-                                                    color: Colours.palette.m3onPrimary
+                                                    color: Colours.palette.onPrimary
                                                     onClicked: root.reassigningUntagged = !root.reassigningUntagged
                                                 }
                                             }
@@ -2017,14 +2018,14 @@ Item {
                                                             anchors.centerIn: parent
                                                             implicitSize: 28
                                                             shape: root.subjectShapes[subjCol.index % root.subjectShapes.length]
-                                                            color: Colours.palette.m3secondaryContainer
+                                                            color: Colours.palette.secondaryContainer
                                                         }
 
                                                         MaterialIcon {
                                                             anchors.centerIn: parent
                                                             text: subjCol.subject === "__none__" ? "timer" : "menu_book"
                                                             fontStyle: Tokens.font.icon.small
-                                                            color: Colours.palette.m3onSecondaryContainer
+                                                            color: Colours.palette.onSecondaryContainer
                                                         }
                                                     }
 
@@ -2033,7 +2034,7 @@ Item {
                                                         horizontalAlignment: Text.AlignHCenter
                                                         text: subjCol.displayName
                                                         font: Tokens.font.label.small
-                                                        color: subjCol.isHero ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                                                        color: subjCol.isHero ? Colours.palette.primary : Colours.palette.onSurfaceVariant
                                                         elide: Text.ElideRight
                                                         maximumLineCount: 2
                                                         wrapMode: Text.Wrap
@@ -2073,13 +2074,13 @@ Item {
                             MetricPill {
                                 icon: "schedule"
                                 text: Tr.tr("Total %1").arg(FocusLedger.fmt(FocusLedger.totalFocusSecs))
-                                accent: Colours.palette.m3primary
+                                accent: Colours.palette.primary
                             }
 
                             MetricPill {
                                 icon: "local_fire_department"
                                 text: Tr.tr("Best %1d").arg(FocusLedger.bestStreak)
-                                accent: Colours.palette.m3tertiary
+                                accent: Colours.palette.tertiary
                             }
 
                             MetricPill {
@@ -2102,7 +2103,7 @@ Item {
                                             : (root.hoveredHeatmapDay.restDay ? Tr.tr("Rest day") : Tr.tr("No study logged"))))
                                     : Tr.tr("Last 16 weeks (%1 active days)").arg(FocusLedger.activeDaysCount)
                                 font: Tokens.font.label.small
-                                color: root.hoveredHeatmapDay ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                                color: root.hoveredHeatmapDay ? Colours.palette.primary : Colours.palette.onSurfaceVariant
                                 elide: Text.ElideRight
                             }
 
@@ -2113,7 +2114,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: Tr.tr("Less")
                                     font: Tokens.font.label.small
-                                    color: Colours.palette.m3onSurfaceVariant
+                                    color: Colours.palette.onSurfaceVariant
                                 }
 
                                 Repeater {
@@ -2127,11 +2128,11 @@ Item {
                                         height: 10
                                         radius: 3
                                         color: {
-                                            if (index === 0) return Colours.tPalette.m3surfaceContainerHigh;
-                                            if (index === 1) return Qt.alpha(Colours.palette.m3primary, 0.30);
-                                            if (index === 2) return Qt.alpha(Colours.palette.m3primary, 0.52);
-                                            if (index === 3) return Qt.alpha(Colours.palette.m3primary, 0.76);
-                                            return Colours.palette.m3primary;
+                                            if (index === 0) return Colours.tPalette.surfaceContainerHigh;
+                                            if (index === 1) return Qt.alpha(Colours.palette.primary, 0.30);
+                                            if (index === 2) return Qt.alpha(Colours.palette.primary, 0.52);
+                                            if (index === 3) return Qt.alpha(Colours.palette.primary, 0.76);
+                                            return Colours.palette.primary;
                                         }
                                     }
                                 }
@@ -2140,7 +2141,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: Tr.tr("More")
                                     font: Tokens.font.label.small
-                                    color: Colours.palette.m3onSurfaceVariant
+                                    color: Colours.palette.onSurfaceVariant
                                 }
                             }
                         }
@@ -2177,7 +2178,7 @@ Item {
                                                 anchors.centerIn: parent
                                                 text: modelData
                                                 font: Tokens.font.label.small
-                                                color: (index === 5 || index === 6) ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
+                                                color: (index === 5 || index === 6) ? Colours.palette.tertiary : Colours.palette.onSurfaceVariant
                                             }
                                         }
                                     }
@@ -2208,7 +2209,7 @@ Item {
                                                     visible: (weekCol.modelData.monthLabel || "") !== ""
                                                     text: weekCol.modelData.monthLabel || ""
                                                     font: Tokens.font.label.small
-                                                    color: Colours.palette.m3onSurfaceVariant
+                                                    color: Colours.palette.onSurfaceVariant
                                                 }
                                             }
 
@@ -2228,15 +2229,15 @@ Item {
                                                     radius: 5
                                                     opacity: modelData.isFuture ? 0.22 : 1.0
                                                     border.width: hovered ? 1.5 : (modelData.isToday ? 1 : 0)
-                                                    border.color: hovered ? Colours.palette.m3onSurface : Colours.palette.m3tertiary
+                                                    border.color: hovered ? Colours.palette.onSurface : Colours.palette.tertiary
                                                     color: {
-                                                        if (modelData.isFuture) return Colours.tPalette.m3surfaceContainerHigh;
-                                                        if (lvl === 4) return Colours.palette.m3primary;
-                                                        if (lvl === 3) return Qt.alpha(Colours.palette.m3primary, 0.76);
-                                                        if (lvl === 2) return Qt.alpha(Colours.palette.m3primary, 0.52);
-                                                        if (lvl === 1) return Qt.alpha(Colours.palette.m3primary, 0.30);
-                                                        if (modelData.restDay) return Colours.palette.m3secondaryContainer;
-                                                        return Colours.tPalette.m3surfaceContainerHigh;
+                                                        if (modelData.isFuture) return Colours.tPalette.surfaceContainerHigh;
+                                                        if (lvl === 4) return Colours.palette.primary;
+                                                        if (lvl === 3) return Qt.alpha(Colours.palette.primary, 0.76);
+                                                        if (lvl === 2) return Qt.alpha(Colours.palette.primary, 0.52);
+                                                        if (lvl === 1) return Qt.alpha(Colours.palette.primary, 0.30);
+                                                        if (modelData.restDay) return Colours.palette.secondaryContainer;
+                                                        return Colours.tPalette.surfaceContainerHigh;
                                                     }
 
                                                     HoverHandler {
@@ -2262,7 +2263,7 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: splitCol.implicitHeight + Tokens.padding.small * 2
                             radius: Tokens.rounding.large
-                            color: Colours.tPalette.m3surfaceContainerHigh
+                            color: Colours.tPalette.surfaceContainerHigh
 
                             ColumnLayout {
                                 id: splitCol
@@ -2277,7 +2278,7 @@ Item {
                                     StyledText {
                                         text: Tr.tr("All-Time Subject Split")
                                         font: Tokens.font.label.builders.small.weight(Font.DemiBold).build()
-                                        color: Colours.palette.m3onSurface
+                                        color: Colours.palette.onSurface
                                     }
 
                                     Item {
@@ -2289,7 +2290,7 @@ Item {
                                             ? FocusLedger.fmt(FocusLedger.totalFocusSecs)
                                             : Tr.tr("No sessions yet")
                                         font: Tokens.font.label.small
-                                        color: Colours.palette.m3onSurfaceVariant
+                                        color: Colours.palette.onSurfaceVariant
                                     }
                                 }
 
@@ -2298,7 +2299,7 @@ Item {
                                     Layout.fillWidth: true
                                     implicitHeight: 8
                                     radius: Tokens.rounding.full
-                                    color: Colours.tPalette.m3surfaceContainerHighest
+                                    color: Colours.tPalette.surfaceContainerHighest
                                     clip: true
                                     visible: root.allTimeSubjects.length > 0 && FocusLedger.totalFocusSecs > 0
 
@@ -2363,7 +2364,7 @@ Item {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: `${splitLeg.labelName} ${FocusLedger.fmt(splitLeg.modelData.seconds)} (${splitLeg.pct}%)`
                                                 font: Tokens.font.label.small
-                                                color: Colours.palette.m3onSurfaceVariant
+                                                color: Colours.palette.onSurfaceVariant
                                             }
                                         }
                                     }
@@ -2419,7 +2420,7 @@ Item {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: root.stDayTitle
                                     font: Tokens.font.label.small
-                                    color: Colours.palette.m3onSurfaceVariant
+                                    color: Colours.palette.onSurfaceVariant
                                     horizontalAlignment: Text.AlignHCenter
                                 }
 
@@ -2427,7 +2428,7 @@ Item {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: root.stIsEmpty ? "00h 00m" : root.prettyTotal(root.stDayTotalSeconds)
                                     font: Tokens.font.body.builders.large.size(32).weight(Font.Bold).build()
-                                    color: Colours.palette.m3primary
+                                    color: Colours.palette.primary
                                     horizontalAlignment: Text.AlignHCenter
                                 }
                             }
@@ -2452,7 +2453,7 @@ Item {
                             MetricPill {
                                 icon: "schedule"
                                 text: Tr.tr("Avg %1/d").arg(ScreenTime.fmtShort(ScreenTime.dailyAvgSecs))
-                                accent: Colours.palette.m3primary
+                                accent: Colours.palette.primary
                             }
 
                             MetricPill {
@@ -2482,14 +2483,14 @@ Item {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: "hourglass_empty"
                                     fontStyle: Tokens.font.icon.builders.extraLarge.scale(1.6).build()
-                                    color: Colours.palette.m3onSurfaceVariant
+                                    color: Colours.palette.onSurfaceVariant
                                 }
 
                                 StyledText {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: Tr.tr("No activity yet")
                                     font: Tokens.font.title.medium
-                                    color: Colours.palette.m3onSurface
+                                    color: Colours.palette.onSurface
                                 }
 
                                 StyledText {
@@ -2499,7 +2500,7 @@ Item {
                                     horizontalAlignment: Text.AlignHCenter
                                     text: Tr.tr("Screen Time will show your top apps here once you use the desktop for a bit.")
                                     font: Tokens.font.body.small
-                                    color: Colours.palette.m3onSurfaceVariant
+                                    color: Colours.palette.onSurfaceVariant
                                 }
                             }
 
@@ -2536,8 +2537,8 @@ Item {
                                         readonly property real targetBarH: root.stBarsReady ? Math.max(ratio * chartRow.barSlot, 28) : 0
                                         readonly property int timeHourSize: Math.round(10 + ratio * (isHero ? 12 : 9))
                                         readonly property int timeMinSize: Math.round(9 + ratio * (isHero ? 10 : 7))
-                                        readonly property color barTop: root.mixColor(Colours.palette.m3primary, Qt.rgba(1, 1, 1, 1), 0.35 - intensity * 0.2)
-                                        readonly property color barBottom: root.mixColor(Colours.palette.m3primary, Colours.palette.m3primaryContainer, 0.55 - intensity * 0.35)
+                                        readonly property color barTop: root.mixColor(Colours.palette.primary, Qt.rgba(1, 1, 1, 1), 0.35 - intensity * 0.2)
+                                        readonly property color barBottom: root.mixColor(Colours.palette.primary, Colours.palette.primaryContainer, 0.55 - intensity * 0.35)
                                         readonly property int gen: root.stAnimGen
 
                                         width: isHero ? 88 : 68
@@ -2587,7 +2588,7 @@ Item {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     text: `${col.sharePct}%`
                                                     font: Tokens.font.body.builders.medium.size(col.isHero ? 17 : 14).weight(Font.Bold).build()
-                                                    color: col.isHero ? Colours.palette.m3primary : Colours.palette.m3secondary
+                                                    color: col.isHero ? Colours.palette.primary : Colours.palette.secondary
                                                 }
                                             }
 
@@ -2600,11 +2601,11 @@ Item {
                                                 gradient: Gradient {
                                                     GradientStop {
                                                         position: 0
-                                                        color: col.isHero ? Qt.lighter(Colours.palette.m3primary, 1.15) : col.barTop
+                                                        color: col.isHero ? Qt.lighter(Colours.palette.primary, 1.15) : col.barTop
                                                     }
                                                     GradientStop {
                                                         position: 1
-                                                        color: col.isHero ? Colours.palette.m3primary : col.barBottom
+                                                        color: col.isHero ? Colours.palette.primary : col.barBottom
                                                     }
                                                 }
 
@@ -2625,14 +2626,14 @@ Item {
                                                         visible: root.hourLabel(col.seconds).length > 0
                                                         text: root.hourLabel(col.seconds)
                                                         font: Tokens.font.body.builders.medium.size(col.timeHourSize).weight(Font.Bold).build()
-                                                        color: Colours.palette.m3onPrimary
+                                                        color: Colours.palette.onPrimary
                                                     }
 
                                                     StyledText {
                                                         anchors.horizontalCenter: parent.horizontalCenter
                                                         text: root.minuteLabel(col.seconds)
                                                         font: Tokens.font.body.builders.medium.size(col.timeMinSize).weight(Font.DemiBold).build()
-                                                        color: Colours.palette.m3onPrimary
+                                                        color: Colours.palette.onPrimary
                                                     }
                                                 }
                                             }
@@ -2660,7 +2661,7 @@ Item {
                                                         horizontalAlignment: Text.AlignHCenter
                                                         text: col.displayName
                                                         font: Tokens.font.label.small
-                                                        color: col.isHero ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                                                        color: col.isHero ? Colours.palette.primary : Colours.palette.onSurfaceVariant
                                                         elide: Text.ElideRight
                                                         maximumLineCount: 2
                                                         wrapMode: Text.Wrap
@@ -2683,10 +2684,10 @@ Item {
 
         required property string icon
         required property string text
-        property color accent: Colours.palette.m3onSurfaceVariant
+        property color accent: Colours.palette.onSurfaceVariant
 
         radius: Tokens.rounding.full
-        color: Colours.tPalette.m3surfaceContainerHigh
+        color: Colours.tPalette.surfaceContainerHigh
         implicitHeight: 24
         implicitWidth: pillInner.implicitWidth + Tokens.padding.small * 2
 
@@ -2723,7 +2724,7 @@ Item {
         implicitHeight: 32
         implicitWidth: viewToggleRow.width
         radius: Tokens.rounding.full
-        color: Colours.tPalette.m3surfaceContainerHigh
+        color: Colours.tPalette.surfaceContainerHigh
 
         StyledRect {
             id: viewIndicator
@@ -2734,7 +2735,7 @@ Item {
 
             height: parent.height
             radius: Tokens.rounding.full
-            color: Colours.palette.m3primary
+            color: Colours.palette.primary
             x: root.rightView * 38
             width: activeViewItem ? activeViewItem.targetWidth : 38
 
@@ -2789,7 +2790,7 @@ Item {
                         id: viewState
 
                         radius: Tokens.rounding.full
-                        color: viewBtn.active ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+                        color: viewBtn.active ? Colours.palette.onPrimary : Colours.palette.onSurface
                         onClicked: root.rightView = viewBtn.index
                     }
 
@@ -2810,8 +2811,8 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: viewBtn.modelData.icon
                             color: viewBtn.active
-                                ? Colours.palette.m3onPrimary
-                                : (viewState.containsMouse ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant)
+                                ? Colours.palette.onPrimary
+                                : (viewState.containsMouse ? Colours.palette.onSurface : Colours.palette.onSurfaceVariant)
                             fontStyle: Tokens.font.icon.small
                             fill: viewBtn.active ? 1 : 0
 
@@ -2846,7 +2847,7 @@ Item {
 
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: viewBtn.modelData.label
-                                color: Colours.palette.m3onPrimary
+                                color: Colours.palette.onPrimary
                                 font: Tokens.font.label.builders.medium.weight(Font.DemiBold).build()
                                 opacity: viewBtn.active ? 1 : 0
 

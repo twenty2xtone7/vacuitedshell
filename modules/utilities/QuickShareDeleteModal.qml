@@ -9,6 +9,7 @@ import qs.components
 import qs.components.controls
 import qs.components.effects
 import qs.services
+import Caelestia.Scheme
 
 Loader {
     id: root
@@ -48,14 +49,14 @@ Loader {
             StyledRect {
                 anchors.fill: parent
                 radius: Tokens.rounding.extraLarge
-                color: Colours.palette.m3scrim
+                color: Qt.rgba(0, 0, 0, 1)
             }
         }
 
         StyledRect {
             anchors.centerIn: parent
             radius: Tokens.rounding.extraLarge
-            color: Colours.palette.m3surfaceContainerHigh
+            color: Colours.palette.surfaceContainerHigh
 
             scale: 0
             Component.onCompleted: scale = Qt.binding(() => root.props.quickShareConfirmDeletePath ? 1 : 0)
@@ -90,7 +91,7 @@ Loader {
                 StyledText {
                     Layout.fillWidth: true
                     text: qsTr("File '%1' will be permanently deleted.").arg(deleteConfirmation.path)
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     font: Tokens.font.body.small
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 }

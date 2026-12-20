@@ -8,6 +8,7 @@ import qs.components.controls
 import qs.components.effects
 import qs.services
 import qs.utils
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -363,7 +364,7 @@ Item {
 
         StyledText {
             text: "HI " + String(highScore).padStart(5, '0')
-            color: Colours.palette.m3outline
+            color: Colours.palette.outline
             font: Tokens.font.mono.builders.small.weight(Font.Medium).build()
             opacity: highScore > 0 ? 0.7 : 0
             Behavior on opacity { Anim { type: Anim.DefaultEffects } }
@@ -371,7 +372,7 @@ Item {
 
         StyledText {
             text: String(score).padStart(5, '0')
-            color: Colours.palette.m3outline
+            color: Colours.palette.outline
             font: Tokens.font.mono.builders.small.weight(Font.Bold).build()
         }
     }
@@ -379,7 +380,7 @@ Item {
     Rectangle {
         id: ground
         height: 2
-        color: Colours.palette.m3outlineVariant
+        color: Colours.palette.outlineVariant
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 40
         anchors.left: parent.left
@@ -406,7 +407,7 @@ Item {
 
             layer.enabled: true
             layer.effect: Colouriser {
-                colorizationColor: Colours.palette.m3primary
+                colorizationColor: Colours.palette.primary
                 brightness: 1
             }
         }
@@ -425,7 +426,7 @@ Item {
                 visible: parent.obsType !== 2
                 fillMode: Image.PreserveAspectFit
                 layer.enabled: true
-                layer.effect: Colouriser { colorizationColor: Colours.palette.m3primaryContainer; brightness: 1 }
+                layer.effect: Colouriser { colorizationColor: Colours.palette.primaryContainer; brightness: 1 }
             }
             Image {
                 anchors.fill: parent
@@ -433,7 +434,7 @@ Item {
                 visible: parent.obsType === 2
                 fillMode: Image.PreserveAspectFit
                 layer.enabled: true
-                layer.effect: Colouriser { colorizationColor: Colours.palette.m3primaryContainer; brightness: 1 }
+                layer.effect: Colouriser { colorizationColor: Colours.palette.primaryContainer; brightness: 1 }
             }
         }
     }
@@ -453,14 +454,14 @@ Item {
         StyledText {
             Layout.alignment: Qt.AlignHCenter
             text: qsTr("PLAY DINO RUNNER")
-            color: Colours.palette.m3primary
+            color: Colours.palette.primary
             font: Tokens.font.title.builders.small.weight(Font.Bold).build()
         }
 
         StyledText {
             Layout.alignment: Qt.AlignHCenter
             text: qsTr("Press Space to Start, Down to Duck")
-            color: Colours.palette.m3outline
+            color: Colours.palette.outline
             font: Tokens.font.body.small
         }
     }
@@ -475,14 +476,14 @@ Item {
         StyledText {
             Layout.alignment: Qt.AlignHCenter
             text: qsTr("G A M E   O V E R")
-            color: Colours.palette.m3error
+            color: Colours.palette.error
             font: Tokens.font.title.builders.medium.weight(Font.Bold).build()
         }
 
         StyledText {
             Layout.alignment: Qt.AlignHCenter
             text: qsTr("Score: %1").arg(score)
-            color: Colours.palette.m3outline
+            color: Colours.palette.outline
             font: Tokens.font.body.medium
         }
 

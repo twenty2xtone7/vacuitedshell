@@ -3,20 +3,21 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Caelestia
 import Caelestia.Config
+import Caelestia.Scheme
 import Caelestia.Multimedia
 import Caelestia.Services
 import Caelestia.State as CState
 import QtQuick.Effects
 import M3Shapes
 import qs.components
-import qs.components.images
+import qs.components.widgets
 import qs.services
 import qs.utils
 
 Item {
     id: root
 
-    property string source: Wallpapers.current
+    property string source: WallpaperBridge.current
     property Item current: null
     property bool completed
     property string settledSource: ""
@@ -25,19 +26,19 @@ Item {
     property bool weEngineReady: false
     property bool weFailed: false
 
-    readonly property string weDir: Wallpapers.committedWeDir
+    readonly property string weDir: WallpaperBridge.committedWeDir
     readonly property bool isWE: weDir !== ""
     readonly property bool weRunning: isWE && !weFailed && !GameMode.enabled
-    readonly property bool isPreviewWE: Wallpapers.previewWeDir !== ""
-    readonly property bool weSurfaceVisible: weRunning && (!Wallpapers.showPreview || isPreviewWE) && weEngineReady
+    readonly property bool isPreviewWE: WallpaperBridge.previewWeDir !== ""
+    readonly property bool weSurfaceVisible: weRunning && (Wallpapers.committed || isPreviewWE) && weEngineReady
 
     property real weRevealOpacity: 1
-    readonly property string wePosterPath: root.isWE ? Wallpapers.getPosterPath(root.weDir) : ""
+    readonly property string wePosterPath: root.isWE ? WallpaperBridge.getPosterPath(root.weDir) : ""
 
     property string holdSource: ""
     property bool prevWasWe: false
 
-    readonly property bool showingStaticPreviewOverWe: root.isWE && Wallpapers.showPreview && !root.isPreviewWE
+    readonly property bool showingStaticPreviewOverWe: root.isWE && (!Wallpapers.committed) && !root.isPreviewWE
     readonly property bool isHolding: (!root.prevWasWe || root.isPreviewWE) && root.weRunning && !root.weSurfaceVisible && !root.showingStaticPreviewOverWe && root.holdSource !== ""
     readonly property string displaySource: {
         if (root.showingStaticPreviewOverWe)
@@ -47,15 +48,15 @@ Item {
         if (root.isWE) {
             if (root.weFailed && !root.prevWasWe && root.holdSource)
                 return root.holdSource;
-            return root.wePosterPath || Wallpapers.fallback;
+            return root.wePosterPath || WallpaperBridge.fallback;
         }
         return root.source;
     }
     readonly property bool isPlaceholder: false
 
-    readonly property string currentSchemeName: (Colours.showPreview ? Colours["previewScheme"] : Colours.scheme) || ""
-    readonly property string currentVariantName: (Colours.showPreview ? Colours["previewVariant"] : Colours.variant) || ""
-    readonly property string currentFlavourName: (Colours.showPreview ? Colours["previewFlavour"] : Colours.flavour) || ""
+    readonly property string currentSchemeName: Colours.scheme || ""
+    readonly property string currentVariantName: Colours.flavour || ""
+    readonly property string currentFlavourName: Colours.flavour || ""
     readonly property bool isDynamicScheme: root.currentSchemeName.startsWith("dynamic")
     readonly property bool isDynamicMonochrome: root.isDynamicScheme && root.currentVariantName === "monochrome"
     readonly property bool shouldRecolor: !!(Config.background && Config.background["wallpaperRecolor"]) && (!root.isDynamicScheme || root.isDynamicMonochrome)
@@ -144,7 +145,7 @@ Item {
             return;
         }
 
-        if (!root.isWE && !Wallpapers.showPreview) {
+        if (!root.isWE && Wallpapers.committed) {
             root.prevWasWe = false;
             root.holdSource = settledSource;
         }
@@ -207,7 +208,7 @@ Item {
         anchors.fill: parent
         active: root.completed && !root.source
         sourceComponent: StyledRect {
-            color: (Colours.palette && Colours.palette.m3surfaceContainer) || "transparent"
+            color: (Colours.palette && Colours.palette.surfaceContainer) || "transparent"
         }
     }
 
@@ -225,10 +226,10 @@ Item {
         state: "inactive"
 
         readonly property bool isGif: img.verifiedPath.toLowerCase().endsWith(".gif")
-        readonly property bool isVideo: Wallpapers.isVideo(path)
-        readonly property bool animsEnabled: !!Wallpapers.enableAnimation
+        readonly property bool isVideo: WallpaperBridge.isVideo(path)
+        readonly property bool animsEnabled: !!WallpaperBridge.enableAnimation
         readonly property string verifiedPath: path || ""
-        readonly property string cleanPath: img.verifiedPath ? Wallpapers.cleanPath(img.verifiedPath).split(/[?#]/)[0] : ""
+        readonly property string cleanPath: img.verifiedPath ? WallpaperBridge.cleanPath(img.verifiedPath).split(/[?#]/)[0] : ""
         readonly property int fadeMs: 400
 
         property bool renderActive: false
@@ -380,7 +381,7 @@ Item {
 
                 saturation: root.isPlaceholder ? 0.0 : ((root.shouldRecolor && root.isDynamicMonochrome) ? -1 : 0)
                 colorization: root.isPlaceholder ? 0.0 : ((root.shouldRecolor && !root.isDynamicMonochrome) ? (Config.background ? Config.background["wallpaperRecolorStrength"] : 0) : 0)
-                colorizationColor: (Colours.palette && Colours.palette.m3primary) || "transparent"
+                colorizationColor: (Colours.palette && Colours.palette.primary) || "transparent"
 
                 contrast: root.isPlaceholder ? 0.0 : ((root.shouldRecolor && root.currentFlavourName === "hard") ? 0.45 : 0.0)
 

@@ -3,6 +3,7 @@ import Caelestia.Config
 import Caelestia.I18n
 import qs.components
 import qs.services
+import Caelestia.Scheme
 
 ColumnLayout {
     required property PopoutState popouts
@@ -24,7 +25,7 @@ ColumnLayout {
         implicitWidth: cardLayout.implicitWidth + Tokens.padding.medium * 2
         implicitHeight: cardLayout.implicitHeight + Tokens.padding.medium * 2
         radius: Tokens.rounding.medium
-        color: Colours.tPalette.m3surfaceContainer
+        color: Colours.tPalette.surfaceContainer
         clip: true
 
         ColumnLayout {

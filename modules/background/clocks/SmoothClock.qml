@@ -8,6 +8,7 @@ import Caelestia.I18n
 import qs.components
 import qs.services
 import "../components"
+import Caelestia.Scheme
 
 // Smooth clock widget with rounded typography and optional date and live weather summary.
 Item {
@@ -33,7 +34,7 @@ Item {
         ? Boolean(options.showBackground)
         : cardBackground
     readonly property string timeColorOpt: String(options?.timeColor ?? "onSurface")
-    readonly property color timeColor: roleColor(timeColorOpt, Colours.palette.m3onSurface)
+    readonly property color timeColor: roleColor(timeColorOpt, Colours.palette.onSurface)
     readonly property bool hasWeather: Boolean(Weather.cc)
     readonly property string todayKey: Qt.formatDate(Time.date, "yyyy-MM-dd")
     readonly property date todayDate: FocusLedger.parseLocalDate(todayKey) ?? new Date()
@@ -54,25 +55,25 @@ Item {
     function roleColor(key: string, fallback: color): color {
         switch (key) {
         case "primary":
-            return Colours.palette.m3primary;
+            return Colours.palette.primary;
         case "primaryContainer":
-            return Colours.palette.m3primaryContainer;
+            return Colours.palette.primaryContainer;
         case "secondary":
-            return Colours.palette.m3secondary;
+            return Colours.palette.secondary;
         case "secondaryContainer":
-            return Colours.palette.m3secondaryContainer;
+            return Colours.palette.secondaryContainer;
         case "tertiary":
-            return Colours.palette.m3tertiary;
+            return Colours.palette.tertiary;
         case "tertiaryContainer":
-            return Colours.palette.m3tertiaryContainer;
+            return Colours.palette.tertiaryContainer;
         case "error":
-            return Colours.palette.m3error;
+            return Colours.palette.error;
         case "surface":
-            return Colours.palette.m3surface;
+            return Colours.palette.surface;
         case "onSurface":
-            return Colours.palette.m3onSurface;
+            return Colours.palette.onSurface;
         case "inverseSurface":
-            return Colours.palette.m3inverseSurface;
+            return Colours.palette.inverseSurface;
         default:
             return fallback;
         }
@@ -113,7 +114,7 @@ Item {
             layer.enabled: Config.background.desktopClock.shadow.enabled && !GameMode.enabled && !root.weActive
             layer.effect: MultiEffect {
                 shadowEnabled: true
-                shadowColor: Colours.palette.m3shadow
+                shadowColor: Qt.rgba(0, 0, 0, 1)
                 shadowOpacity: Config.background.desktopClock.shadow.opacity
                 shadowBlur: Config.background.desktopClock.shadow.blur
             }
@@ -215,7 +216,7 @@ Item {
 
             Text {
                 text: root.dateString
-                color: Colours.palette.m3onSurface
+                color: Colours.palette.onSurface
                 horizontalAlignment: Text.AlignLeft
                 renderType: Text.QtRendering
                 font.family: root.sansFont
@@ -236,14 +237,14 @@ Item {
                 MaterialIcon {
                     text: Weather.icon
                     fill: 1
-                    color: Colours.palette.m3onSurface
+                    color: Colours.palette.onSurface
                     fontStyle: Tokens.font.icon.size(Math.round(17 * root.clockScale)).build()
                     Layout.alignment: Qt.AlignVCenter
                 }
 
                 Text {
                     text: Weather.temp
-                    color: Colours.palette.m3onSurface
+                    color: Colours.palette.onSurface
                     renderType: Text.QtRendering
                     font.family: root.sansFont
                     font.pixelSize: Math.round(22 * root.clockScale)
@@ -258,7 +259,7 @@ Item {
                 Rectangle {
                     visible: Weather.description !== ""
                     radius: Layout.preferredWidth / 2
-                    color: Colours.palette.m3onSurface
+                    color: Colours.palette.onSurface
                     Layout.preferredWidth: Math.max(2, Math.round(6 * root.clockScale))
                     Layout.preferredHeight: Layout.preferredWidth
                     Layout.alignment: Qt.AlignVCenter
@@ -267,7 +268,7 @@ Item {
                 Text {
                     visible: Weather.description !== ""
                     text: Weather.description
-                    color: Colours.palette.m3onSurface
+                    color: Colours.palette.onSurface
                     renderType: Text.QtRendering
                     font.family: root.sansFont
                     font.pixelSize: Math.round(22 * root.clockScale)
