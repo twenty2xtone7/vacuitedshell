@@ -167,11 +167,26 @@ Item {
             onInteraction: v => FanCtl.setSliderPos(Math.round(v * 9))
         }
 
-        // Tick labels
-        Row {
+        // Tick labels. Centred on the slider's actual thumb positions, so each
+        // label sits under the level it selects; the end labels hug the edges
+        // because a centred "Auto"/"Max" would overhang the track.
+        Item {
+            id: tickRow
+
             Layout.fillWidth: true
+            implicitHeight: labelRepeater.implicitHeight
+
+            // Mirror StyledSlider's handle geometry: handle left = filledWidth
+            // + extraSmall, handle width 4, filledWidth = (w - 4 - m) * pos.
+            function tickCenter(i: int): real {
+                const handleWidth = 4;
+                const margin = Tokens.spacing.extraSmall;
+                return margin + handleWidth / 2 + (width - handleWidth - margin) * (i / 9);
+            }
 
             Repeater {
+                id: labelRepeater
+
                 model: ["Auto", "0", "1", "2", "3", "4", "5", "6", "7", "Max"]
 
                 StyledText {
@@ -181,8 +196,7 @@ Item {
                     text: modelData
                     font: Tokens.font.label.small
                     color: FanCtl.sliderPos === index ? Colours.palette.m3primary : Colours.palette.m3outline
-                    width: parent.width / 10
-                    horizontalAlignment: index === 0 ? Text.AlignLeft : index === 9 ? Text.AlignRight : Text.AlignHCenter
+                    x: index === 0 ? 0 : index === 9 ? tickRow.width - width : tickRow.tickCenter(index) - width / 2
                 }
             }
         }
