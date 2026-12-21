@@ -129,7 +129,10 @@ Item {
     readonly property color autoActiveColor: (stylePreset === "minimal" || stylePreset === "editorial") ? safeOnSurface : safePrimary
     readonly property color resolvedActiveColor: resolveRoleColor(String(lyricsOptions?.activeColor ?? ""), autoActiveColor)
 
-    readonly property color autoUnsungColor: Qt.alpha(resolvedActiveColor, stylePreset === "neon" ? 0.34 : 0.40)
+    // Waiting words: same accent hue as the sung colour, only translucent enough to read
+    // as "not yet". Too low an alpha (0.40) went near-invisible over a bright wallpaper
+    // while the previous word was still sweeping.
+    readonly property color autoUnsungColor: Qt.alpha(resolvedActiveColor, stylePreset === "neon" ? 0.58 : 0.66)
     readonly property color autoInactiveColor: {
         if (hasCustomActiveColor)
             return Qt.alpha(resolvedActiveColor, stylePreset === "editorial" ? 0.54 : 0.64);
