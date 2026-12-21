@@ -339,12 +339,11 @@ Item {
     }
 
     // ── Dynamic width ────────────────────────────────────────────────────────
-    // Symmetric side reserve (outer padding + moving note icon + gap) so the lyric
-    // text block and idle dots are centred on the pill itself, not on the space left
-    // over after the icon.
-    readonly property real contentReserve: root.cfg.horizontalPadding + icon.implicitWidth + Tokens.spacing.small
+    // Symmetric outer padding; no leading icon, so lyric and idle dots centre on
+    // the pill itself.
+    readonly property real outerPadding: Math.max(Tokens.padding.medium, root.cfg.horizontalPadding)
     readonly property real contentWidth: Math.max(root.lineNaturalWidth + 24, root.idleState ? 80 : 0, metaMetrics.advanceWidth + 24, prevMetrics.advanceWidth + 24, nextMetrics.advanceWidth + 24)
-    readonly property real measuredWidth: Math.ceil(2 * root.contentReserve + root.contentWidth)
+    readonly property real measuredWidth: Math.ceil(2 * root.outerPadding + root.contentWidth)
 
     readonly property real targetWidth: {
         const avail = Math.max(80, root.screen.width - Tokens.padding.large * 2);
@@ -656,26 +655,15 @@ Item {
         y: -root.cfg.contentSlideDistance * (1 - root.contentProgress)
         opacity: (root.cfg.contentFade ? root.contentProgress : (root.contentProgress > 0 ? 1 : 0)) * (1 - root.seekProgress) * (1 - root.offsetProgress)
 
-        MaterialIcon {
-            id: icon
-
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.left: parent.left
-            anchors.leftMargin: root.cfg.horizontalPadding
-
-            text: "music_note"
-            color: Colours.palette.m3primary
-        }
-
         Item {
             id: textArea
 
-            anchors.left: icon.right
+            anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            anchors.leftMargin: Tokens.spacing.small
-            anchors.rightMargin: root.contentReserve
+            anchors.leftMargin: root.outerPadding
+            anchors.rightMargin: root.outerPadding
 
             clip: true
             // ponytail: Only run shadow offscreen pass when lyrics are showing
