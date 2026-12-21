@@ -707,8 +707,12 @@ void Lyrics::setTrack(const QString& artist, const QString& title, const QString
     const QString t = title.trimmed();
     const QString v = videoId.trimmed();
 
-    if (a == m_artist && t == m_title && album == m_album && v == m_videoId
-        && qFuzzyCompare(duration + 1.0, m_duration + 1.0)) {
+    const bool sameTrack = a == m_artist && t == m_title && album == m_album
+        && qFuzzyCompare(duration + 1.0, m_duration + 1.0);
+    // Several callers feed this service (desktop lyrics, dashboard list, media widget);
+    // some pass the video id and some do not. A caller without one must not clear the id
+    // the others set, and an unchanged track must not trigger another load.
+    if (sameTrack && (v.isEmpty() || v == m_videoId)) {
         return;
     }
 
@@ -716,7 +720,7 @@ void Lyrics::setTrack(const QString& artist, const QString& title, const QString
     m_title = t;
     m_album = album;
     m_duration = duration;
-    m_videoId = v;
+    m_videoId = (v.isEmpty() && sameTrack) ? m_videoId : v;
     emit trackChanged();
 
     scheduleLoad();
@@ -922,6 +926,8 @@ void Lyrics::applySource(LyricProvider provider, bool manual) {
 
     m_active = provider;
     m_language = it->language;
+    qCInfo(lcLyrics) << "applied" << providerLabel(provider) << syncTypeString(it->sync)
+                     << it->lines.size() << "lines";
     setBackend(backendFor(provider));
 
     QVector<LyricLine> lines = it->lines;
@@ -2111,6 +2117,23 @@ QString Lyrics::resolveVideoId() const {
         const QString cached = cachedTitleFor(candidate);
         if (!cached.isEmpty() && normaliseTitle(cached) != want) {
             qCInfo(lcLyrics) << "stale video id" << candidate << "(" << cached << ") for" << m_title;
+            // The player can report the previous track's id (metadata lags a track
+            // change). The ytm-rs queue's current entry is the live track: use it when
+            // its cached title is unknown or matches, instead of giving up and leaving
+            // word-synced providers without a video id.
+            const int at = ytmQueueIndex(json);
+            if (at >= 0 && at < queue.size()) {
+                const QString qid = queue.at(at).first.trimmed();
+                if (!qid.isEmpty() && qid != candidate) {
+                    const QString qcached = cachedTitleFor(qid);
+                    if (qcached.isEmpty() || normaliseTitle(qcached) == want) {
+                        qCInfo(lcLyrics) << "using ytm queue id" << qid << "for" << m_title;
+                        m_resolvedTitle = m_title;
+                        m_resolvedId = qid;
+                        return qid;
+                    }
+                }
+            }
             m_resolvedTitle = m_title;
             m_resolvedId.clear();
             return {};

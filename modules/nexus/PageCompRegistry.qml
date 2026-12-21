@@ -65,9 +65,6 @@ QtObject {
                     DesktopLyricsPage {}
                 }
                 Component {
-                    DynLyricsPage {}
-                }
-                Component {
                     VisualiserPage {}
                 }
                 Component {
@@ -317,6 +314,14 @@ QtObject {
         },
 
 
+        Component {
+            // Dyn Lyrics
+            StackPage {
+                Component {
+                    DynLyricsPage {}
+                }
+            }
+        },
         // About
         Component {
             StackPage {

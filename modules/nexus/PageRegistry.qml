@@ -127,6 +127,15 @@ QtObject {
             category: "shell"
         },
 
+        // Dyn Lyrics
+        {
+            key: "dynlyrics",
+            label: Tr.tr("Lyrics"),
+            icon: "lyrics",
+            description: Tr.tr("Dynamic island lyric bar, animation, typography, behaviour"),
+            category: "shell"
+        },
+
         // About
         {
             key: "about",
