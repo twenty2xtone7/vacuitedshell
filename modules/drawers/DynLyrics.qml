@@ -71,7 +71,22 @@ Item {
 
     // The sync offset only shifts which line counts as active. The backend's
     // own timestamps are never modified.
-    readonly property real effectivePosition: root.position + root.cfg.syncOffset / 1000
+    // Vsync-smoothed position: `position` only refreshes on the 500 ms MPRIS poll,
+    // which made the karaoke sweep step once per poll (looked like low fps).
+    property real smoothPosition: 0
+    FrameAnimation {
+        running: root.isPlaying && root.active && root.shown && !root.scrubbing && !root.seeking
+        onTriggered: root.smoothPosition += Math.min(0.1, Math.max(0, frameTime)) * (root.media?.rate ?? 1)
+    }
+    onPositionChanged: root.smoothPosition = root.position
+    Connections {
+        target: Players
+        function onActiveChanged(): void {
+            if (!Players.active)
+                root.smoothPosition = 0;
+        }
+    }
+    readonly property real effectivePosition: root.smoothPosition + root.cfg.syncOffset / 1000
 
     // Read the effective position into a local first: with the call inline
     // inside the ternary QML does not register it as a binding dependency, so
@@ -94,7 +109,7 @@ Item {
     // ── Desktop-lyrics rendering (same renderer as the desktop overlay) ──────
     readonly property var richLines: Lyrics.richLines
     readonly property var lineData: (root.currentIndex >= 0 && root.richLines && root.currentIndex < root.richLines.length) ? root.richLines[root.currentIndex] : ({})
-    readonly property real karaokeTime: root.position - Lyrics.offset + (Lyrics.isWordSynced ? 0.150 : 0.115)
+    readonly property real karaokeTime: root.smoothPosition + root.cfg.syncOffset / 1000 - Lyrics.offset + (Lyrics.isWordSynced ? 0.150 : 0.115)
     readonly property var dlOpts: Config.background.desktopLyrics.options || ({})
     readonly property string dlStyle: String(Config.background.desktopLyrics.style || "apple")
     readonly property color kActiveColor: root.cfg.textColor ? root.cfg.textColor : ((root.dlStyle === "minimal" || root.dlStyle === "editorial") ? Colours.palette.m3onSurface : Colours.palette.m3primary)
@@ -224,7 +239,7 @@ Item {
 
     // ── Dynamic width ────────────────────────────────────────────────────────
     // Icon + its margins, the text block, plus the configured padding.
-    readonly property real measuredWidth: Math.ceil(icon.implicitWidth + Tokens.padding.medium + Tokens.spacing.small + Math.max(karaokeMetrics.advanceWidth + 24, Math.max(metaMetrics.advanceWidth, Math.max(prevMetrics.advanceWidth, nextMetrics.advanceWidth))) + root.cfg.horizontalPadding * 2)
+    readonly property real measuredWidth: Math.ceil(icon.implicitWidth + Tokens.padding.medium + Tokens.spacing.small + Math.max(Math.ceil(karaokeMetrics.advanceWidth * 1.18) + 48, Math.max(metaMetrics.advanceWidth, Math.max(prevMetrics.advanceWidth, nextMetrics.advanceWidth))) + root.cfg.horizontalPadding * 2)
 
     readonly property real targetWidth: {
         const avail = Math.max(80, root.screen.width - Tokens.padding.large * 2);
@@ -234,7 +249,7 @@ Item {
         else if (root.cfg.widthMode === "auto")
             w = root.measuredWidth;
         else
-            w = Math.min(root.cfg.maxWidth, Math.max(root.cfg.minWidth, root.measuredWidth));
+            w = Math.max(root.cfg.minWidth, root.measuredWidth);
         return Math.min(avail, Math.max(40, w));
     }
 
@@ -651,8 +666,10 @@ Item {
                     glowStrength: root.kGlowStrength
                     wordLift: Boolean(root.dlOpts.wordLift ?? true)
                     depthBlur: Boolean(root.dlOpts.depthBlur ?? true)
-                    showBackingVocals: Boolean(root.dlOpts.showBackingVocals ?? true)
-                    secondaryTextMode: String(root.dlOpts.secondaryTextMode ?? "auto")
+                    // Pill shows one line only: no second backing-vocal row.
+                    showBackingVocals: false
+                    // One line only: no translation/romanization subtitle row.
+                    secondaryTextMode: "off"
                     lineSyncedSweep: Boolean(root.dlOpts.lineSyncedSweep ?? false)
                     weActive: false
                     lyricsScale: 1.0

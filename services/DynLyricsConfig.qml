@@ -26,7 +26,7 @@ Singleton {
     property bool autoWidth: true
     property string widthMode: "autoLimits" // fixed | auto | autoLimits
     property int minWidth: 260
-    property int maxWidth: 760
+    property int maxWidth: 1600
     property int fixedWidth: 520
     property int expandedHeight: 84
     property int collapsedHeight: 0
