@@ -452,8 +452,6 @@ Item {
         const p = Players.active;
         if (p) {
             const trackKey = `${p.trackArtist ?? ""}\0${p.trackTitle ?? ""}`;
-            const safeLen = (typeof p.length === "number" && isFinite(p.length) && p.length >= 5) ? p.length : 0;
-            Lyrics.setTrack(p.trackArtist, p.trackTitle, p.trackAlbum, safeLen);
             const pos = Number(p.position ?? 0);
             if (isFinite(pos) && (trackKey !== root._lastTrackKey || Math.abs(pos - root.smoothPosition) > 1.2)) {
                 root._lastRawMprisPos = -1;
@@ -461,7 +459,6 @@ Item {
             }
             root._lastTrackKey = trackKey;
         } else {
-            Lyrics.clearTrack();
             root.smoothPosition = 0;
             root._lastRawMprisPos = -1;
             root._lastTrackKey = "";

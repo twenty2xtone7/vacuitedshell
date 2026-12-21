@@ -61,37 +61,10 @@ Item {
         player.positionChanged();
     }
 
-    function syncLyrics(): void {
-        if (!root.visible || !needsLyrics)
-            return;
-        if (!hasPlayer) {
-            if (!Config.background.desktopLyrics.enabled)
-                Lyrics.clearTrack();
-            return;
-        }
-        Lyrics.setTrack(player.trackArtist ?? "", player.trackTitle ?? "", player.trackAlbum ?? "", player.length ?? 0, Players.getVideoId(player));
-    }
 
     implicitWidth: WidgetMetrics.widthFor(effectiveSize, s)
     implicitHeight: WidgetMetrics.heightFor(effectiveSize, "media", s)
-    onPlayerChanged: syncLyrics()
-    onEffectiveSizeChanged: syncLyrics()
-    onVisibleChanged: if (visible) syncLyrics()
-    Component.onCompleted: syncLyrics()
 
-    Connections {
-        target: root.player
-        ignoreUnknownSignals: true
-        function onPostTrackChanged(): void {
-            root.syncLyrics();
-        }
-        function onTrackTitleChanged(): void {
-            root.syncLyrics();
-        }
-        function onTrackArtistChanged(): void {
-            root.syncLyrics();
-        }
-    }
 
     // Poll position smoothly while actively playing
     Timer {

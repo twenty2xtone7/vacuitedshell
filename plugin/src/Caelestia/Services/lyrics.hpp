@@ -243,6 +243,7 @@ private:
     QSet<QNetworkReply*> m_inflight;
     bool m_graceDone = false;
     bool m_wroteCache = false;
+    bool m_cachedWord = false;
 };
 
 } // namespace caelestia::shell::services

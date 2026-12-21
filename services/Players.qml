@@ -7,6 +7,7 @@ import Quickshell.Services.Mpris
 import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Services
 import qs.components.misc
 
 Singleton {
@@ -70,6 +71,28 @@ Singleton {
         }
         return "";
     }
+
+    // The lyric backend is fed from here, not from the desktop-lyric overlay or the
+    // Media dashboard: those components are conditionally created/hidden, which made
+    // lyric fetching depend on opening the dashboard or on a restart.
+    readonly property string lyricsTrackKey: {
+        const p = root.active;
+        if (!p)
+            return "";
+        return [String(p.trackArtist ?? ""), String(p.trackTitle ?? ""), String(p.trackAlbum ?? ""), String(p.length ?? 0), root.getVideoId(p)].join("\u0000");
+    }
+
+    function syncLyricsTrack(): void {
+        const p = root.active;
+        if (!p || (String(p.trackTitle ?? "").trim() === "" && String(p.trackArtist ?? "").trim() === "")) {
+            Lyrics.clearTrack();
+            return;
+        }
+        Lyrics.setTrack(String(p.trackArtist ?? ""), String(p.trackTitle ?? ""), String(p.trackAlbum ?? ""), Number(p.length ?? 0), root.getVideoId(p));
+    }
+
+    onLyricsTrackKeyChanged: root.syncLyricsTrack()
+    Component.onCompleted: root.syncLyricsTrack()
 
     // Quickshell only emits postTrackChanged when trackid/url/title change, so late
     // artist updates (common with mpv-mpris + yt-dlp player) never retrigger it. Watch

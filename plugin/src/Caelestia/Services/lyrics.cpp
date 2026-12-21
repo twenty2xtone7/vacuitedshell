@@ -707,12 +707,27 @@ void Lyrics::setTrack(const QString& artist, const QString& title, const QString
     const QString t = title.trimmed();
     const QString v = videoId.trimmed();
 
-    const bool sameTrack = a == m_artist && t == m_title && album == m_album
-        && qFuzzyCompare(duration + 1.0, m_duration + 1.0);
-    // Several callers feed this service (desktop lyrics, dashboard list, media widget);
-    // some pass the video id and some do not. A caller without one must not clear the id
-    // the others set, and an unchanged track must not trigger another load.
-    if (sameTrack && (v.isEmpty() || v == m_videoId)) {
+    // Identity is artist+title: album/duration/art URL often arrive a moment after the
+    // title and must not be treated as a new track (that cleared lyrics and re-fetched
+    // on every metadata tick).
+    const bool sameTrack = a == m_artist && t == m_title;
+    if (sameTrack) {
+        if (!qFuzzyCompare(duration + 1.0, m_duration + 1.0)) {
+            m_duration = duration;
+            if (!m_hasLyrics && !m_loading && !m_title.isEmpty()) {
+                scheduleLoad();
+            }
+        }
+        if (album != m_album) {
+            m_album = album;
+        }
+        if (!v.isEmpty() && v != m_videoId) {
+            const QString cached = cachedTitleFor(v);
+            if (cached.isEmpty() || normaliseTitle(cached) == normaliseTitle(m_title)) {
+                m_videoId = v;
+                scheduleLoad();
+            }
+        }
         return;
     }
 
@@ -720,7 +735,36 @@ void Lyrics::setTrack(const QString& artist, const QString& title, const QString
     m_title = t;
     m_album = album;
     m_duration = duration;
-    m_videoId = (v.isEmpty() && sameTrack) ? m_videoId : v;
+    m_videoId = v;
+
+    if (!sameTrack) {
+        // A new track must not inherit the previous one's state or accept its late
+        // replies: bump the request generation and drop everything immediately (the
+        // debounced load starts a fresh fetch for this track).
+        ++m_req;
+        if (m_loadDebounce) {
+            m_loadDebounce->stop();
+        }
+        if (m_autoGrace) {
+            m_autoGrace->stop();
+        }
+        m_graceDone = false;
+        m_wroteCache = false;
+        m_cachedWord = false;
+        cancelInFlight();
+        m_sources.clear();
+        m_status.clear();
+        m_detail.clear();
+        m_candidates.clear();
+        m_selected = LyricCandidate();
+        m_manualSource = false;
+        clearLines();
+        emit lyricCandidatesChanged();
+        emit providerStatesChanged();
+        if (!m_title.isEmpty() || !m_artist.isEmpty()) {
+            setLoading(true);
+        }
+    }
     emit trackChanged();
 
     scheduleLoad();
@@ -978,10 +1022,11 @@ void Lyrics::applySource(LyricProvider provider, bool manual) {
         savePrefs();
     }
 
-    if (!m_wroteCache) {
+    if (!m_wroteCache || (anyWord && !m_cachedWord)) {
         m_disk.store(bestKey(), m_title, m_artist, m_duration, QString(), m_sources);
         m_idTitleCache.insert(bestKey(), m_title);
         m_wroteCache = true;
+        m_cachedWord = anyWord;
     }
 
     // Candidates: one per source, so the picker can offer everything that was found.
@@ -1077,6 +1122,7 @@ void Lyrics::doLoad() {
     cancelInFlight();
     m_graceDone = false;
     m_wroteCache = false;
+    m_cachedWord = false;
 
     // A different song must not keep the last one's lyrics while this one loads.
     const QString key = bestKey();
@@ -2112,31 +2158,58 @@ QString Lyrics::resolveVideoId() const {
         }
     }
 
-    // A cached entry for another song means this id is stale: title lookups only.
+    const auto queueTitleFor = [&queue](const QString& id) -> QString {
+        for (const auto& [qid, qtitle] : queue) {
+            if (qid == id) {
+                return qtitle;
+            }
+        }
+        return {};
+    };
+    const auto queueIndexId = [&json, &queue]() -> QString {
+        const int at = ytmQueueIndex(json);
+        return (at >= 0 && at < queue.size()) ? queue.at(at).first.trimmed() : QString();
+    };
+
+    // A cached entry or ytm queue entry for another song means this id is stale: title
+    // lookups only. Both are evidence that the player's metadata (art URL / xesam:url)
+    // lagged the track change, which is how a track ended up with the previous track's
+    // lyrics.
     if (!candidate.isEmpty()) {
         const QString cached = cachedTitleFor(candidate);
-        if (!cached.isEmpty() && normaliseTitle(cached) != want) {
-            qCInfo(lcLyrics) << "stale video id" << candidate << "(" << cached << ") for" << m_title;
-            // The player can report the previous track's id (metadata lags a track
-            // change). The ytm-rs queue's current entry is the live track: use it when
-            // its cached title is unknown or matches, instead of giving up and leaving
-            // word-synced providers without a video id.
-            const int at = ytmQueueIndex(json);
-            if (at >= 0 && at < queue.size()) {
-                const QString qid = queue.at(at).first.trimmed();
-                if (!qid.isEmpty() && qid != candidate) {
-                    const QString qcached = cachedTitleFor(qid);
-                    if (qcached.isEmpty() || normaliseTitle(qcached) == want) {
-                        qCInfo(lcLyrics) << "using ytm queue id" << qid << "for" << m_title;
-                        m_resolvedTitle = m_title;
-                        m_resolvedId = qid;
-                        return qid;
-                    }
+        const QString qtitle = queueTitleFor(candidate);
+        const bool cachedStale = !cached.isEmpty() && normaliseTitle(cached) != want;
+        const bool queueStale = !qtitle.isEmpty() && normaliseTitle(qtitle) != want;
+        if (cachedStale || queueStale) {
+            qCInfo(lcLyrics) << "stale video id" << candidate
+                             << "(" << (!cached.isEmpty() ? cached : qtitle) << ") for" << m_title;
+            // The ytm-rs queue's current entry is the live track: use it when its
+            // queue title matches (strongest evidence) or its cached title is
+            // unknown/matching, instead of giving up and leaving word-synced
+            // providers without a video id.
+            const QString qid = queueIndexId();
+            if (!qid.isEmpty() && qid != candidate) {
+                const QString qat = queueTitleFor(qid);
+                const QString qcached = cachedTitleFor(qid);
+                if (normaliseTitle(qat) == want || qcached.isEmpty() || normaliseTitle(qcached) == want) {
+                    qCInfo(lcLyrics) << "using ytm queue id" << qid << "for" << m_title;
+                    m_resolvedTitle = m_title;
+                    m_resolvedId = qid;
+                    return qid;
                 }
             }
             m_resolvedTitle = m_title;
             m_resolvedId.clear();
             return {};
+        }
+    }
+    // Prefer the queue's current entry when the player gave us nothing usable, but only
+    // if the queue's own title does not contradict the playing track.
+    if (candidate.isEmpty() || (normaliseTitle(candidate) != want && normaliseTitle(queueTitleFor(candidate)) != want)) {
+        const QString qid = queueIndexId();
+        const QString qat = queueTitleFor(qid);
+        if (!qid.isEmpty() && (qat.isEmpty() || normaliseTitle(qat) == want)) {
+            candidate = qid;
         }
     }
     m_resolvedTitle = m_title;

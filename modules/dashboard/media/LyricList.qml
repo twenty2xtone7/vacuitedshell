@@ -18,18 +18,6 @@ Item {
     readonly property real fadeAmount: 0.1
     property list<string> lyricList: Lyrics.lyrics
 
-    function reloadTrack() {
-        const p = Players.active;
-        if (p) {
-            Lyrics.setTrack(p.trackArtist, p.trackTitle, p.trackAlbum, p.length, Players.getVideoId(p));
-        } else {
-            Lyrics.clearTrack();
-        }
-    }
-
-    Component.onCompleted: {
-        root.reloadTrack();
-    }
 
     layer.enabled: true
     layer.effect: Mask {
@@ -155,22 +143,6 @@ Item {
         }
     ]
 
-    Connections {
-        function onActiveChanged() {
-            root.reloadTrack();
-        }
-
-        target: Players
-    }
-
-    Connections {
-        function onPostTrackChanged() {
-            root.reloadTrack();
-        }
-
-        target: Players.active
-        ignoreUnknownSignals: true
-    }
 
     Loader {
         id: loadingIndicator
