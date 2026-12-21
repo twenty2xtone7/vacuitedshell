@@ -260,6 +260,23 @@ Lyrics::Lyrics(QObject* parent)
     m_translation->setCacheDir(stateDir() + u"/translations"_s);
     m_disk.setDir(cacheDir() + u"/lyrics"_s);
 
+    // ytm-rs writes its live queue to app.ron after the player metadata changes. When a
+    // track starts before that write, resolveVideoId() has no id yet (or only the stale
+    // one); re-resolve when the session updates so video-id providers (Better Lyrics)
+    // are fetched automatically instead of waiting for a manual Lyric Source refresh.
+    m_ytmWatcher = new QFileSystemWatcher(this);
+    const QString ytmSession = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
+        + u"/ytm-rs/app.ron"_s;
+    if (QFile::exists(ytmSession)) {
+        m_ytmWatcher->addPath(ytmSession);
+    }
+    connect(m_ytmWatcher, &QFileSystemWatcher::fileChanged, this, [this, ytmSession] {
+        if (QFile::exists(ytmSession) && !m_ytmWatcher->files().contains(ytmSession)) {
+            m_ytmWatcher->addPath(ytmSession);
+        }
+        onYtmSessionChanged();
+    });
+
     // Refresh an expiring Better Lyrics token before the first track needs it, so the
     // stream does not answer 403 and fall back to a coarser provider while the Turnstile
     // window (10-15 s) is solved.
@@ -934,13 +951,33 @@ void Lyrics::evaluate() {
 
     const QString id = bestKey();
     LyricProvider chosen = avail.first();
-    if (m_prefs.pins.contains(id) && avail.contains(m_prefs.pins.value(id))) {
+    const bool pinned = m_prefs.pins.contains(id) && avail.contains(m_prefs.pins.value(id));
+    if (pinned) {
         chosen = m_prefs.pins.value(id);
-    } else if (m_preferredBackend != LyricsBackend::Auto) {
-        for (const auto& p : avail) {
-            if (backendFor(p) == m_preferredBackend) {
+    } else {
+        // Provider priority breaks ties; a finer sync format always beats a coarser
+        // one, so an early line-synced answer is never treated as final while a
+        // word/syllable provider is still (or has become) available.
+        const auto syncOf = [this](LyricProvider p) {
+            const auto it = std::ranges::find_if(
+                m_sources, [p](const LyricSource& s) { return s.provider == p; });
+            return it == m_sources.end() ? LyricSync::Unsynced : it->sync;
+        };
+        QVector<LyricProvider> pool = avail;
+        if (m_preferredBackend != LyricsBackend::Auto) {
+            const auto backendMatch = std::ranges::find_if(
+                avail, [this](LyricProvider p) { return backendFor(p) == m_preferredBackend; });
+            if (backendMatch != avail.end()) {
+                pool = { *backendMatch };
+            }
+        }
+        chosen = pool.first();
+        LyricSync best = syncOf(chosen);
+        for (const LyricProvider p : pool) {
+            const LyricSync s = syncOf(p);
+            if (static_cast<int>(s) > static_cast<int>(best)) {
                 chosen = p;
-                break;
+                best = s;
             }
         }
     }
@@ -1261,8 +1298,34 @@ QString Lyrics::findLocalLyricsFile(const QString& dir, const QString& artist, c
     return {};
 }
 
+void Lyrics::onYtmSessionChanged() {
+    if (m_title.isEmpty() && m_artist.isEmpty()) {
+        return;
+    }
+    // Only matters while the selected result is missing or coarser than word timing.
+    if (m_hasLyrics) {
+        const auto active = std::ranges::find_if(
+            m_sources, [this](const LyricSource& s) { return s.provider == m_active; });
+        if (active != m_sources.end() && static_cast<int>(active->sync) >= static_cast<int>(LyricSync::Word)) {
+            return;
+        }
+    }
+    if (std::ranges::none_of(m_prefs.order, [](const auto& p) {
+            return p.first == LyricProvider::BLyricsRich && p.second;
+        })) {
+        return;
+    }
+    const QString id = resolveVideoId();
+    if (id.isEmpty() || id == m_lastStreamVideoId) {
+        return;
+    }
+    qCInfo(lcLyrics) << "ytm session resolved video id" << id << "- retrying Better Lyrics for" << m_title;
+    fetchStream(true);
+}
+
 void Lyrics::fetchStream(bool retried) {
     const QString videoId = resolveVideoId();
+    m_lastStreamVideoId = videoId;
     if (videoId.isEmpty()) {
         setStatus(LyricProvider::BLyricsRich, u"not_found"_s, u"no video id"_s);
         return;
@@ -2198,7 +2261,9 @@ QString Lyrics::resolveVideoId() const {
                     return qid;
                 }
             }
-            m_resolvedTitle = m_title;
+            // Do not cache the empty answer: the session may still update (or already
+            // has), and a later refresh/resolve must be able to find the id.
+            m_resolvedTitle.clear();
             m_resolvedId.clear();
             return {};
         }

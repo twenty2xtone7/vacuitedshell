@@ -21,6 +21,7 @@
 #include "lyricstranslate.hpp"
 
 class QProcess;
+class QFileSystemWatcher;
 
 namespace caelestia::shell::services {
 
@@ -132,6 +133,7 @@ private:
     void setLoading(bool value);
     void setManualSource(bool value);
     void clearLines();
+    void onYtmSessionChanged();
 
     void scheduleLoad();
     void doLoad();
@@ -195,6 +197,8 @@ private:
 
     QNetworkAccessManager* m_nam = nullptr;
     QProcess* m_authProc = nullptr;
+    QFileSystemWatcher* m_ytmWatcher = nullptr;
+    QString m_lastStreamVideoId;
     QTimer* m_loadDebounce = nullptr;
     QTimer* m_autoGrace = nullptr;
 
