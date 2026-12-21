@@ -32,6 +32,7 @@ Item {
     readonly property alias sessionWrapper: sessionWrapper
     readonly property alias launcher: launcher
     readonly property alias dashboard: dashboard
+    readonly property alias dynLyrics: dynLyrics
     readonly property alias notch: notch
     readonly property alias popouts: popoutsWrapper.content
     readonly property alias popoutsWrapper: popoutsWrapper
@@ -224,6 +225,12 @@ Item {
         anchors.bottom: parent.bottom
     }
 
+    ShellState.ComponentRef {
+        screen: root.screen
+        slot: "dynLyrics"
+        component: dynLyrics
+    }
+
     Dashboard.Wrapper {
         id: dashboard
 
@@ -233,6 +240,16 @@ Item {
         anchors.top: parent.top
     }
 
+
+    DynLyrics {
+        id: dynLyrics
+
+        screen: root.screen
+        active: true
+        // Ride on the dashboard's bottom edge so the pill is pushed down as the
+        // dashboard expands, then sits at the top border when it is closed.
+        y: Math.max(0, dashboard.y + dashboard.height + Tokens.spacing.small * (1 - dashboard.offsetScale))
+    }
 
     Notch.Wrapper {
         id: notch

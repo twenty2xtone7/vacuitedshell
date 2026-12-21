@@ -71,7 +71,7 @@ StyledWindow {
     name: "drawers"
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: (fsTransitionProg > 0 && (contentItem.Config.general.showOverFullscreen || fsTransitionProg < 1 || panels.notch.visible)) || (specialWs && hasFullscreenOnNormalWs) ? WlrLayer.Overlay : WlrLayer.Top
-    WlrLayershell.keyboardFocus: screenState.launcher || (!usePowerHub && screenState.session) || screenState.dashboard || screenState.sidebar || panels.popouts.hasCurrent
+    WlrLayershell.keyboardFocus: screenState.launcher || (!usePowerHub && screenState.session) || screenState.dashboard || screenState.sidebar || panels.popouts.hasCurrent || panels.dynLyrics.seeking
         ? WlrKeyboardFocus.OnDemand
         : WlrKeyboardFocus.None
 
@@ -305,6 +305,24 @@ StyledWindow {
         }
 
         PanelBg {
+            id: dynLyricsBg
+
+            // The dynamic-island lyric panel: same shell-panel surface as the
+            // bar popouts and the dashboard, so it grows out of the top border
+            // strip and merges with it instead of floating as a detached pill.
+            // It must stay in `blobGroup`: the merge is what makes the panel
+            // read as attached to the edge.
+            panel: panels.dynLyrics
+            deformAmount: 0.15
+            // Square corners on the attached edge; the rounded end faces the
+            // screen interior, the way a popout sits against the bar/border.
+            topLeftRadius: 0
+            topRightRadius: 0
+            bottomLeftRadius: DynLyricsConfig.cornerRadius
+            bottomRightRadius: DynLyricsConfig.cornerRadius
+        }
+
+        PanelBg {
             id: popoutBg
 
             // Extra width/height to prevent dynamic movement deformation partially detaching panel from bar
@@ -502,6 +520,9 @@ StyledWindow {
             }
             popouts.transform: Matrix4x4 {
                 matrix: popoutBg.deformMatrix
+            }
+            dynLyrics.transform: Matrix4x4 {
+                matrix: dynLyricsBg.deformMatrix
             }
         }
 

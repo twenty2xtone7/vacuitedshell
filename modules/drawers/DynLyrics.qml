@@ -543,26 +543,6 @@ Item {
         }
     }
 
-    // ── Backdrop ─────────────────────────────────────────────────────────────
-    // The pill needs its own surface: as a standalone overlay it no longer gets the
-    // drawers' shared PanelBg, so without this the bar renders as floating text.
-    Rectangle {
-        id: pillBackdrop
-
-        anchors.fill: parent
-        visible: root.cfg.backgroundEnabled && root.shown
-        // Attached edge (top) is square; only the end facing into the screen is rounded,
-        // matching the fork's PanelBg (topLeftRadius/topRightRadius 0). The reference
-        // bar is a plain near-opaque shell tab: no rim, no shadow, bottom radius capped
-        // at half the height so a short bar reads as a half-capsule.
-        readonly property real br: Math.min(Math.max(0, Number(root.cfg.cornerRadius ?? 18)), Math.max(0, Math.min(height / 2, width / 2)))
-        topLeftRadius: 0
-        topRightRadius: 0
-        bottomLeftRadius: br
-        bottomRightRadius: br
-        color: Qt.alpha(Colours.palette.m3surfaceContainer, Math.max(0, Math.min(1, Number(root.cfg.backgroundOpacity ?? 0.92))))
-    }
-
     // ── Content ──────────────────────────────────────────────────────────────
     Item {
         id: pill

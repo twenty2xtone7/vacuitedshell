@@ -81,7 +81,6 @@ ShellRoot {
     // Modules
     Background {}
     DesktopLyricsOverlay {}
-    DynLyricsOverlay {}
     BadAppleOverlay {}
 
     Drawers {}
