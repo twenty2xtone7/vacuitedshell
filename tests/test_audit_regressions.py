@@ -597,6 +597,125 @@ ShellRoot {
     print("PASS: test_slice9_launcher_scheme_preview_no_action_error")
 
 
+def test_slice10_launcher_keepalive_clean_reset_after_close() -> None:
+    qml = r"""
+import QtQuick
+import Quickshell
+import qs.components
+import qs.services
+import qs.modules.launcher as Launcher
+
+ShellRoot {
+    ScreenState { id: sState; launcher: true }
+    FloatingWindow {
+        visible: false
+        width: 1200
+        height: 800
+        Item {
+            id: mockWrapper
+            anchors.fill: parent
+            property bool simVisible: true
+            visible: simVisible
+            Launcher.Content {
+                id: launcherContent
+                screenState: sState
+                panels: ({})
+                maxHeight: 700
+            }
+        }
+    }
+    function findByObjectName(item, targetName) {
+        if (!item) return null;
+        if (item.objectName === targetName) return item;
+        const kids = item.children || [];
+        for (let i = 0; i < kids.length; i++) {
+            const hit = findByObjectName(kids[i], targetName);
+            if (hit) return hit;
+        }
+        return null;
+    }
+
+    property int step: 0
+    property var failures: []
+    Timer {
+        id: driver
+        interval: 200
+        repeat: true
+        running: true
+        onTriggered: {
+            const search = findByObjectName(launcherContent, "launcherSearch");
+            const appList = findByObjectName(launcherContent, "launcherAppList");
+            if (!search || !appList) {
+                failures.push("MISSING_SEARCH_OR_APPLIST");
+                console.log("FAILURES=" + failures.join(";"));
+                stop();
+                Qt.quit();
+                return;
+            }
+            console.log(
+                "STEP=" + step
+                + " launcher=" + sState.launcher
+                + " wrapperVis=" + mockWrapper.visible
+                + " appListVis=" + appList.visible
+                + " state=" + appList.state
+                + " displayState=" + appList.displayState
+                + " displayText=" + JSON.stringify(appList.displayText)
+                + " opacity=" + appList.opacity.toFixed(2)
+                + " scale=" + appList.scale.toFixed(2)
+                + " count=" + appList.count
+            );
+
+            if (step === 0) {
+                search.text = ">a";
+                driver.interval = 500;
+            } else if (step === 1) {
+                if (appList.state !== "actions" || appList.displayState !== "actions" || appList.displayText !== ">a")
+                    failures.push("enter_actions:" + appList.state + ":" + appList.displayState + ":" + appList.displayText);
+                // Begin close: screenState.launcher=false, wrapper still visible during slide-out
+                sState.launcher = false;
+                driver.interval = 100;
+            } else if (step === 2) {
+                // Mid-close: must stay frozen on actions so close slide doesn't flash apps
+                if (appList.state !== "actions" || appList.displayText !== ">a")
+                    failures.push("mid_close_flash:" + appList.state + ":" + appList.displayText);
+                // Close animation ends: wrapper becomes invisible while keepAlive keeps Content alive
+                mockWrapper.simVisible = false;
+                driver.interval = 150;
+            } else if (step === 3) {
+                if (appList.state !== "apps" || appList.displayState !== "apps" || appList.displayText !== "" || appList.opacity !== 1 || appList.scale !== 1 || appList.count <= 0)
+                    failures.push("hidden_reset_actions:" + appList.state + ":" + appList.displayState + ":" + JSON.stringify(appList.displayText) + ":" + appList.opacity.toFixed(2) + ":" + appList.scale.toFixed(2) + ":" + appList.count);
+                // Reopen and test normal app search reset
+                mockWrapper.simVisible = true;
+                sState.launcher = true;
+                search.text = "zzzz_no_match_xyz";
+                driver.interval = 200;
+            } else if (step === 4) {
+                if (appList.displayText !== "zzzz_no_match_xyz")
+                    failures.push("enter_search:" + JSON.stringify(appList.displayText));
+                sState.launcher = false;
+                driver.interval = 100;
+            } else if (step === 5) {
+                mockWrapper.simVisible = false;
+                driver.interval = 150;
+            } else if (step === 6) {
+                if (appList.state !== "apps" || appList.displayText !== "" || appList.opacity !== 1 || appList.scale !== 1 || appList.count <= 0)
+                    failures.push("hidden_reset_search:" + appList.state + ":" + JSON.stringify(appList.displayText) + ":" + appList.opacity.toFixed(2) + ":" + appList.scale.toFixed(2) + ":" + appList.count);
+                console.log("FAILURES=" + (failures.length ? failures.join(";") : "NONE"));
+                stop();
+                Qt.quit();
+            }
+            step++;
+        }
+    }
+}
+"""
+    rc, out = run_qml(qml, timeout=25)
+    assert rc == 0, f"quickshell exited {rc}:\n{out}"
+    _assert_no_bad_logs(out, "slice10_launcher_keepalive_reset")
+    assert "FAILURES=NONE" in out, out
+    print("PASS: test_slice10_launcher_keepalive_clean_reset_after_close")
+
+
 if __name__ == "__main__":
     test_slice1_bar_notifications_and_dnd()
     test_slice2_bar_github_popout()
@@ -607,3 +726,4 @@ if __name__ == "__main__":
     test_slice7_gamemode_effective_transparency()
     test_slice8_launcher_mode_switch_no_overlap()
     test_slice9_launcher_scheme_preview_no_action_error()
+    test_slice10_launcher_keepalive_clean_reset_after_close()

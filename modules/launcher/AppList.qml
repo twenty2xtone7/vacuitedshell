@@ -18,11 +18,12 @@ StyledListView {
 
     property string displayText
 
+    readonly property bool frozenForClose: !screenState.launcher && visible
     readonly property string requestedState: stateForText(search.text)
     readonly property string displayState: stateForText(displayText)
 
     function syncDisplayText(): void {
-        if (screenState.launcher && requestedState === displayState)
+        if (!frozenForClose && requestedState === displayState)
             displayText = search.text;
     }
 
@@ -91,7 +92,21 @@ StyledListView {
         }
     }
 
-    state: screenState.launcher ? requestedState : displayState
+    state: frozenForClose ? displayState : requestedState
+
+    onVisibleChanged: {
+        if (!visible && !screenState.launcher) {
+            Qt.callLater(() => {
+                if (!root.visible && !root.screenState.launcher) {
+                    root.displayText = root.search.text;
+                    root.opacity = 1;
+                    root.scale = 1;
+                    root.currentIndex = 0;
+                    root.positionViewAtBeginning();
+                }
+            });
+        }
+    }
 
     onStateChanged: {
         if (state === "emoji")
@@ -172,6 +187,7 @@ StyledListView {
     ]
 
     transitions: Transition {
+        enabled: root.visible && root.screenState.launcher
         SequentialAnimation {
             ParallelAnimation {
                 Anim {
