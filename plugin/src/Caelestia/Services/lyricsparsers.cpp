@@ -434,6 +434,11 @@ QVector<LyricLine> parseLrc(const QString& text, qreal songSecs) {
             }
         }
 
+        // A line without `<mm:ss.xx>` word stamps is line-synced: no words to time, so no
+        // parts at all. A stub part covering the whole line would mark it word-synced and the
+        // renderer would sweep the entire line as one giant word.
+        const bool timed = !wordStamps(main).isEmpty();
+
         QVector<LyricSyllable> parts;
         QVector<LyricSyllable> bgParts;
         qreal prev = -1.0;
@@ -458,10 +463,12 @@ QVector<LyricLine> parseLrc(const QString& text, qreal songSecs) {
                         bgParts.last().text += d;
                     } else {
                         built += d;
-                        if (parts.isEmpty()) {
+                        if (timed && parts.isEmpty()) {
                             parts.append(LyricSyllable { .start = 0.0, .end = 0.0 });
                         }
-                        parts.last().text += d;
+                        if (!parts.isEmpty()) {
+                            parts.last().text += d;
+                        }
                     }
                 } else {
                     const qreal d = lrcTime(seg);
