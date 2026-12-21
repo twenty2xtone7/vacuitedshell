@@ -1247,6 +1247,9 @@ void Lyrics::fetchStream(bool retried) {
     request.setRawHeader("Accept"_ba, "text/event-stream"_ba);
     request.setRawHeader("User-Agent"_ba, "caelestia-shell/lyrics"_ba);
     request.setTransferTimeout(20000);
+    // The stream answers 200 and closes; over HTTP/2 Qt reported "Host requires
+    // authentication" and left the reply hanging in loading. HTTP/1.1 finishes it.
+    request.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
 
     const qint64 req = m_req;
     auto* reply = m_nam->post(request, form.toString(QUrl::FullyEncoded).toUtf8());
