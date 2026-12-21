@@ -96,12 +96,12 @@ Item {
     readonly property real wobbleScaleX: 1.0 + 0.025 * wobbleK
 
     // ---- letter wave: each letter crests as the sweep reaches it and settles after
-    // (`letter_waves` / `letter_float`, wave.secs 0.75, crest 0.04 em, settle 0.015 em,
-    // emphasis 1.09 for words held over 1.5 s). Joining and bidi scripts stay whole.
-    readonly property real waveSecs: 0.75
-    readonly property real waveCrest: 0.04
-    readonly property real waveSettle: 0.015
-    readonly property real waveEmphasis: 1.09
+    // (`letter_waves` / `letter_float`, wave.secs 0.9, crest 0.05 em, settle 0.02 em,
+    // emphasis 1.11 for words held over 1.5 s). Joining and bidi scripts stay whole.
+    readonly property real waveSecs: 0.9
+    readonly property real waveCrest: 0.05
+    readonly property real waveSettle: 0.02
+    readonly property real waveEmphasis: 1.11
     readonly property bool longWord: (endTime - startTime) > 1.5
     readonly property var chars: {
         const s = wordStr;
@@ -209,17 +209,21 @@ Item {
     Item {
         id: wordBox
 
-        x: root.wobbleX
         y: root.wordLiftY
         width: root.implicitWidth
         height: root.implicitHeight
         scale: (root.wordLiftEnabled && root.isSweeping && !GameMode.enabled) ? 1.032 : 1.0
         transformOrigin: Item.Center
-        transform: Scale {
-            origin.x: wordBox.width / 2
-            yScale: 1.0
-            xScale: root.wobbleScaleX
-        }
+        transform: [
+            Translate {
+                x: root.wobbleX
+            },
+            Scale {
+                origin.x: wordBox.width / 2
+                yScale: 1.0
+                xScale: root.wobbleScaleX
+            }
+        ]
 
         // Per-letter row: lets each letter bob and swell on its own wave.
         Repeater {
