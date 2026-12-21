@@ -106,25 +106,82 @@ Item {
         return i >= 0 && i < n ? String(root.richLines[i]?.text ?? "").trim() : "";
     }
 
-    readonly property bool idleState: {
-        if (!Lyrics.hasLyrics || !root.richLines || root.richLines.length === 0)
-            return false;
-        if (root.currentIndex < 0)
-            return true;
-        const line = root.richLines[root.currentIndex];
-        if (!line)
-            return true;
-        if (String(line.text ?? "").trim() === "")
-            return true;
-        const end = Number(line.endTime ?? 0);
-        return end > 0 && root.effectivePosition >= end - 0.02;
+    // Mirror DesktopLyrics' instrumental-gap recognition: only real gaps count
+    // (intro >= 3.5 s, interlude >= 3.5 s, or empty/instrumental placeholder lines
+    // >= 3.35 s). Short pauses between consecutive lines stay on the lyric.
+    function startOf(item: var): real {
+        const groups = item?.groups ?? [];
+        if (Boolean(item?.isWordSynced) && groups.length > 0 && Number(groups[0]?.start) > 0)
+            return Number(groups[0].start);
+        return Number(item?.time ?? 0);
     }
 
-    readonly property string currentLine: root.idleState ? "" : root.lineAt(root.currentIndex)
+    function buildIdleRanges(rich: var): var {
+        const out = [];
+        if (!rich || rich.length === 0)
+            return out;
+        const firstStart = root.startOf(rich[0]);
+        if (firstStart >= 3.5)
+            out.push({ time: 0.0, end: Math.max(0.1, firstStart - 0.15) });
+        let prevLineStart = -1;
+        for (let i = 0; i < rich.length; i++) {
+            const cur = rich[i];
+            const nxt = i + 1 < rich.length ? rich[i + 1] : null;
+            const curText = String(cur?.text ?? "").trim();
+            const curBg = String(cur?.bgText ?? "").trim();
+            const curTime = Number(cur?.time ?? 0);
+            const curEnd = Number(cur?.endTime ?? curTime);
+            const nxtStart = nxt ? root.startOf(nxt) : 0;
+            if (curText === "" && curBg === "") {
+                if (nxt) {
+                    const gapEnd = Math.max(curTime + 0.1, nxtStart - 0.15);
+                    if (gapEnd - curTime >= 3.35)
+                        out.push({ time: curTime, end: gapEnd });
+                }
+                continue;
+            }
+            const groups = cur?.groups ?? [];
+            const singleWholeLine = groups.length === 1 && String(groups[0]?.text ?? "").trim() === curText;
+            const isWord = Boolean(cur?.isWordSynced ?? false) && groups.length > 0 && !singleWholeLine;
+            const firstWordStart = isWord ? Number(groups[0]?.start ?? curTime) : curTime;
+            const lastWordEnd = isWord ? Number(groups[groups.length - 1]?.end ?? curEnd) : curEnd;
+            let effStart = (isWord && isFinite(firstWordStart) && firstWordStart > 0) ? firstWordStart : curTime;
+            if (prevLineStart >= 0 && effStart < prevLineStart)
+                effStart = prevLineStart;
+            prevLineStart = effStart;
+            const effEnd = Math.max(curEnd, isFinite(lastWordEnd) ? lastWordEnd : curEnd);
+            if (nxt && effEnd > effStart && nxtStart > effEnd) {
+                const gapStart = effEnd + 0.15;
+                const gapEnd = nxtStart - 0.15;
+                if (gapEnd - gapStart >= 3.5)
+                    out.push({ time: gapStart, end: gapEnd });
+            }
+        }
+        return out;
+    }
+
+    readonly property var idleRanges: root.buildIdleRanges(root.richLines)
+    readonly property var idleRange: {
+        if (!Lyrics.hasLyrics || !root.idleRanges || root.idleRanges.length === 0)
+            return null;
+        const t = root.effectivePosition;
+        for (let i = 0; i < root.idleRanges.length; i++) {
+            const r = root.idleRanges[i];
+            if (t >= r.time && t < r.end)
+                return r;
+        }
+        return null;
+    }
+    readonly property bool idleState: root.idleRange !== null
+    readonly property real idleProgress: root.idleState
+        ? Math.max(0, Math.min(1, (root.effectivePosition - root.idleRange.time) / Math.max(0.001, root.idleRange.end - root.idleRange.time)))
+        : 0
+
+    readonly property string currentLine: root.lineAt(root.currentIndex)
     readonly property string prevLine: root.lineAt(root.currentIndex - 1)
     readonly property string nextLine: root.lineAt(root.currentIndex + 1)
 
-    readonly property var lineData: (!root.idleState && root.currentIndex >= 0 && root.richLines && root.currentIndex < root.richLines.length) ? root.richLines[root.currentIndex] : ({})
+    readonly property var lineData: (root.currentIndex >= 0 && root.richLines && root.currentIndex < root.richLines.length) ? root.richLines[root.currentIndex] : ({})
     readonly property real karaokeTime: root.smoothPosition + root.cfg.syncOffset / 1000 - Lyrics.offset + (Lyrics.isWordSynced ? 0.150 : 0.115)
     readonly property var dlOpts: Config.background.desktopLyrics.options || ({})
     readonly property string dlStyle: String(Config.background.desktopLyrics.style || "apple")
@@ -283,7 +340,7 @@ Item {
 
     // ── Dynamic width ────────────────────────────────────────────────────────
     // Icon + its margins, the text block, plus the configured padding.
-    readonly property real measuredWidth: Math.ceil(icon.implicitWidth + Tokens.padding.medium + Tokens.spacing.small + Math.max(root.lineNaturalWidth + 24 + 0 * root.currentIndex, root.idleState ? 96 : 0, Math.max(metaMetrics.advanceWidth, Math.max(prevMetrics.advanceWidth, nextMetrics.advanceWidth))) + root.cfg.horizontalPadding * 2)
+    readonly property real measuredWidth: Math.ceil(icon.implicitWidth + Tokens.padding.medium + Tokens.spacing.small + Math.max(root.lineNaturalWidth + 24 + 0 * root.currentIndex, root.idleState ? 80 : 0, Math.max(metaMetrics.advanceWidth, Math.max(prevMetrics.advanceWidth, nextMetrics.advanceWidth))) + root.cfg.horizontalPadding * 2)
 
     readonly property real targetWidth: {
         const avail = Math.max(80, root.screen.width - Tokens.padding.large * 2);
@@ -699,13 +756,17 @@ Item {
                     }
                 }
 
-                DynLyricsIdle {
+                InstrumentalDots {
                     id: idleAnim
 
                     anchors.centerIn: parent
-                    phase: root.smoothPosition + root.cfg.syncOffset / 1000
-                    color: root.kActiveColor
-                    barAreaHeight: Math.max(10, root.karaokePointSize * 1.15)
+                    progress: root.idleProgress
+                    active: root.idleState
+                    alignment: 1
+                    lyricsScale: Math.max(0.8, root.karaokePointSize / 16)
+                    activeColor: root.kActiveColor
+                    glowColor: root.kActiveColor
+                    glowStrength: root.kGlowStrength
                 }
             }
 
@@ -918,10 +979,10 @@ Item {
                         // Constant layout width while the pill width animates: no word
                         // reflow per frame; x keeps the configured alignment.
                         width: root.lineNaturalWidth + 24
-                        maxWidth: width
+                        maxWidth: root.lineNaturalWidth + 24
                         x: root.cfg.textAlignment === "left" ? 0 : (root.cfg.textAlignment === "right" ? parent.width - width : (parent.width - width) / 2)
                         lineData: slotA.isCurrent ? root.lineData : ({})
-                        currentTime: slotA.isCurrent ? root.displayTime : 0
+                        currentTime: slotA.isCurrent ? root.karaokeTime : 0
                         distance: 0
                         stylePreset: root.dlStyle
                         alignment: root.cfg.textAlignment === "left" ? 0 : root.cfg.textAlignment === "right" ? 2 : 1
@@ -982,10 +1043,10 @@ Item {
                         // Constant layout width while the pill width animates: no word
                         // reflow per frame; x keeps the configured alignment.
                         width: root.lineNaturalWidth + 24
-                        maxWidth: width
+                        maxWidth: root.lineNaturalWidth + 24
                         x: root.cfg.textAlignment === "left" ? 0 : (root.cfg.textAlignment === "right" ? parent.width - width : (parent.width - width) / 2)
                         lineData: slotB.isCurrent ? root.lineData : ({})
-                        currentTime: slotB.isCurrent ? root.displayTime : 0
+                        currentTime: slotB.isCurrent ? root.karaokeTime : 0
                         distance: 0
                         stylePreset: root.dlStyle
                         alignment: root.cfg.textAlignment === "left" ? 0 : root.cfg.textAlignment === "right" ? 2 : 1
