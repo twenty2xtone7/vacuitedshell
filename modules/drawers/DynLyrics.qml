@@ -219,6 +219,35 @@ Item {
         text: root.currentLine !== "" ? root.currentLine : "♪"
     }
 
+    FontMetrics {
+        id: kWordMetrics
+
+        font.family: root.cfg.fontFamily ? root.cfg.fontFamily : root.dlFontFamily
+        font.pointSize: root.karaokePointSize
+        font.weight: root.effectiveWeight
+    }
+
+    // Width the karaoke renderer needs for one row: it measures every group with the
+    // same FontMetrics plus per-word slack and gaps (KaraokeLine.computeWrappedRows).
+    // Measuring the plain string undercounts, which made the line wrap into two rows.
+    function naturalLineWidth(): real {
+        const gs = root.lineData?.groups ?? [];
+        if (!gs || gs.length === 0)
+            return Math.ceil(karaokeMetrics.advanceWidth);
+        const gap = Math.max(3, kWordMetrics.advanceWidth(" "));
+        let w = 0;
+        for (let i = 0; i < gs.length; i++) {
+            const g = gs[i];
+            const txt = String(g?.text ?? "");
+            if (txt === "")
+                continue;
+            const aw = kWordMetrics.advanceWidth(txt);
+            const rw = kWordMetrics.boundingRect(txt).width;
+            w += Math.ceil(Math.max(aw, rw) * 1.05) + 4 + (g?.trailingSpace ? gap : 0);
+        }
+        return Math.ceil(w);
+    }
+
     TextMetrics {
         id: metaMetrics
 
@@ -242,7 +271,7 @@ Item {
 
     // ── Dynamic width ────────────────────────────────────────────────────────
     // Icon + its margins, the text block, plus the configured padding.
-    readonly property real measuredWidth: Math.ceil(icon.implicitWidth + Tokens.padding.medium + Tokens.spacing.small + Math.max(Math.ceil(karaokeMetrics.advanceWidth * 1.18) + 48, Math.max(metaMetrics.advanceWidth, Math.max(prevMetrics.advanceWidth, nextMetrics.advanceWidth))) + root.cfg.horizontalPadding * 2)
+    readonly property real measuredWidth: Math.ceil(icon.implicitWidth + Tokens.padding.medium + Tokens.spacing.small + Math.max(root.naturalLineWidth() + 24 + 0 * root.currentIndex, Math.max(metaMetrics.advanceWidth, Math.max(prevMetrics.advanceWidth, nextMetrics.advanceWidth))) + root.cfg.horizontalPadding * 2)
 
     readonly property real targetWidth: {
         const avail = Math.max(80, root.screen.width - Tokens.padding.large * 2);
@@ -665,7 +694,9 @@ Item {
                     id: karaokeLyric
 
                     width: lyricView.width
-                    maxWidth: lyricView.width
+                    // Never wrap: keep the measured single-row width even while the
+                    // pill's resize animation is still catching up to a new line.
+                    maxWidth: Math.max(lyricView.width, root.naturalLineWidth() + 24)
                     lineData: root.lineData
                     currentTime: root.karaokeTime
                     distance: 0
