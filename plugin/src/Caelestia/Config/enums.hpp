@@ -34,6 +34,9 @@ ENUM(LyricsBackend,
     Legato,
     Youtube,
     OriginalRetimed)
+// Which program solves the Better Lyrics Turnstile: the bundled standalone minter, the
+// `ytm-rs --turnstile` helper, or whichever is available.
+ENUM(LyricsTokenMinter, Auto, Standalone, YtmRs)
 ENUM(GpuType, Auto, Nvidia, Generic, None)
 ENUM(NotifsFullscreen, On, Off)
 ENUM(TemperatureUnit, Auto, Celsius, Fahrenheit, Kelvin)
