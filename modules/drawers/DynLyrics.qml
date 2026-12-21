@@ -101,45 +101,31 @@ Item {
 
     readonly property var richLines: Lyrics.richLines
 
-    // The backend can emit empty/instrumental placeholder lines. Walk back to the last
-    // line that actually has text so an instrumental gap keeps the pill's presentation
-    // instead of clearing it until the next lyric arrives.
-    readonly property int displayIndex: {
-        const lines = root.richLines;
-        if (!Lyrics.hasLyrics || !lines || lines.length === 0)
-            return -1;
-        for (let i = root.currentIndex; i >= 0; i--) {
-            const d = lines[i];
-            if (d && String(d.text ?? "").trim() !== "")
-                return i;
-        }
-        return -1;
-    }
-
     function lineAt(i: int): string {
         const n = root.richLines ? root.richLines.length : 0;
         return i >= 0 && i < n ? String(root.richLines[i]?.text ?? "").trim() : "";
     }
 
-    readonly property string currentLine: root.lineAt(root.displayIndex)
-    readonly property string prevLine: root.lineAt(root.displayIndex - 1)
-    readonly property string nextLine: root.lineAt(root.displayIndex + 1)
-
-    // ── Desktop-lyrics rendering (same renderer as the desktop overlay) ──────
-    readonly property var lineData: (root.displayIndex >= 0 && root.richLines && root.displayIndex < root.richLines.length) ? root.richLines[root.displayIndex] : ({})
-    readonly property real karaokeTime: root.smoothPosition + root.cfg.syncOffset / 1000 - Lyrics.offset + (Lyrics.isWordSynced ? 0.150 : 0.115)
-    // While holding a finished line through a gap, freeze its sweep just before the end
-    // so it stays fully lit instead of turning into a past/dim line.
-    readonly property real displayTime: {
-        const raw = root.karaokeTime;
-        if (root.displayIndex < 0)
-            return raw;
-        const start = Number(root.lineData?.time ?? 0);
-        const end = Number(root.lineData?.endTime ?? (start + 1));
-        if (root.displayIndex !== root.currentIndex || raw >= end)
-            return Math.max(start, end - 0.02);
-        return Math.max(raw, start);
+    readonly property bool idleState: {
+        if (!Lyrics.hasLyrics || !root.richLines || root.richLines.length === 0)
+            return false;
+        if (root.currentIndex < 0)
+            return true;
+        const line = root.richLines[root.currentIndex];
+        if (!line)
+            return true;
+        if (String(line.text ?? "").trim() === "")
+            return true;
+        const end = Number(line.endTime ?? 0);
+        return end > 0 && root.effectivePosition >= end - 0.02;
     }
+
+    readonly property string currentLine: root.idleState ? "" : root.lineAt(root.currentIndex)
+    readonly property string prevLine: root.lineAt(root.currentIndex - 1)
+    readonly property string nextLine: root.lineAt(root.currentIndex + 1)
+
+    readonly property var lineData: (!root.idleState && root.currentIndex >= 0 && root.richLines && root.currentIndex < root.richLines.length) ? root.richLines[root.currentIndex] : ({})
+    readonly property real karaokeTime: root.smoothPosition + root.cfg.syncOffset / 1000 - Lyrics.offset + (Lyrics.isWordSynced ? 0.150 : 0.115)
     readonly property var dlOpts: Config.background.desktopLyrics.options || ({})
     readonly property string dlStyle: String(Config.background.desktopLyrics.style || "apple")
     readonly property color kActiveColor: root.cfg.textColor ? root.cfg.textColor : ((root.dlStyle === "minimal" || root.dlStyle === "editorial") ? Colours.palette.m3onSurface : Colours.palette.m3primary)
@@ -190,6 +176,8 @@ Item {
     }
 
     readonly property string displayLine: {
+        if (root.idleState)
+            return "";
         if (root.currentLine)
             return root.currentLine;
         if (Lyrics.loading)
@@ -295,7 +283,7 @@ Item {
 
     // ── Dynamic width ────────────────────────────────────────────────────────
     // Icon + its margins, the text block, plus the configured padding.
-    readonly property real measuredWidth: Math.ceil(icon.implicitWidth + Tokens.padding.medium + Tokens.spacing.small + Math.max(root.lineNaturalWidth + 24 + 0 * root.currentIndex, Math.max(metaMetrics.advanceWidth, Math.max(prevMetrics.advanceWidth, nextMetrics.advanceWidth))) + root.cfg.horizontalPadding * 2)
+    readonly property real measuredWidth: Math.ceil(icon.implicitWidth + Tokens.padding.medium + Tokens.spacing.small + Math.max(root.lineNaturalWidth + 24 + 0 * root.currentIndex, root.idleState ? 96 : 0, Math.max(metaMetrics.advanceWidth, Math.max(prevMetrics.advanceWidth, nextMetrics.advanceWidth))) + root.cfg.horizontalPadding * 2)
 
     readonly property real targetWidth: {
         const avail = Math.max(80, root.screen.width - Tokens.padding.large * 2);
@@ -682,6 +670,43 @@ Item {
                 opacity: 0.4 * root.cfg.textOpacity
                 font: root.metaFont
                 lineHeight: root.cfg.lineSpacing
+            }
+
+            // Idle state during empty lyric intervals: the lyric line slides/fades out
+            // through the normal slot transition (displayLine becomes ""), then these
+            // playback-driven bars breathe until the next timestamped line enters.
+            Item {
+                id: idleLayer
+
+                anchors.centerIn: parent
+                width: idleAnim.implicitWidth
+                height: idleAnim.implicitHeight
+                z: 2
+                opacity: root.idleState ? 1 : 0
+                visible: opacity > 0.01
+                scale: root.idleState ? 1 : 0.9
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: root.reduced ? 0 : root.cfg.transitionDuration
+                        easing: root.curve(root.cfg.lyricEasing)
+                    }
+                }
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: root.reduced ? 0 : root.cfg.transitionDuration
+                        easing: root.curve(root.cfg.lyricEasing)
+                    }
+                }
+
+                DynLyricsIdle {
+                    id: idleAnim
+
+                    anchors.centerIn: parent
+                    phase: root.smoothPosition + root.cfg.syncOffset / 1000
+                    color: root.kActiveColor
+                    barAreaHeight: Math.max(10, root.karaokePointSize * 1.15)
+                }
             }
 
             // Per-line transition from the fork: two slots, the outgoing one leaves while
