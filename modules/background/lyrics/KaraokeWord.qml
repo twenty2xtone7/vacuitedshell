@@ -68,6 +68,32 @@ Item {
 
     readonly property bool isSweeping: isLineActive && !GameMode.enabled && progress > 0.002 && progress < 0.998
 
+    // ---- wobble: the reference viewer's group pop (`wobble` in lyrics-viewer's
+    // karaoke.rs, peak (0.05 em, 1.025), wobble_secs 1.0). At the word's stamp it kicks
+    // sideways and widens, ramping in over the first 12.5 % and easing back by 75 %.
+    readonly property real wobbleSecs: 1.0
+    readonly property real wobbleP: {
+        if (!isLineActive || isLinePast || GameMode.enabled)
+            return 1.0;
+        const e = currentTime - startTime;
+        if (e <= 0.0)
+            return 0.0;
+        return Math.min(1.0, e / wobbleSecs);
+    }
+    // The reference eases with cubic-bezier(0.42, 0, 0.58, 1); smoothstep is the same
+    // shape to the eye and needs no solver here.
+    readonly property real wobbleK: {
+        const p = wobbleP;
+        if (p <= 0.0 || p >= 0.75)
+            return 0.0;
+        if (p < 0.125)
+            return p / 0.125;
+        const q = (p - 0.125) / 0.625;
+        return 1.0 - q * q * (3.0 - 2.0 * q);
+    }
+    readonly property real wobbleX: 0.05 * fontPointSize * 1.333 * wobbleK
+    readonly property real wobbleScaleX: 1.0 + 0.025 * wobbleK
+
     implicitWidth: wordText.implicitWidth + (trailingSpace ? Math.max(0, trailingGapPx - 1) : 0)
     implicitHeight: wordText.implicitHeight
     width: implicitWidth
@@ -76,7 +102,7 @@ Item {
     StyledText {
         id: wordText
 
-        x: 0
+        x: root.wobbleX
         y: {
             if (!root.wordLiftEnabled || !root.isLineActive || GameMode.enabled)
                 return 0;
@@ -88,6 +114,11 @@ Item {
         }
         scale: (root.wordLiftEnabled && root.isSweeping && !GameMode.enabled) ? 1.032 : 1.0
         transformOrigin: Item.Center
+        transform: Scale {
+            origin.x: wordText.implicitWidth / 2
+            yScale: 1.0
+            xScale: root.wobbleScaleX
+        }
 
         text: root.wordStr
         renderType: Text.QtRendering
