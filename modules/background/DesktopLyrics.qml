@@ -5,7 +5,6 @@ import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Io
 import Caelestia.Config
 import Caelestia.Services
 import qs.components
@@ -17,31 +16,6 @@ import "lyrics"
 
 Item {
     id: root
-
-    IpcHandler {
-        target: "lyrics"
-
-        function status(): string {
-            return JSON.stringify({
-                hasLyrics: Lyrics.hasLyrics,
-                loading: Lyrics.loading,
-                backend: Lyrics.backend,
-                lineCount: Lyrics.lyrics.length,
-                displayLines: root.displayLines.length,
-                activeGroups: (root.displayLines[root.activeDisplayIndex]?.groups?.length ?? 0),
-                videoId: Lyrics.trackVideoId,
-                resolvedId: Lyrics.resolvedVideoId,
-                title: Lyrics.trackTitle,
-                sourceKey: Lyrics.sourceKey,
-                colors: {
-                    sung: String(root.resolvedSungColor),
-                    unsung: String(root.resolvedUnsungColor),
-                    inactive: String(root.resolvedInactiveColor)
-                },
-                providers: Lyrics.providerStates
-            });
-        }
-    }
 
     required property ShellScreen screen
     required property Item wallpaper
@@ -154,13 +128,18 @@ Item {
     readonly property bool hasCustomActiveColor: String(lyricsOptions?.activeColor ?? "") !== ""
     readonly property color autoActiveColor: (stylePreset === "minimal" || stylePreset === "editorial") ? safeOnSurface : safePrimary
     readonly property color resolvedActiveColor: resolveRoleColor(String(lyricsOptions?.activeColor ?? ""), autoActiveColor)
-    // What a sung word is painted with: never darker than plain text, so the sweep only
-    // ever brightens. Glow keeps the accent itself.
-    readonly property color resolvedSungColor: {
-        const lum = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-        return lum(resolvedActiveColor) >= lum(Colours.palette.m3onSurface) ? resolvedActiveColor : Colours.palette.m3onSurface;
-    }
 
+    readonly property color autoUnsungColor: {
+        if (hasCustomActiveColor)
+            return Qt.alpha(resolvedActiveColor, stylePreset === "neon" ? 0.44 : 0.40);
+        if (stylePreset === "neon")
+            return Qt.alpha(safeTertiary, 0.48);
+        if (stylePreset === "editorial")
+            return Qt.alpha(safeSecondary, 0.48);
+        if (stylePreset === "minimal")
+            return Qt.alpha(safeOnSurface, 0.40);
+        return Qt.alpha(safeOnSurface, 0.45);
+    }
     readonly property color autoInactiveColor: {
         if (hasCustomActiveColor)
             return Qt.alpha(resolvedActiveColor, stylePreset === "editorial" ? 0.54 : 0.64);
@@ -173,11 +152,8 @@ Item {
         return Qt.alpha(safeSecondary, 0.76);
     }
 
+    readonly property color resolvedUnsungColor: resolveRoleColor(String(lyricsOptions?.unsungColor ?? ""), autoUnsungColor)
     readonly property color resolvedInactiveColor: resolveRoleColor(String(lyricsOptions?.inactiveColor ?? ""), autoInactiveColor)
-    // The waiting words of the active line use the inactive colour itself, so becoming active
-    // never changes a line's tone: only the sweep brightens it.
-    readonly property color resolvedUnsungColor: resolvedInactiveColor
-
     readonly property color resolvedGlowColor: (stylePreset === "minimal" || stylePreset === "editorial") ? safePrimary : resolvedActiveColor
 
     readonly property real activePointSize: {
@@ -208,19 +184,12 @@ Item {
     property real _lastRawMprisPos: -1
     property string _lastTrackKey: ""
     property bool _pollingPosition: false
-    // Consecutive position reports that sit behind the clock (a slow seek back, not a late
-    // reading).
-    property int _behindCount: 0
 
     readonly property real playbackRate: (typeof Players.active?.rate === "number" && isFinite(Players.active.rate)) ? Players.active.rate : 1.0
     readonly property bool showingPreview: popoverOpen && !Lyrics.hasLyrics && !Lyrics.loading
     readonly property bool showingEditPlaceholder: editUnlocked && !popoverOpen && !Lyrics.hasLyrics && !Lyrics.loading
     readonly property bool shouldDisplay: (hasDisplayContent || Lyrics.loading || showingEditPlaceholder) && !shouldHide
-    // Word-timed lyrics are shown 150 ms ahead of the clock and line-timed ones 115 ms
-    // (ytm-rs RICHSYNC_OFFSET / LINE_OFFSET): the voice lands on the lit word instead of
-    // a frame after it.
-    readonly property real clockLead: Lyrics.isWordSynced ? 0.150 : (Lyrics.hasLyrics ? 0.115 : 0)
-    readonly property real effectiveTime: showingPreview ? previewPosition : (smoothPosition - Lyrics.offset + clockLead)
+    readonly property real effectiveTime: showingPreview ? previewPosition : (smoothPosition - Lyrics.offset)
 
     readonly property var sampleRichLines: [
         {
@@ -291,19 +260,8 @@ Item {
         }
     ]
 
-    FontMetrics {
-        id: lineFontMetrics
-
-        font.family: root.resolvedFontFamily
-        font.pointSize: root.activePointSize
-        font.weight: root.resolvedFontWeight
-    }
-
-    readonly property real availableLineWidth: Math.max(120, lyricsFlick.width > 0 ? lyricsFlick.width : (root.width > 0 ? (root.width - root.padH * 2) : (root.customWidth - root.padH * 2)))
-    readonly property real wordGapPx: Math.max(3, lineFontMetrics.advanceWidth(" "))
-
     readonly property var sourceLines: showingPreview ? sampleRichLines : (Lyrics.hasLyrics ? Lyrics.richLines : [])
-    readonly property var displayLines: buildDisplayLines(sourceLines, showInstrumentalDots, availableLineWidth, lineFontMetrics, wordGapPx, lyricsScale)
+    readonly property var displayLines: buildDisplayLines(sourceLines, showInstrumentalDots)
     readonly property bool hasDisplayContent: displayLines.length > 0
     readonly property int activeDisplayIndex: findIndexForTime(displayLines, effectiveTime)
 
@@ -328,67 +286,15 @@ Item {
             return Colours.palette.m3secondaryContainer;
         case "tertiaryContainer":
             return Colours.palette.m3tertiaryContainer;
-        // The darker half of the palette, for accents that must sit back on a bright
-        // wallpaper without disappearing into it.
-        case "onSurfaceVariant":
-            return Colours.palette.m3onSurfaceVariant;
-        case "inverseOnSurface":
-            return Colours.palette.m3inverseOnSurface;
-        case "inversePrimary":
-            return Colours.palette.m3inversePrimary;
-        case "outline":
-            return Colours.palette.m3outline;
-        case "outlineVariant":
-            return Colours.palette.m3outlineVariant;
-        case "surfaceVariant":
-            return Colours.palette.m3surfaceVariant;
-        case "surfaceContainerHighest":
-            return Colours.palette.m3surfaceContainerHighest;
-        case "surfaceDim":
-            return Colours.palette.m3surfaceDim;
         default:
             return fallback;
         }
     }
 
-    function buildDisplayLines(rich: var, includeDots: bool, availWidth: real, metrics: FontMetrics, gapPx: real, scale: real): var {
+    function buildDisplayLines(rich: var, includeDots: bool): var {
         const out = [];
         if (!rich || rich.length === 0)
             return out;
-
-        const maxLineWidth = Math.max(60, availWidth - Math.round(10 * scale));
-
-        function segmentWordGroups(groups: var): var {
-            if (!groups || groups.length === 0)
-                return [];
-            const rows = [];
-            let curRow = [];
-            let curWidth = 0;
-
-            for (let i = 0; i < groups.length; i++) {
-                const g = groups[i];
-                const txt = String(g?.text ?? "");
-                if (txt === "")
-                    continue;
-                const advW = metrics ? metrics.advanceWidth(txt) : (txt.length * 9);
-                const rectW = metrics ? metrics.boundingRect(txt).width : advW;
-                const w = Math.ceil(Math.max(advW, rectW)) + 2;
-                const hasSpace = Boolean(g?.trailingSpace);
-                const spaceW = hasSpace ? gapPx : 0;
-
-                if (curRow.length > 0 && curWidth + w > maxLineWidth) {
-                    rows.push(curRow);
-                    curRow = [g];
-                    curWidth = w + spaceW;
-                } else {
-                    curRow.push(g);
-                    curWidth += w + spaceW;
-                }
-            }
-            if (curRow.length > 0)
-                rows.push(curRow);
-            return rows;
-        }
 
         const firstItem = rich[0];
         const firstStart = (Boolean(firstItem?.isWordSynced) && (firstItem?.groups?.length ?? 0) > 0 && Number(firstItem.groups[0]?.start) > 0)
@@ -448,120 +354,29 @@ Item {
                 continue;
             }
 
-            // A "word-synced" line whose only group is the whole line is line-synced data
-            // wearing word timing (line providers store one zero-start part per line).
-            // Rendering that group as a word would sweep the entire line as one token.
-            const groups = cur?.groups ?? [];
-            const singleWholeLine = groups.length === 1
-                && String(groups[0]?.text ?? "").trim() === curText;
-            let isWord = Boolean(cur?.isWordSynced ?? false) && groups.length > 0 && !singleWholeLine;
-            // A line with no word timing is lit as a line, the way the reference does it
-            // (karaoke.rs line_synced_parts): every word fades in at the line's stamp, 50 ms
-            // after the one before, and then the line waits -- it is never stretched across
-            // the silence after it, so nothing keeps moving once the singing has stopped.
-            let groupsForLine = groups;
-            if (!isWord && curText !== "") {
-                const pieces = String(curText).split(/\s+/).filter(function (w) { return w !== ""; });
-                if (pieces.length > 1) {
-                    const synth = [];
-                    let at = 0;
-                    for (let i = 0; i < pieces.length; i++) {
-                        const startAt = curTime + at * 0.05;
-                        synth.push({
-                            text: pieces[i],
-                            start: startAt,
-                            end: startAt,
-                            trailingSpace: i + 1 < pieces.length,
-                            syllables: [],
-                            lineSynced: true
-                        });
-                        at++;
-                    }
-                    groupsForLine = synth;
-                    isWord = true;
-                }
-            }
-            const firstWordStart = isWord ? Number(groupsForLine[0]?.start ?? curTime) : curTime;
-            const lastWordEnd = isWord ? Number(groupsForLine[groupsForLine.length - 1]?.end ?? curEnd) : curEnd;
+            const isWord = Boolean(cur?.isWordSynced ?? false) && (cur?.groups?.length ?? 0) > 0;
+            const firstWordStart = isWord ? Number(cur.groups[0]?.start ?? curTime) : curTime;
+            const lastWordEnd = isWord ? Number(cur.groups[cur.groups.length - 1]?.end ?? curEnd) : curEnd;
             let effStart = (isWord && isFinite(firstWordStart) && firstWordStart > 0) ? firstWordStart : curTime;
             if (prevLineStart >= 0 && effStart < prevLineStart)
                 effStart = prevLineStart;
             prevLineStart = effStart;
             const effEnd = Math.max(curEnd, isFinite(lastWordEnd) ? lastWordEnd : curEnd);
 
-            if (isWord) {
-                const segRows = segmentWordGroups(groupsForLine);
-                if (segRows.length <= 1) {
-                    out.push({
-                        isInstrumental: false,
-                        time: effStart,
-                        endTime: effEnd,
-                        text: String(cur?.text ?? ""),
-                        bgText: String(cur?.bgText ?? ""),
-                        groups: groupsForLine,
-                        bgGroups: cur?.bgGroups ?? [],
-                        isWordSynced: true,
-                        translation: String(cur?.translation ?? ""),
-                        romanization: String(cur?.romanization ?? ""),
-                        agent: String(cur?.agent ?? ""),
-                        oppositeTurn: Boolean(cur?.oppositeTurn ?? false)
-                    });
-                } else {
-                    for (let s = 0; s < segRows.length; s++) {
-                        const rowWords = segRows[s];
-                        const isFirstSeg = s === 0;
-                        const isLastSeg = s === segRows.length - 1;
-
-                        const sStart = isFirstSeg
-                            ? effStart
-                            : Number(rowWords[0]?.start ?? effStart);
-
-                        const rowLastWordEnd = Number(rowWords[rowWords.length - 1]?.end ?? sStart);
-                        let sEnd = effEnd;
-                        if (!isLastSeg) {
-                            const nextRowStart = Number(segRows[s + 1][0]?.start ?? 0);
-                            sEnd = (nextRowStart > 0 && nextRowStart >= rowLastWordEnd) ? nextRowStart : rowLastWordEnd;
-                        }
-
-                        const rowText = rowWords.map(w => String(w?.text ?? "") + (w?.trailingSpace ? " " : "")).join("").trim();
-
-                        const segBgGroups = (cur?.bgGroups ?? []).filter(bg => {
-                            const bgS = Number(bg?.start ?? 0);
-                            return bgS >= sStart - 0.05 && (isLastSeg || bgS < sEnd);
-                        });
-
-                        out.push({
-                            isInstrumental: false,
-                            time: sStart,
-                            endTime: Math.max(sStart + 0.1, sEnd),
-                            text: rowText,
-                            bgText: isLastSeg ? String(cur?.bgText ?? "") : (segBgGroups.length > 0 ? segBgGroups.map(b => b.text).join(" ") : ""),
-                            groups: rowWords,
-                            bgGroups: segBgGroups,
-                            isWordSynced: true,
-                            translation: isLastSeg ? String(cur?.translation ?? "") : "",
-                            romanization: isLastSeg ? String(cur?.romanization ?? "") : "",
-                            agent: String(cur?.agent ?? ""),
-                            oppositeTurn: Boolean(cur?.oppositeTurn ?? false)
-                        });
-                    }
-                }
-            } else {
-                out.push({
-                    isInstrumental: false,
-                    time: effStart,
-                    endTime: effEnd,
-                    text: String(cur?.text ?? ""),
-                    bgText: String(cur?.bgText ?? ""),
-                    groups: [],
-                    bgGroups: [],
-                    isWordSynced: false,
-                    translation: String(cur?.translation ?? ""),
-                    romanization: String(cur?.romanization ?? ""),
-                    agent: String(cur?.agent ?? ""),
-                    oppositeTurn: Boolean(cur?.oppositeTurn ?? false)
-                });
-            }
+            out.push({
+                isInstrumental: false,
+                time: effStart,
+                endTime: effEnd,
+                text: String(cur?.text ?? ""),
+                bgText: String(cur?.bgText ?? ""),
+                groups: cur?.groups ?? [],
+                bgGroups: cur?.bgGroups ?? [],
+                isWordSynced: Boolean(cur?.isWordSynced ?? false),
+                translation: String(cur?.translation ?? ""),
+                romanization: String(cur?.romanization ?? ""),
+                agent: String(cur?.agent ?? ""),
+                oppositeTurn: Boolean(cur?.oppositeTurn ?? false)
+            });
 
             if (includeDots && nxt) {
                 if (effEnd > effStart && nxtStart > effEnd) {
@@ -610,7 +425,7 @@ Item {
         if (p) {
             const trackKey = `${p.trackArtist ?? ""}\0${p.trackTitle ?? ""}`;
             const safeLen = (typeof p.length === "number" && isFinite(p.length) && p.length >= 5) ? p.length : 0;
-            Lyrics.setTrack(p.trackArtist, p.trackTitle, p.trackAlbum, safeLen, Players.getVideoId(p));
+            Lyrics.setTrack(p.trackArtist, p.trackTitle, p.trackAlbum, safeLen);
             const pos = Number(p.position ?? 0);
             if (isFinite(pos) && (trackKey !== root._lastTrackKey || Math.abs(pos - root.smoothPosition) > 1.2)) {
                 root._lastRawMprisPos = -1;
@@ -641,34 +456,18 @@ Item {
         }
         const rawChanged = root._lastRawMprisPos < 0 || Math.abs(rawPos - root._lastRawMprisPos) > 0.005;
         const drift = rawPos - root.smoothPosition;
-
-        // A reported position is only ever the position the player last worked out: it can
-        // be late, never early. So while playing the clock is nudged FORWARD to catch a slow
-        // report, but never rewound for one -- a rewind un-lights letters that were already
-        // lit, and that is exactly what a flickering line looks like.
-        if (Math.abs(drift) > 2.0) {
-            // A real seek: the player jumped and so do we.
-            root._lastRawMprisPos = rawPos;
-            root._behindCount = 0;
-            root._needsSnapScroll = true;
-            root.smoothPosition = rawPos;
-            return;
-        }
-        if (drift < -0.4) {
-            // Behind us by under a seek: a late reading (it moves on next poll) or a slow
-            // seek back (it stays). Only believe the second after it keeps saying so.
-            if (++root._behindCount >= 4) {
-                root._behindCount = 0;
-                root._lastRawMprisPos = rawPos;
+        if (!rawChanged && !allowStaleSnap) {
+            // Player hasn't pushed a new MPRIS position yet; avoid pulling smoothPosition backwards unless genuinely stalled.
+            if (Math.abs(drift) > 2.0)
                 root.smoothPosition = rawPos;
-            }
             return;
         }
-        root._behindCount = 0;
-        if (!rawChanged && !allowStaleSnap)
-            return;
         root._lastRawMprisPos = rawPos;
-        if (drift > 0.02)
+        if (Math.abs(drift) > 1.2)
+            root.smoothPosition = rawPos;
+        else if (drift < -0.15 && drift > -0.65)
+            root.smoothPosition += drift * 0.12;
+        else
             root.smoothPosition += drift * 0.25;
     }
 
@@ -1149,7 +948,7 @@ Item {
                                     activePointSize: root.activePointSize
                                     inactivePointSize: root.inactivePointSize
                                     fontWeight: root.resolvedFontWeight
-                                    activeColor: root.resolvedSungColor
+                                    activeColor: root.resolvedActiveColor
                                     unsungColor: root.resolvedUnsungColor
                                     inactiveColor: root.resolvedInactiveColor
                                     glowColor: root.resolvedGlowColor
@@ -1185,7 +984,7 @@ Item {
                                     progress: lineSlot.dist < 0 ? 1.0 : (lineSlot.dist > 0 ? 0.0 : Math.max(0.0, Math.min(1.0, (root.effectiveTime - gStart) / gDur)))
                                     alignment: root.alignment
                                     lyricsScale: root.lyricsScale
-                                    activeColor: root.resolvedSungColor
+                                    activeColor: root.resolvedActiveColor
                                     unsungColor: root.resolvedUnsungColor
                                     glowColor: root.resolvedGlowColor
                                     glowStrength: root.glowStrength
