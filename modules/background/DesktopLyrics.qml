@@ -129,10 +129,9 @@ Item {
     readonly property color autoActiveColor: (stylePreset === "minimal" || stylePreset === "editorial") ? safeOnSurface : safePrimary
     readonly property color resolvedActiveColor: resolveRoleColor(String(lyricsOptions?.activeColor ?? ""), autoActiveColor)
 
-    // Waiting words: same accent hue as the sung colour, only translucent enough to read
-    // as "not yet". Too low an alpha (0.40) went near-invisible over a bright wallpaper
-    // while the previous word was still sweeping.
-    readonly property color autoUnsungColor: Qt.alpha(resolvedActiveColor, stylePreset === "neon" ? 0.58 : 0.66)
+    // Waiting words of the active line wear the same tone as a word on an inactive
+    // line: the plain inactive colour, not a translucent accent.
+    readonly property color resolvedUnsungColor: resolvedInactiveColor
     readonly property color autoInactiveColor: {
         if (hasCustomActiveColor)
             return Qt.alpha(resolvedActiveColor, stylePreset === "editorial" ? 0.54 : 0.64);
@@ -147,7 +146,6 @@ Item {
 
     // Waiting words of the active line stay in the unsung tone until the sweep reaches
     // them, then take the sung colour: dim ahead, undimmed as it passes.
-    readonly property color resolvedUnsungColor: resolveRoleColor(String(lyricsOptions?.unsungColor ?? ""), autoUnsungColor)
     readonly property color resolvedInactiveColor: resolveRoleColor(String(lyricsOptions?.inactiveColor ?? ""), autoInactiveColor)
     readonly property color resolvedGlowColor: (stylePreset === "minimal" || stylePreset === "editorial") ? safePrimary : resolvedActiveColor
 
