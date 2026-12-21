@@ -264,7 +264,7 @@ Item {
                 font.italic: root.isBackground
                 topPadding: 1
                 bottomPadding: 1
-                color: root.isSweeping ? root.activeColor : root.unsungColor
+                color: (root.isLineActive && (root.isSweeping || root.progress >= 0.998)) ? root.activeColor : root.unsungColor
                 transform: [
                     Translate {
                         y: -(letterText.look.lift ?? 0) * root.em
@@ -298,10 +298,11 @@ Item {
             rightPadding: root.isBackground ? 3 : 1
             topPadding: 1
             bottomPadding: 1
-            // Only while the band covers the word is it painted opaque in the active tone;
-            // once the sweep passes it returns to the plain unsung tone, so a sung word
-            // keeps exactly its pre-sweep appearance.
-            color: root.isSweeping ? root.activeColor : root.unsungColor
+            // Sweep highlight and post-sweep appearance are separate states: the word is
+            // painted opaque activeColor while the band crosses it and stays lit for the
+            // rest of its active line, then falls back to the plain unsung tone once the
+            // line is past (a translucent source would be multiplied twice by the shader).
+            color: (root.isLineActive && (root.isSweeping || root.progress >= 0.998)) ? root.activeColor : root.unsungColor
 
             Behavior on color {
                 enabled: false
