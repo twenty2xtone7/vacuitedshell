@@ -540,6 +540,29 @@ Item {
         }
     }
 
+    // ── Backdrop ─────────────────────────────────────────────────────────────
+    // The pill needs its own surface: as a standalone overlay it no longer gets the
+    // drawers' shared PanelBg, so without this the bar renders as floating text.
+    Rectangle {
+        id: pillBackdrop
+
+        anchors.fill: parent
+        visible: root.cfg.backgroundEnabled && root.shown
+        radius: { const r = Math.max(0, Number(root.cfg.cornerRadius ?? 24)); return Math.min(r, Math.max(0, Math.min(width, height) / 2)); }
+        color: Qt.alpha(Colours.palette.m3surfaceContainer, Math.max(0, Math.min(1, Number(root.cfg.backgroundOpacity ?? 0.62))))
+        border.width: 1
+        border.color: Qt.alpha(Colours.palette.m3outlineVariant, 0.45)
+
+        // Soft shadow so the island reads against bright wallpapers even without blur.
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: Qt.rgba(0, 0, 0, 0.45)
+            shadowBlur: 0.55
+            shadowVerticalOffset: 2
+        }
+    }
+
     // ── Content ──────────────────────────────────────────────────────────────
     Item {
         id: pill
