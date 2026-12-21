@@ -354,9 +354,37 @@ Item {
                 continue;
             }
 
-            const isWord = Boolean(cur?.isWordSynced ?? false) && (cur?.groups?.length ?? 0) > 0;
-            const firstWordStart = isWord ? Number(cur.groups[0]?.start ?? curTime) : curTime;
-            const lastWordEnd = isWord ? Number(cur.groups[cur.groups.length - 1]?.end ?? curEnd) : curEnd;
+            const groups = cur?.groups ?? [];
+            // A "word-synced" line whose only group is the whole line is line-synced data
+            // wearing word timing (LRCLIB and other line providers, and anything cached
+            // before the parser stopped making a stub part per line).
+            const singleWholeLine = groups.length === 1
+                && String(groups[0]?.text ?? "").trim() === curText;
+            let isWord = Boolean(cur?.isWordSynced ?? false) && groups.length > 0 && !singleWholeLine;
+            let lineGroups = groups;
+            if (!isWord && curText !== "") {
+                // Line-synced lyrics carry no word stamps: light the words in turn, 50 ms
+                // apart from the line's stamp, so the line reads word by word instead of
+                // sweeping as one block.
+                const pieces = String(curText).split(/\s+/).filter(w => w !== "");
+                if (pieces.length > 1) {
+                    const synth = [];
+                    for (let k = 0; k < pieces.length; k++) {
+                        const at = curTime + k * 0.05;
+                        synth.push({
+                            text: pieces[k],
+                            start: at,
+                            end: at + 0.12,
+                            trailingSpace: k + 1 < pieces.length,
+                            syllables: []
+                        });
+                    }
+                    lineGroups = synth;
+                    isWord = true;
+                }
+            }
+            const firstWordStart = isWord ? Number(lineGroups[0]?.start ?? curTime) : curTime;
+            const lastWordEnd = isWord ? Number(lineGroups[lineGroups.length - 1]?.end ?? curEnd) : curEnd;
             let effStart = (isWord && isFinite(firstWordStart) && firstWordStart > 0) ? firstWordStart : curTime;
             if (prevLineStart >= 0 && effStart < prevLineStart)
                 effStart = prevLineStart;
@@ -369,9 +397,9 @@ Item {
                 endTime: effEnd,
                 text: String(cur?.text ?? ""),
                 bgText: String(cur?.bgText ?? ""),
-                groups: cur?.groups ?? [],
+                groups: isWord ? lineGroups : [],
                 bgGroups: cur?.bgGroups ?? [],
-                isWordSynced: Boolean(cur?.isWordSynced ?? false),
+                isWordSynced: isWord,
                 translation: String(cur?.translation ?? ""),
                 romanization: String(cur?.romanization ?? ""),
                 agent: String(cur?.agent ?? ""),
