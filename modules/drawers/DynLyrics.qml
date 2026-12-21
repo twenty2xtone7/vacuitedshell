@@ -74,6 +74,8 @@ Item {
     // Vsync-smoothed position: `position` only refreshes on the 500 ms MPRIS poll,
     // which made the karaoke sweep step once per poll (looked like low fps).
     property real smoothPosition: 0
+    // Vsync clock: matches the 60 fps slide/fade transition; a 30 Hz timer made the
+    // sweep and the line transition visibly step during changes.
     FrameAnimation {
         running: root.isPlaying && root.active && root.shown && !root.scrubbing && !root.seeking
         onTriggered: root.smoothPosition += Math.min(0.1, Math.max(0, frameTime)) * (root.media?.rate ?? 1)
@@ -660,21 +662,291 @@ Item {
                 lineHeight: root.cfg.lineSpacing
             }
 
-            // The line is painted by the desktop-lyrics renderer so the pill shows the
-            // same font, glow, word lift and word-by-word sweep as the desktop overlay.
+            // Per-line transition from the fork: two slots, the outgoing one leaves while
+            // the incoming one enters (slide/fade per DynLyricsConfig), then they settle
+            // until the next line. The incoming/current slot is painted by the
+            // desktop-lyrics renderer so the sweep/glow match the desktop overlay.
             Item {
                 id: lyricView
 
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                height: karaokeLyric.implicitHeight
-                clip: false
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                clip: true
 
-                // Kept as no-ops: the old per-line transition hooks still call these.
-                function reset(): void {}
-                function setLine(_line): void {}
-                function place(): void {}
+                property bool usingA: true
+                property bool primed: false
+                property string shownLine: ""
+
+                readonly property string axis: (root.cfg.direction === "left" || root.cfg.direction === "right") ? "x" : "y"
+                // "left"/"up": old leaves to the negative side, new enters from positive.
+                readonly property real sign: (root.cfg.direction === "left" || root.cfg.direction === "up") ? 1 : -1
+                readonly property real distance: root.cfg.slideDistance > 0 ? root.cfg.slideDistance : (lyricView.axis === "x" ? lyricView.width : lyricView.height)
+
+                function place(slot: Item, d: real): void {
+                    if (lyricView.axis === "x") {
+                        slot.x = d;
+                        slot.y = 0;
+                    } else {
+                        slot.y = d;
+                        slot.x = 0;
+                    }
+                }
+
+                function reset(): void {
+                    slideAnim.stop();
+                    primed = false;
+                    shownLine = "";
+                    slotA.text = "";
+                    slotB.text = "";
+                    slotA.isCurrent = false;
+                    slotB.isCurrent = false;
+                    usingA = true;
+                    place(slotA, 0);
+                    place(slotB, 0);
+                    slotA.opacity = 1;
+                    slotB.opacity = 0;
+                }
+
+                function transitionAllowed(): bool {
+                    return root.cfg.lyricsAnimationEnabled && !root.reduced && !(root.cfg.pauseAnimationsWhenHidden && !root.shown);
+                }
+
+                function setLine(line: string): void {
+                    if (line === shownLine)
+                        return;
+                    const oldText = shownLine;
+                    shownLine = line;
+
+                    const animate = transitionAllowed();
+
+                    if (!primed) {
+                        primed = true;
+                        if (!animate || !root.cfg.animateFirstLyric) {
+                            slideAnim.stop();
+                            slotA.text = line;
+                            slotA.isCurrent = true;
+                            slotB.text = "";
+                            slotB.isCurrent = false;
+                            usingA = true;
+                            place(slotA, 0);
+                            place(slotB, 0);
+                            slotA.opacity = 1;
+                            slotB.opacity = 0;
+                            return;
+                        }
+                    }
+
+                    if (!animate) {
+                        slideAnim.stop();
+                        const cur = usingA ? slotA : slotB;
+                        const other = usingA ? slotB : slotA;
+                        cur.text = line;
+                        cur.isCurrent = true;
+                        place(cur, 0);
+                        cur.opacity = 1;
+                        other.text = "";
+                        other.isCurrent = false;
+                        other.opacity = 0;
+                        return;
+                    }
+
+                    if (slideAnim.running)
+                        slideAnim.complete();
+
+                    const out = usingA ? slotA : slotB;
+                    const inc = usingA ? slotB : slotA;
+                    const type = root.cfg.animationType;
+                    const sliding = type !== "fade";
+                    const fading = type !== "slide";
+                    const d = lyricView.distance;
+
+                    out.text = oldText;
+                    out.isCurrent = false;
+                    inc.text = line;
+                    inc.isCurrent = true;
+                    place(out, 0);
+                    place(inc, sliding ? lyricView.sign * d : 0);
+                    out.opacity = 1;
+                    inc.opacity = fading ? 0 : 1;
+
+                    outSlide.property = lyricView.axis;
+                    inSlide.property = lyricView.axis;
+
+                    outSlide.target = out;
+                    outSlide.from = 0;
+                    outSlide.to = sliding ? -lyricView.sign * d : 0;
+                    outFade.target = out;
+                    outFade.from = out.opacity;
+                    outFade.to = fading ? 0 : 1;
+
+                    inSlide.target = inc;
+                    inSlide.from = sliding ? lyricView.sign * d : 0;
+                    inSlide.to = 0;
+                    inFade.target = inc;
+                    inFade.from = fading ? 0 : 1;
+                    inFade.to = 1;
+
+                    usingA = !usingA;
+                    transDelay.duration = root.cfg.transitionDelay;
+                    slideAnim.restart();
+                }
+
+                SequentialAnimation {
+                    id: slideAnim
+
+                    PauseAnimation {
+                        id: transDelay
+                    }
+                    ParallelAnimation {
+                        NumberAnimation {
+                            id: outSlide
+
+                            property: "x"
+                            duration: root.reduced ? 0 : root.cfg.transitionDuration
+                            easing: root.curve(root.cfg.lyricEasing)
+                        }
+                        NumberAnimation {
+                            id: outFade
+
+                            property: "opacity"
+                            duration: root.reduced ? 0 : root.cfg.transitionDuration
+                            easing: root.curve(root.cfg.lyricEasing)
+                        }
+                        NumberAnimation {
+                            id: inSlide
+
+                            property: "x"
+                            duration: root.reduced ? 0 : root.cfg.transitionDuration
+                            easing: root.curve(root.cfg.lyricEasing)
+                        }
+                        NumberAnimation {
+                            id: inFade
+
+                            property: "opacity"
+                            duration: root.reduced ? 0 : root.cfg.transitionDuration
+                            easing: root.curve(root.cfg.lyricEasing)
+                        }
+                    }
+                }
+
+                Item {
+                    id: slotA
+
+                    property bool isCurrent: false
+                    property string text: ""
+
+                    width: lyricView.width
+                    height: lyricView.height
+
+                    // Outgoing line: same karaoke typography/colour as the incoming line so
+                    // the swap never flashes a thin plain line, but a plain StyledText is
+                    // much cheaper to slide/fade than a second live KaraokeLine.
+                    StyledText {
+                        anchors.fill: parent
+                        visible: !slotA.isCurrent && slotA.text !== ""
+                        verticalAlignment: Text.AlignVCenter
+                        horizontalAlignment: root.hAlign
+                        elide: Text.ElideRight
+                        text: slotA.text
+                        color: root.kActiveColor
+                        opacity: root.cfg.textOpacity
+                        font.family: root.cfg.fontFamily ? root.cfg.fontFamily : root.dlFontFamily
+                        font.pointSize: root.karaokePointSize
+                        font.weight: root.effectiveWeight
+                    }
+
+                    KaraokeLine {
+                        visible: slotA.isCurrent
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
+                        maxWidth: Math.max(parent.width, root.naturalLineWidth() + 24)
+                        lineData: slotA.isCurrent ? root.lineData : ({})
+                        currentTime: slotA.isCurrent ? root.karaokeTime : 0
+                        distance: 0
+                        stylePreset: root.dlStyle
+                        alignment: root.cfg.textAlignment === "left" ? 0 : root.cfg.textAlignment === "right" ? 2 : 1
+                        duetOppositeAlign: false
+                        fontFamily: root.cfg.fontFamily ? root.cfg.fontFamily : root.dlFontFamily
+                        activePointSize: root.karaokePointSize
+                        inactivePointSize: root.karaokePointSize * 0.72
+                        fontWeight: root.effectiveWeight
+                        opacity: Math.max(0, Math.min(1, Number(root.cfg.textOpacity ?? 1)))
+                        activeColor: root.kActiveColor
+                        unsungColor: root.kInactiveColor
+                        inactiveColor: root.kInactiveColor
+                        glowColor: "#ffffff"
+                        glowStrength: root.kGlowStrength
+                        wordLift: Boolean(root.dlOpts.wordLift ?? true)
+                        depthBlur: false
+                        showBackingVocals: false
+                        secondaryTextMode: "off"
+                        lineSyncedSweep: Boolean(root.dlOpts.lineSyncedSweep ?? false)
+                        weActive: false
+                        lyricsScale: 1.0
+                        inRenderWindow: true
+                    }
+                }
+
+                Item {
+                    id: slotB
+
+                    property bool isCurrent: false
+                    property string text: ""
+
+                    width: lyricView.width
+                    height: lyricView.height
+                    opacity: 0
+
+                    // Outgoing line: same karaoke typography/colour as the incoming line so
+                    // the swap never flashes a thin plain line, but a plain StyledText is
+                    // much cheaper to slide/fade than a second live KaraokeLine.
+                    StyledText {
+                        anchors.fill: parent
+                        visible: !slotB.isCurrent && slotB.text !== ""
+                        verticalAlignment: Text.AlignVCenter
+                        horizontalAlignment: root.hAlign
+                        elide: Text.ElideRight
+                        text: slotB.text
+                        color: root.kActiveColor
+                        opacity: root.cfg.textOpacity
+                        font.family: root.cfg.fontFamily ? root.cfg.fontFamily : root.dlFontFamily
+                        font.pointSize: root.karaokePointSize
+                        font.weight: root.effectiveWeight
+                    }
+
+                    KaraokeLine {
+                        visible: slotB.isCurrent
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
+                        maxWidth: Math.max(parent.width, root.naturalLineWidth() + 24)
+                        lineData: slotB.isCurrent ? root.lineData : ({})
+                        currentTime: slotB.isCurrent ? root.karaokeTime : 0
+                        distance: 0
+                        stylePreset: root.dlStyle
+                        alignment: root.cfg.textAlignment === "left" ? 0 : root.cfg.textAlignment === "right" ? 2 : 1
+                        duetOppositeAlign: false
+                        fontFamily: root.cfg.fontFamily ? root.cfg.fontFamily : root.dlFontFamily
+                        activePointSize: root.karaokePointSize
+                        inactivePointSize: root.karaokePointSize * 0.72
+                        fontWeight: root.effectiveWeight
+                        opacity: Math.max(0, Math.min(1, Number(root.cfg.textOpacity ?? 1)))
+                        activeColor: root.kActiveColor
+                        unsungColor: root.kInactiveColor
+                        inactiveColor: root.kInactiveColor
+                        glowColor: "#ffffff"
+                        glowStrength: root.kGlowStrength
+                        wordLift: Boolean(root.dlOpts.wordLift ?? true)
+                        depthBlur: false
+                        showBackingVocals: false
+                        secondaryTextMode: "off"
+                        lineSyncedSweep: Boolean(root.dlOpts.lineSyncedSweep ?? false)
+                        weActive: false
+                        lyricsScale: 1.0
+                        inRenderWindow: true
+                    }
+                }
 
                 // No provider gave this track a sheet: show the configured placeholder
                 // instead of an empty hole (the fork had this as a plain text slot).
@@ -688,41 +960,6 @@ Item {
                     color: root.lyricColour
                     opacity: 0.6 * root.cfg.textOpacity
                     font: root.lyricFont
-                }
-
-                KaraokeLine {
-                    id: karaokeLyric
-
-                    width: lyricView.width
-                    // Never wrap: keep the measured single-row width even while the
-                    // pill's resize animation is still catching up to a new line.
-                    maxWidth: Math.max(lyricView.width, root.naturalLineWidth() + 24)
-                    lineData: root.lineData
-                    currentTime: root.karaokeTime
-                    distance: 0
-                    stylePreset: root.dlStyle
-                    alignment: root.cfg.textAlignment === "left" ? 0 : root.cfg.textAlignment === "right" ? 2 : 1
-                    duetOppositeAlign: false
-                    fontFamily: root.cfg.fontFamily ? root.cfg.fontFamily : root.dlFontFamily
-                    activePointSize: root.karaokePointSize
-                    inactivePointSize: root.karaokePointSize * 0.72
-                    fontWeight: root.effectiveWeight
-                    opacity: Math.max(0, Math.min(1, Number(root.cfg.textOpacity ?? 1)))
-                    activeColor: root.kActiveColor
-                    unsungColor: root.kInactiveColor
-                    inactiveColor: root.kInactiveColor
-                    glowColor: "#ffffff"
-                    glowStrength: root.kGlowStrength
-                    wordLift: Boolean(root.dlOpts.wordLift ?? true)
-                    depthBlur: Boolean(root.dlOpts.depthBlur ?? true)
-                    // Pill shows one line only: no second backing-vocal row.
-                    showBackingVocals: false
-                    // One line only: no translation/romanization subtitle row.
-                    secondaryTextMode: "off"
-                    lineSyncedSweep: Boolean(root.dlOpts.lineSyncedSweep ?? false)
-                    weActive: false
-                    lyricsScale: 1.0
-                    inRenderWindow: true
                 }
             }
 
