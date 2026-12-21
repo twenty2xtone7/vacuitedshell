@@ -28,7 +28,8 @@ StyledWindow {
     readonly property ScreenState screenState: ShellState.forScreen(screen)
     readonly property bool usePowerHub: contentItem.Config.session.powerHub === true
     property real sessionReveal: 0
-    readonly property bool sessionTranslucent: usePowerHub && ((contentItem.Config.session.powerHubBlur !== false && !GameMode.enabled && !GlobalConfig.appearance.pitchBlack) || Tokens.transparency.enabled)
+    readonly property bool effectiveTransparency: Tokens.transparency.enabled && !(GameMode.enabled && GlobalConfig.utilities.gameMode.disableShellTransparency)
+    readonly property bool sessionTranslucent: usePowerHub && ((contentItem.Config.session.powerHubBlur !== false && !GameMode.enabled && !GlobalConfig.appearance.pitchBlack) || effectiveTransparency)
 
     readonly property HyprlandMonitor monitor: Hypr.monitorFor(screen)
     readonly property HyprlandWorkspace specialWs: Hypr.specialWorkspaceFor(monitor)
@@ -174,7 +175,7 @@ StyledWindow {
 
         Config.screen: root.screen.name
         anchors.fill: parent
-        opacity: (GlobalConfig.appearance.pitchBlack ? 1 : (Tokens.transparency.enabled ? Tokens.transparency.base : root.surfaceColour.a)) * (root.sessionTranslucent ? (1 - root.sessionReveal) : 1)
+        opacity: (GlobalConfig.appearance.pitchBlack ? 1 : (root.effectiveTransparency ? Tokens.transparency.base : root.surfaceColour.a)) * (root.sessionTranslucent ? (1 - root.sessionReveal) : 1)
         layer.enabled: root.shadowEnabled || layoutContainer.opacity < 0.999
         layer.effect: root.shadowEnabled ? drawerShadowEffect : null
 

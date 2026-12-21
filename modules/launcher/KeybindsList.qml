@@ -53,12 +53,6 @@ StyledListView {
         }
     }
 
-    onStateChanged: {
-        if (state === "keybinds") {
-            refreshModel();
-        }
-    }
-
     add: Transition {
         Anim {
             type: Anim.DefaultEffects

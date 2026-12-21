@@ -221,7 +221,7 @@ WlSessionLockSurface {
             anchors.fill: parent
             color: Colours.palette.surface
             radius: parent.radius
-            opacity: Tokens.transparency.enabled ? Tokens.transparency.base : 1
+            opacity: (Tokens.transparency.enabled && !(RuntimeState.gameMode && GlobalConfig.utilities.gameMode.disableShellTransparency)) ? Tokens.transparency.base : 1
 
             layer.enabled: true
             layer.effect: MultiEffect {

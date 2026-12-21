@@ -27,7 +27,8 @@ Item {
     readonly property bool hubEnabled: Config.session.powerHub === true
     readonly property bool opened: hubEnabled && screenState.session && Config.session.enabled
     readonly property bool blurActive: Config.session.powerHubBlur !== false && !GameMode.enabled && !GlobalConfig.appearance.pitchBlack
-    readonly property bool translucentBg: blurActive || Tokens.transparency.enabled
+    readonly property bool effectiveTransparency: Tokens.transparency.enabled && !(GameMode.enabled && GlobalConfig.utilities.gameMode.disableShellTransparency)
+    readonly property bool translucentBg: blurActive || effectiveTransparency
     property bool prepared: false
     property bool presenting: false
     property bool cursorReady: false
@@ -335,18 +336,18 @@ Item {
             baseColour: GlobalConfig.appearance.pitchBlack
                 ? "#000000"
                 : (root.blurActive
-                    ? Qt.alpha(Colours.palette.surface, Tokens.transparency.enabled ? Math.max(0.42, Tokens.transparency.base + 0.04) : ((Colours.mode === Colours.Light) ? 0.68 : 0.58))
-                    : (Tokens.transparency.enabled
+                    ? Qt.alpha(Colours.palette.surface, root.effectiveTransparency ? Math.max(0.42, Tokens.transparency.base + 0.04) : ((Colours.mode === Colours.Light) ? 0.68 : 0.58))
+                    : (root.effectiveTransparency
                         ? Qt.alpha(Colours.palette.surface, Math.max(0.42, Tokens.transparency.base + 0.04))
                         : Colours.palette.surface))
             panelColour: root.blurActive
-                ? Qt.alpha(Colours.palette.surfaceContainerLow, Tokens.transparency.enabled ? Math.max(0.50, Tokens.transparency.base + 0.14) : ((Colours.mode === Colours.Light) ? 0.62 : 0.50))
-                : (Tokens.transparency.enabled
+                ? Qt.alpha(Colours.palette.surfaceContainerLow, root.effectiveTransparency ? Math.max(0.50, Tokens.transparency.base + 0.14) : ((Colours.mode === Colours.Light) ? 0.62 : 0.50))
+                : (root.effectiveTransparency
                     ? Qt.alpha(Colours.palette.surfaceContainerLow, Math.max(0.56, Tokens.transparency.base + 0.18))
                     : Colours.palette.surfaceContainerLow)
             panelEdgeColour: root.blurActive
-                ? Qt.alpha(Colours.palette.surfaceContainerHigh, Tokens.transparency.enabled ? Math.max(0.58, Tokens.transparency.base + 0.22) : ((Colours.mode === Colours.Light) ? 0.72 : 0.62))
-                : (Tokens.transparency.enabled
+                ? Qt.alpha(Colours.palette.surfaceContainerHigh, root.effectiveTransparency ? Math.max(0.58, Tokens.transparency.base + 0.22) : ((Colours.mode === Colours.Light) ? 0.72 : 0.62))
+                : (root.effectiveTransparency
                     ? Qt.alpha(Colours.palette.surfaceContainerHigh, Math.max(0.64, Tokens.transparency.base + 0.26))
                     : Colours.palette.surfaceContainerHigh)
             optionColour: Colours.tPalette.surfaceContainerHigh

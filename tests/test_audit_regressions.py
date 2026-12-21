@@ -313,6 +313,290 @@ ShellRoot {
     print("PASS: test_slice6_workspace_stutter_warm_loader_and_fbo_pause")
 
 
+def test_slice7_gamemode_effective_transparency() -> None:
+    lock_txt = (SHELL_V2 / "modules/lock/LockSurface.qml").read_text(encoding="utf-8")
+    assert "RuntimeState.gameMode && GlobalConfig.utilities.gameMode.disableShellTransparency" in lock_txt, (
+        "LockSurface.qml must guard Tokens.transparency.enabled with GameMode disableShellTransparency"
+    )
+
+    qml = r"""
+import QtQuick
+import Quickshell
+import Caelestia.Config
+import Caelestia.State
+import qs.components
+import qs.services
+import qs.modules.drawers as Drawers
+import qs.modules.session as Session
+
+ShellRoot {
+    ScreenState { id: sState }
+    Drawers.ContentWindow {
+        id: win
+        screen: Quickshell.screens[0]
+        visible: false
+    }
+    FloatingWindow {
+        visible: false
+        width: 800
+        height: 600
+        Session.Menu {
+            id: menu
+            anchors.fill: parent
+            screenState: sState
+            screen: Quickshell.screens[0]
+            bar: null
+        }
+    }
+    Timer {
+        interval: 200
+        running: true
+        onTriggered: {
+            const origTrEnabled = GlobalConfig.appearance.transparency.enabled;
+            const origTrBase = GlobalConfig.appearance.transparency.base;
+            const origPitch = GlobalConfig.appearance.pitchBlack;
+            const origDisableTr = GlobalConfig.utilities.gameMode.disableShellTransparency;
+            const origGm = RuntimeState.gameMode;
+            const origHub = GlobalConfig.session.powerHub;
+
+            GlobalConfig.appearance.pitchBlack = false;
+            GlobalConfig.appearance.transparency.enabled = true;
+            GlobalConfig.appearance.transparency.base = 0.37;
+            GlobalConfig.utilities.gameMode.disableShellTransparency = true;
+            GlobalConfig.session.powerHub = true;
+
+            RuntimeState.gameMode = false;
+            const offOpacity = win.panelBlobs.opacity;
+            const offMenuTr = menu.translucentBg;
+
+            RuntimeState.gameMode = true;
+            // Allow GameMode binding propagation
+            checkTimer.origTrEnabled = origTrEnabled;
+            checkTimer.origTrBase = origTrBase;
+            checkTimer.origPitch = origPitch;
+            checkTimer.origDisableTr = origDisableTr;
+            checkTimer.origGm = origGm;
+            checkTimer.origHub = origHub;
+            checkTimer.offOpacity = offOpacity;
+            checkTimer.offMenuTr = offMenuTr;
+            checkTimer.start();
+        }
+    }
+    Timer {
+        id: checkTimer
+        interval: 700
+        property bool origTrEnabled
+        property real origTrBase
+        property bool origPitch
+        property bool origDisableTr
+        property bool origGm
+        property bool origHub
+        property real offOpacity
+        property bool offMenuTr
+        onTriggered: {
+            const onOpacity = win.panelBlobs.opacity;
+            const onMenuTr = menu.translucentBg;
+            console.log("EFF_TR_ON_GM=" + win.effectiveTransparency);
+            console.log("OFF_OPACITY=" + offOpacity.toFixed(2) + " ON_OPACITY=" + onOpacity.toFixed(2));
+            console.log("OFF_MENU_TR=" + offMenuTr + " ON_MENU_TR=" + onMenuTr);
+
+            // Restore in-memory state (never call GlobalConfig.save())
+            RuntimeState.gameMode = origGm;
+            GlobalConfig.session.powerHub = origHub;
+            GlobalConfig.utilities.gameMode.disableShellTransparency = origDisableTr;
+            GlobalConfig.appearance.transparency.base = origTrBase;
+            GlobalConfig.appearance.transparency.enabled = origTrEnabled;
+            GlobalConfig.appearance.pitchBlack = origPitch;
+            Qt.quit();
+        }
+    }
+}
+"""
+    rc, out = run_qml(qml, timeout=20)
+    assert rc == 0, f"quickshell exited {rc}:\n{out}"
+    _assert_no_bad_logs(out, "slice7_gamemode_effective_transparency")
+    assert "EFF_TR_ON_GM=false" in out, out
+    assert "OFF_OPACITY=0.37" in out, out
+    assert "ON_OPACITY=1.00" in out, out
+    assert "OFF_MENU_TR=true" in out, out
+    assert "ON_MENU_TR=false" in out, out
+    print("PASS: test_slice7_gamemode_effective_transparency")
+
+
+def test_slice8_launcher_mode_switch_no_overlap() -> None:
+    qml = r"""
+import QtQuick
+import Quickshell
+import qs.components
+import qs.services
+import qs.modules.launcher as Launcher
+
+ShellRoot {
+    ScreenState { id: sState; launcher: true }
+    FloatingWindow {
+        visible: false
+        width: 1200
+        height: 800
+        Launcher.Content {
+            id: launcherContent
+            screenState: sState
+            panels: ({})
+            maxHeight: 700
+        }
+    }
+    function findByObjectName(item, targetName) {
+        if (!item) return null;
+        if (item.objectName === targetName) return item;
+        const kids = item.children || [];
+        for (let i = 0; i < kids.length; i++) {
+            const hit = findByObjectName(kids[i], targetName);
+            if (hit) return hit;
+        }
+        return null;
+    }
+    function findContentList(item) {
+        if (!item) return null;
+        if (item.animState !== undefined && item.showKeybinds !== undefined) return item;
+        const kids = item.children || [];
+        for (let i = 0; i < kids.length; i++) {
+            const hit = findContentList(kids[i]);
+            if (hit) return hit;
+        }
+        return null;
+    }
+    function loaderSummary(cl) {
+        let activeCount = 0;
+        const names = [];
+        for (let i = 0; i < cl.children.length; i++) {
+            const c = cl.children[i];
+            if (c && c.sourceComponent !== undefined && c.active === true) {
+                activeCount++;
+                names.push(c.item ? (c.item.objectName || c.item.toString().split("_")[0]) : "loading");
+            }
+        }
+        return { count: activeCount, names: names.join(","), state: cl.state };
+    }
+
+    property int step: 0
+    property var failures: []
+    Timer {
+        id: driver
+        interval: 600
+        repeat: true
+        running: true
+        onTriggered: {
+            const search = findByObjectName(launcherContent, "launcherSearch");
+            const cl = findContentList(launcherContent);
+            if (!search || !cl) {
+                failures.push("MISSING_SEARCH_OR_CONTENTLIST");
+                stop();
+                console.log("FAILURES=" + failures.join(";"));
+                Qt.quit();
+                return;
+            }
+            const s = loaderSummary(cl);
+            console.log("STEP=" + step + " state=" + s.state + " activeCount=" + s.count + " names=" + s.names);
+            if (step === 0) {
+                // Start in apps -> switch to >keybinds
+                search.text = ">keybinds ";
+            } else if (step === 1) {
+                if (s.state !== "keybinds" || s.count !== 1)
+                    failures.push("keybinds_enter:" + s.state + ":" + s.count + ":" + s.names);
+                sState.launcher = false;
+            } else if (step === 2) {
+                sState.launcher = true;
+            } else if (step === 3) {
+                if (s.state !== "apps" || s.count !== 1)
+                    failures.push("keybinds_reopen:" + s.state + ":" + s.count + ":" + s.names);
+                search.text = ">animations ";
+            } else if (step === 4) {
+                if (s.state !== "animations" || s.count !== 1)
+                    failures.push("animations_enter:" + s.state + ":" + s.count + ":" + s.names);
+                sState.launcher = false;
+            } else if (step === 5) {
+                sState.launcher = true;
+            } else if (step === 6) {
+                if (s.state !== "apps" || s.count !== 1)
+                    failures.push("animations_reopen:" + s.state + ":" + s.count + ":" + s.names);
+                search.text = ">clipboard ";
+            } else if (step === 7) {
+                if (s.state !== "clipboard" || s.count !== 1)
+                    failures.push("clipboard_enter:" + s.state + ":" + s.count + ":" + s.names);
+                sState.launcher = false;
+            } else if (step === 8) {
+                sState.launcher = true;
+            } else if (step === 9) {
+                if (s.state !== "apps" || s.count !== 1)
+                    failures.push("clipboard_reopen:" + s.state + ":" + s.count + ":" + s.names);
+                console.log("FAILURES=" + (failures.length ? failures.join(";") : "NONE"));
+                stop();
+                Qt.quit();
+            }
+            step++;
+        }
+    }
+}
+"""
+    rc, out = run_qml(qml, timeout=25)
+    assert rc == 0, f"quickshell exited {rc}:\n{out}"
+    _assert_no_bad_logs(out, "slice8_launcher_mode_switch")
+    assert "FAILURES=NONE" in out, out
+    print("PASS: test_slice8_launcher_mode_switch_no_overlap")
+
+
+def test_slice9_launcher_scheme_preview_no_action_error() -> None:
+    qml = r"""
+import QtQuick
+import Quickshell
+import qs.components
+import qs.components.controls
+import qs.services
+import qs.modules.launcher as Launcher
+
+ShellRoot {
+    ScreenState { id: sState; launcher: true }
+    FloatingWindow {
+        visible: false
+        width: 600
+        height: 500
+        SearchBar {
+            id: sb
+            text: ">scheme"
+        }
+        Launcher.AppList {
+            id: appList
+            width: 500
+            height: 400
+            search: sb
+            screenState: sState
+        }
+    }
+    Timer {
+        interval: 150
+        running: true
+        onTriggered: {
+            sb.text = ">scheme ";
+            endTimer.start();
+        }
+    }
+    Timer {
+        id: endTimer
+        interval: 450
+        onTriggered: {
+            console.log("SCHEME_STATE=" + appList.state + " DISPLAY_STATE=" + appList.displayState);
+            Qt.quit();
+        }
+    }
+}
+"""
+    rc, out = run_qml(qml, timeout=20)
+    assert rc == 0, f"quickshell exited {rc}:\n{out}"
+    _assert_no_bad_logs(out, "slice9_launcher_scheme_preview")
+    assert "no such scheme" not in out, out
+    assert "Failed to apply scheme" not in out, out
+    print("PASS: test_slice9_launcher_scheme_preview_no_action_error")
+
+
 if __name__ == "__main__":
     test_slice1_bar_notifications_and_dnd()
     test_slice2_bar_github_popout()
@@ -320,3 +604,6 @@ if __name__ == "__main__":
     test_slice4_capture_and_recorder_audio_hooks()
     test_slice5_signals_imports_dismiss_prompt_subtitle()
     test_slice6_workspace_stutter_warm_loader_and_fbo_pause()
+    test_slice7_gamemode_effective_transparency()
+    test_slice8_launcher_mode_switch_no_overlap()
+    test_slice9_launcher_scheme_preview_no_action_error()

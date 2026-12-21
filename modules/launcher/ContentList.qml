@@ -80,19 +80,6 @@ Item {
         }
     }
 
-    onStateChanged: {
-        if (state === "keybinds") {
-            keybindsList.active = true;
-        } else {
-            keybindsList.active = false;
-        }
-        if (state === "animations") {
-            animationsList.active = true;
-        } else {
-            animationsList.active = false;
-        }
-    }
-
     states: [
         State {
             name: "apps"
@@ -176,17 +163,6 @@ Item {
 
         }
     ]
-
-    Timer {
-        id: keybindsTimer
-
-        interval: 50
-        onTriggered: {
-            if (state === "keybinds" && keybindsList.item) {
-                keybindsList.item.refreshModel();
-            }
-        }
-    }
 
     Loader {
         id: appList

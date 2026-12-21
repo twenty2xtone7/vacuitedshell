@@ -102,7 +102,7 @@ StyledListView {
     }
 
     onCurrentItemChanged: {
-        if (state === "scheme" && currentItem && currentItem.modelData)
+        if (state === "scheme" && displayState === "scheme" && currentItem && currentItem.modelData && typeof currentItem.modelData.flavour === "string" && currentItem.modelData.flavour.length > 0)
             previewTimer.restart();
     }
 
@@ -116,9 +116,10 @@ StyledListView {
         onTriggered: {
             if (!root.currentItem || !root.currentItem.modelData)
                 return;
-            if (root.state === "scheme") {
+            if (root.state === "scheme" && root.displayState === "scheme") {
                 const schemeData = root.currentItem.modelData;
-                Colours.setScheme(schemeData.name, schemeData.flavour, false);
+                if (typeof schemeData.flavour === "string" && schemeData.flavour.length > 0)
+                    Colours.setScheme(schemeData.name, schemeData.flavour, false);
             }
         }
     }
