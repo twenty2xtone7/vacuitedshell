@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import Caelestia.Config
 import Caelestia.Scheme
 import qs.components
+import qs.services
 
 Item {
     id: root

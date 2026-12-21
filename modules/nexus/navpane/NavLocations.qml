@@ -6,6 +6,7 @@ import Caelestia.Config
 import Caelestia.Scheme
 import qs.components
 import qs.components.containers
+import qs.services
 import qs.modules.nexus
 
 VerticalFadeFlickable {

@@ -4,6 +4,7 @@ import QtQuick.Templates
 import Caelestia.Config
 import Caelestia.Scheme
 import qs.components
+import qs.services
 
 Switch {
     id: root

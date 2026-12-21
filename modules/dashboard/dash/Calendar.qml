@@ -12,6 +12,7 @@ import Caelestia.Scheme
 import qs.components
 import qs.components.controls
 import qs.components.effects
+import qs.services
 
 CustomMouseArea {
     id: root

@@ -14,6 +14,8 @@ QtObject {
     property var frequencies: ({})
     property bool _loaded: false
 
+    readonly property string freqPath: `${Paths.config}/emoji-frequencies.json`
+
     property Process reader: Process {
         running: false
         command: ["caelestia", "emoji", "list"]
@@ -43,24 +45,6 @@ QtObject {
         }
     }
 
-    property Process freqReader: Process {
-        running: false
-        command: ["test", "-f", Paths.config + "emoji-frequencies.json", "&&", "cat", Paths.config + "emoji-frequencies.json", "||", "echo", "{}"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    root.frequencies = JSON.parse(text) || {};
-                } catch (e) {
-                    root.frequencies = {};
-                }
-            }
-        }
-    }
-
-    property Process freqWriter: Process {
-        running: false
-    }
-
     function reload(): void {
         if (_loaded)
             return;
@@ -69,12 +53,20 @@ QtObject {
     }
 
     function loadFrequencies(): void {
-        freqReader.running = true;
+        if (!CUtils.fileExists(root.freqPath)) {
+            root.frequencies = {};
+            return;
+        }
+        try {
+            root.frequencies = JSON.parse(CUtils.readFile(root.freqPath)) || {};
+        } catch (e) {
+            root.frequencies = {};
+        }
     }
 
     function saveFrequencies(): void {
-        freqWriter.arguments = ["-echo", JSON.stringify(frequencies), ">", Paths.config + "emoji-frequencies.json"];
-        freqWriter.running = true;
+        CUtils.mkdirp(Paths.config);
+        CUtils.writeFile(root.freqPath, JSON.stringify(root.frequencies));
     }
 
     function recordUsage(char: string): void {

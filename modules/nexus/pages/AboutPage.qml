@@ -7,6 +7,7 @@ import Caelestia.I18n
 import Caelestia.Scheme
 import qs.components
 import qs.utils
+import qs.services
 import qs.modules.nexus
 import qs.modules.nexus.common
 
