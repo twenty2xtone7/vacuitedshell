@@ -147,7 +147,8 @@ Item {
     // Waiting words of the active line stay in the unsung tone until the sweep reaches
     // them, then take the sung colour: dim ahead, undimmed as it passes.
     readonly property color resolvedInactiveColor: resolveRoleColor(String(lyricsOptions?.inactiveColor ?? ""), autoInactiveColor)
-    readonly property color resolvedGlowColor: (stylePreset === "minimal" || stylePreset === "editorial") ? safePrimary : resolvedActiveColor
+    // Glow and sweep shimmer are pure white; the sung word keeps the accent colour.
+    readonly property color resolvedGlowColor: "#ffffff"
 
     readonly property real activePointSize: {
         if (stylePreset === "minimal")
