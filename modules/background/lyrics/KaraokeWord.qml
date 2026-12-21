@@ -91,37 +91,111 @@ Item {
         const q = (p - 0.125) / 0.625;
         return 1.0 - q * q * (3.0 - 2.0 * q);
     }
-    readonly property real wobbleX: 0.05 * fontPointSize * 1.333 * wobbleK
+    readonly property real em: fontPointSize * 1.333
+    readonly property real wobbleX: 0.05 * em * wobbleK
     readonly property real wobbleScaleX: 1.0 + 0.025 * wobbleK
 
-    implicitWidth: wordText.implicitWidth + (trailingSpace ? Math.max(0, trailingGapPx - 1) : 0)
-    implicitHeight: wordText.implicitHeight
+    // ---- letter wave: each letter crests as the sweep reaches it and settles after
+    // (`letter_waves` / `letter_float`, wave.secs 0.75, crest 0.04 em, settle 0.015 em,
+    // emphasis 1.09 for words held over 1.5 s). Joining and bidi scripts stay whole.
+    readonly property real waveSecs: 0.75
+    readonly property real waveCrest: 0.04
+    readonly property real waveSettle: 0.015
+    readonly property real waveEmphasis: 1.09
+    readonly property bool longWord: (endTime - startTime) > 1.5
+    readonly property var chars: {
+        const s = wordStr;
+        if (!s)
+            return [];
+        if (/[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(s))
+            return [];
+        const a = Array.from(s);
+        return a.length > 1 ? a : [];
+    }
+    readonly property bool splitLetters: chars.length > 0
+
+    function letterWave(i: int): var {
+        const n = chars.length;
+        const d = Math.max(endTime - startTime, 0.0);
+        const sd = d * 1.6;
+        const lead = d * 0.1;
+        const rise = waveSecs * 0.4;
+        if (sd <= 0.0)
+            return [0.0, waveSecs];
+        const begin = Math.max(0.0, Math.min(sd, d * (i / n + 0.1)));
+        const finish = Math.max(0.0, Math.min(sd, d * ((i + 1) / n + 0.2)));
+        const dur = Math.max(finish - begin, 0.001);
+        const touched = begin - lead;
+        const lit = touched + dur;
+        if (lit - rise > touched)
+            return [touched, (lit - touched) / 0.4];
+        return [lit - rise, waveSecs];
+    }
+
+    function letterLook(i: int): var {
+        if (!isLineActive || isLinePast || GameMode.enabled)
+            return { lift: 0.0, scale: 1.0 };
+        const e = currentTime - startTime;
+        if (e < 0.0)
+            return { lift: 0.0, scale: 1.0 };
+        const w = letterWave(i);
+        const p = Math.min(1.0, (e - w[0]) / Math.max(w[1], 0.001));
+        if (p <= 0.0)
+            return { lift: 0.0, scale: 1.0 };
+        const peak = longWord ? waveEmphasis : 1.0;
+        if (p < 0.4) {
+            const t = p / 0.4;
+            const k = t * t * (3.0 - 2.0 * t);
+            return { lift: waveCrest * k, scale: 1.0 + (peak - 1.0) * k };
+        }
+        const t = (p - 0.4) / 0.6;
+        const k = 1.0 - (1.0 - t) * (1.0 - t);
+        return {
+            lift: waveCrest + (waveSettle - waveCrest) * k,
+            scale: peak + (1.0 - peak) * k
+        };
+    }
+
+    readonly property var letterXs: {
+        const out = [];
+        if (!splitLetters)
+            return out;
+        let pre = "";
+        for (let i = 0; i < chars.length; i++) {
+            out.push(wordMetrics.advanceWidth(pre));
+            pre += chars[i];
+        }
+        return out;
+    }
+
+    readonly property real wordLiftY: {
+        if (!wordLiftEnabled || !isLineActive || GameMode.enabled)
+            return 0;
+        if (progress <= 0.002)
+            return 0;
+        if (progress < 0.998)
+            return -2.8 * lyricsScale;
+        return -1.0 * lyricsScale;
+    }
+
+    implicitWidth: wordMetrics.advanceWidth(wordStr) + 2 + (trailingSpace ? Math.max(0, trailingGapPx - 1) : 0)
+    implicitHeight: measureWord.implicitHeight
     width: implicitWidth
     height: implicitHeight
 
+    FontMetrics {
+        id: wordMetrics
+
+        font.family: root.fontFamily
+        font.pointSize: root.fontPointSize
+        font.weight: root.fontWeight
+    }
+
     StyledText {
-        id: wordText
+        id: measureWord
 
-        x: root.wobbleX
-        y: {
-            if (!root.wordLiftEnabled || !root.isLineActive || GameMode.enabled)
-                return 0;
-            if (root.progress <= 0.002)
-                return 0;
-            if (root.progress < 0.998)
-                return -2.8 * root.lyricsScale;
-            return -1.0 * root.lyricsScale;
-        }
-        scale: (root.wordLiftEnabled && root.isSweeping && !GameMode.enabled) ? 1.032 : 1.0
-        transformOrigin: Item.Center
-        transform: Scale {
-            origin.x: wordText.implicitWidth / 2
-            yScale: 1.0
-            xScale: root.wobbleScaleX
-        }
-
+        visible: false
         text: root.wordStr
-        renderType: Text.QtRendering
         font.family: root.fontFamily
         font.pointSize: root.fontPointSize
         font.weight: root.fontWeight
@@ -130,17 +204,93 @@ Item {
         rightPadding: root.isBackground ? 3 : 1
         topPadding: 1
         bottomPadding: 1
-        // While the band is sweeping the word, paint it opaque so the shader's colour
-        // mix is the only thing that sets the tone: a translucent source would be
-        // multiplied again by the shader alpha and the whole word would stay dim.
-        color: (root.isSweeping || root.progress >= 0.998) ? root.activeColor : root.unsungColor
+    }
 
-        layer.enabled: root.isSweeping && wordText.implicitWidth > 0 && wordText.implicitHeight > 0
+    Item {
+        id: wordBox
+
+        x: root.wobbleX
+        y: root.wordLiftY
+        width: root.implicitWidth
+        height: root.implicitHeight
+        scale: (root.wordLiftEnabled && root.isSweeping && !GameMode.enabled) ? 1.032 : 1.0
+        transformOrigin: Item.Center
+        transform: Scale {
+            origin.x: wordBox.width / 2
+            yScale: 1.0
+            xScale: root.wobbleScaleX
+        }
+
+        // Per-letter row: lets each letter bob and swell on its own wave.
+        Repeater {
+            model: root.splitLetters ? root.chars.length : 0
+
+            StyledText {
+                id: letterText
+
+                required property int index
+
+                readonly property var look: root.letterLook(index)
+
+                x: 1 + (root.letterXs[index] ?? 0)
+                text: root.chars[index]
+                renderType: Text.QtRendering
+                font.family: root.fontFamily
+                font.pointSize: root.fontPointSize
+                font.weight: root.fontWeight
+                font.italic: root.isBackground
+                topPadding: 1
+                bottomPadding: 1
+                color: (root.isSweeping || root.progress >= 0.998) ? root.activeColor : root.unsungColor
+                transform: [
+                    Translate {
+                        y: -(letterText.look.lift ?? 0) * root.em
+                    },
+                    Scale {
+                        origin.x: letterText.implicitWidth / 2
+                        origin.y: letterText.implicitHeight / 2
+                        xScale: letterText.look.scale ?? 1
+                        yScale: letterText.look.scale ?? 1
+                    }
+                ]
+
+                Behavior on color {
+                    enabled: false
+                }
+            }
+        }
+
+        // Whole-word fallback for bidi/joining scripts and single-letter words.
+        StyledText {
+            id: wordText
+
+            visible: !root.splitLetters
+            text: root.wordStr
+            renderType: Text.QtRendering
+            font.family: root.fontFamily
+            font.pointSize: root.fontPointSize
+            font.weight: root.fontWeight
+            font.italic: root.isBackground
+            leftPadding: 1
+            rightPadding: root.isBackground ? 3 : 1
+            topPadding: 1
+            bottomPadding: 1
+            // While the band is sweeping the word, paint it opaque so the shader's colour
+            // mix is the only thing that sets the tone: a translucent source would be
+            // multiplied again by the shader alpha and the whole word would stay dim.
+            color: (root.isSweeping || root.progress >= 0.998) ? root.activeColor : root.unsungColor
+
+            Behavior on color {
+                enabled: false
+            }
+        }
+
+        layer.enabled: root.isSweeping && wordBox.width > 0 && wordBox.height > 0
         layer.smooth: true
         layer.effect: ShaderEffect {
             property var source: null
             property real progress: root.progress
-            property real feather: Math.max(0.06, Math.min(0.24, 14.0 / Math.max(24.0, wordText.implicitWidth)))
+            property real feather: Math.max(0.06, Math.min(0.24, 14.0 / Math.max(24.0, wordBox.width)))
             property real glowBoost: root.isBackground ? root.glowBoost * 0.5 : root.glowBoost
             property color activeColor: root.activeColor
             property color unsungColor: root.unsungColor
@@ -148,28 +298,6 @@ Item {
 
             blending: true
             fragmentShader: Qt.resolvedUrl("../../../assets/shaders/karaokeword.frag.qsb")
-        }
-
-        Behavior on color {
-            enabled: false
-        }
-
-        Behavior on y {
-            enabled: !GameMode.enabled
-
-            NumberAnimation {
-                duration: Tokens.anim.durations.expressiveFastSpatial
-                easing: Tokens.anim.expressiveDefaultSpatial
-            }
-        }
-
-        Behavior on scale {
-            enabled: !GameMode.enabled
-
-            NumberAnimation {
-                duration: Tokens.anim.durations.expressiveFastSpatial
-                easing: Tokens.anim.emphasizedDecel
-            }
         }
     }
 }
