@@ -21,9 +21,10 @@
 #include "lyricstranslate.hpp"
 
 class QProcess;
-class QFileSystemWatcher;
 
 namespace caelestia::shell::services {
+
+class YtmRsAdapter;
 
 class Lyrics : public QObject {
     Q_OBJECT
@@ -197,7 +198,7 @@ private:
 
     QNetworkAccessManager* m_nam = nullptr;
     QProcess* m_authProc = nullptr;
-    QFileSystemWatcher* m_ytmWatcher = nullptr;
+    YtmRsAdapter* m_ytm = nullptr;
     QString m_lastStreamVideoId;
     QTimer* m_loadDebounce = nullptr;
     QTimer* m_autoGrace = nullptr;

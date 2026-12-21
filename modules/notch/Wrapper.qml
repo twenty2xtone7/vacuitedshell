@@ -16,7 +16,16 @@ Item {
     property bool fullscreen: false
 
     property bool initialized: false
-    Component.onCompleted: Qt.callLater(() => root.initialized = true)
+    Component.onCompleted: {
+        Qt.callLater(() => root.initialized = true);
+        if (root.playing && DynLyricsConfig.enabled)
+            root.flashMedia();
+    }
+
+    onPlayingChanged: {
+        if (root.playing && DynLyricsConfig.enabled && !root.mediaHold)
+            root.flashMedia();
+    }
 
     property bool shown: false
     property bool expanded: false
@@ -100,18 +109,32 @@ Item {
         target: Audio.cava
     }
 
+    property bool mediaHold: false
+    readonly property int mediaHoldMs: 1000
+
+    function flashMedia(): void {
+        if (!Config.notch.enabled)
+            return;
+        root.mediaHold = DynLyricsConfig.enabled;
+        root.shown = true;
+        root.expanded = false;
+        showTimer.restart();
+    }
+
     Timer {
         id: showTimer
-        interval: Config.notch.showDuration
-        onTriggered: root.shown = false
+        interval: root.mediaHold ? root.mediaHoldMs : Config.notch.showDuration
+        onTriggered: {
+            root.shown = false;
+            root.mediaHold = false;
+        }
     }
 
     Connections {
         function onTrackChanged(): void {
             if (!Config.notch.enabled)
                 return;
-            root.shown = true;
-            showTimer.restart();
+            root.flashMedia();
         }
         target: Players
     }

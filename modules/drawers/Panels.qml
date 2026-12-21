@@ -245,7 +245,9 @@ Item {
         id: dynLyrics
 
         screen: root.screen
-        active: true
+        // The notch owns the top-centre slot for its initial second (and while it
+        // shows persistent clock/media state); the pill takes over afterwards.
+        active: !root.notch.mediaHold && !root.notch.shouldBeActive
         // Ride on the dashboard's bottom edge so the pill is pushed down as the
         // dashboard expands, then sits at the top border when it is closed.
         y: Math.max(0, dashboard.y + dashboard.height + Tokens.spacing.small * (1 - dashboard.offsetScale))

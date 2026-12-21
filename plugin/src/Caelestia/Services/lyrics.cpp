@@ -1,4 +1,5 @@
 #include "lyrics.hpp"
+#include "ytmrsadapter.hpp"
 
 #include <qdatetime.h>
 #include <qdir.h>
@@ -260,22 +261,11 @@ Lyrics::Lyrics(QObject* parent)
     m_translation->setCacheDir(stateDir() + u"/translations"_s);
     m_disk.setDir(cacheDir() + u"/lyrics"_s);
 
-    // ytm-rs writes its live queue to app.ron after the player metadata changes. When a
-    // track starts before that write, resolveVideoId() has no id yet (or only the stale
-    // one); re-resolve when the session updates so video-id providers (Better Lyrics)
-    // are fetched automatically instead of waiting for a manual Lyric Source refresh.
-    m_ytmWatcher = new QFileSystemWatcher(this);
-    const QString ytmSession = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
-        + u"/ytm-rs/app.ron"_s;
-    if (QFile::exists(ytmSession)) {
-        m_ytmWatcher->addPath(ytmSession);
-    }
-    connect(m_ytmWatcher, &QFileSystemWatcher::fileChanged, this, [this, ytmSession] {
-        if (QFile::exists(ytmSession) && !m_ytmWatcher->files().contains(ytmSession)) {
-            m_ytmWatcher->addPath(ytmSession);
-        }
-        onYtmSessionChanged();
-    });
+    // Optional ytm-rs adapter: it owns every session/token/binary path detail and
+    // degrades to "not available" when ytm-rs is absent, so the service keeps working
+    // standalone with MPRIS metadata and the internal providers.
+    m_ytm = new YtmRsAdapter(this);
+    connect(m_ytm, &YtmRsAdapter::sessionChanged, this, &Lyrics::onYtmSessionChanged);
 
     // Refresh an expiring Better Lyrics token before the first track needs it, so the
     // stream does not answer 403 and fall back to a coarser provider while the Turnstile
@@ -1338,12 +1328,8 @@ void Lyrics::fetchStream(bool retried) {
             token = QString::fromUtf8(f.readAll()).trimmed();
         }
     }
-    if (token.isEmpty()) {
-        QFile f(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
-            + u"/ytm-rs/lyrics_jwt"_s);
-        if (f.open(QIODevice::ReadOnly | QIODevice::Text)) {
-            token = QString::fromUtf8(f.readAll()).trimmed();
-        }
+    if (token.isEmpty() && m_ytm) {
+        token = m_ytm->readSharedToken();
     }
 
     QUrlQuery form;
@@ -1436,10 +1422,8 @@ void Lyrics::storeBetterLyricsJwt(const QString& jwt) {
         state.write(jwt.toUtf8());
         state.commit();
     }
-    QSaveFile ytm(dataDir + QStringLiteral("/ytm-rs/lyrics_jwt"));
-    if (ytm.open(QIODevice::WriteOnly | QIODevice::Text)) {
-        ytm.write(jwt.toUtf8());
-        ytm.commit();
+    if (m_ytm) {
+        m_ytm->writeSharedToken(jwt);
     }
     qCInfo(lcLyrics) << "better lyrics token refreshed" << jwt.size();
 }
@@ -1465,12 +1449,8 @@ void Lyrics::refreshBetterLyricsTokenIfNeeded() {
     if (f.open(QIODevice::ReadOnly | QIODevice::Text)) {
         token = QString::fromUtf8(f.readAll()).trimmed();
     }
-    if (token.isEmpty()) {
-        QFile ytm(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
-            + QStringLiteral("/ytm-rs/lyrics_jwt"));
-        if (ytm.open(QIODevice::ReadOnly | QIODevice::Text)) {
-            token = QString::fromUtf8(ytm.readAll()).trimmed();
-        }
+    if (token.isEmpty() && m_ytm) {
+        token = m_ytm->readSharedToken();
     }
     const qint64 exp = jwtExpirySeconds(token);
     const qint64 now = QDateTime::currentSecsSinceEpoch();
@@ -1564,7 +1544,7 @@ void Lyrics::mintWithYtmRs() {
     if (m_authProc) {
         return;
     }
-    const QString exe = QStandardPaths::findExecutable(u"ytm-rs"_s);
+    const QString exe = m_ytm ? m_ytm->executable() : QString();
     if (exe.isEmpty()) {
         qCWarning(lcLyrics) << "no Better Lyrics token minter available";
         if (!m_title.isEmpty()) {
@@ -1572,8 +1552,7 @@ void Lyrics::mintWithYtmRs() {
         }
         return;
     }
-    const QString dataDir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
-    const QString profile = dataDir + QStringLiteral("/ytm-rs/webview-lyrics");
+    const QString profile = m_ytm->webviewProfilePath();
     QDir().mkpath(profile);
     qCInfo(lcLyrics) << "minting with ytm-rs --turnstile";
     m_authProc = new QProcess(this);
@@ -2193,14 +2172,11 @@ QString Lyrics::resolveVideoId() const {
         return m_resolvedId;
     }
 
-    // ytm-rs's session is the ground truth: the player's metadata can lag a track.
-    QFile f(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
-        + u"/ytm-rs/app.ron"_s);
-    const QString json = f.open(QIODevice::ReadOnly | QIODevice::Text)
-        ? ytmSessionJson(QString::fromUtf8(f.readAll()))
-        : QString();
-    const QVector<QPair<QString, QString>> queue = json.isEmpty() ? QVector<QPair<QString, QString>>()
-                                                                  : ytmQueue(json);
+    // Optional ytm-rs enrichment: its session can identify the live track when the
+    // player's metadata lags. Without ytm-rs the adapter simply yields nothing.
+    const QString json = m_ytm ? m_ytm->sessionJson() : QString();
+    const QVector<QPair<QString, QString>> queue = m_ytm ? m_ytm->queue()
+                                                         : QVector<QPair<QString, QString>>();
     const QString want = normaliseTitle(m_title);
 
     if (!want.isEmpty()) {
@@ -2215,7 +2191,7 @@ QString Lyrics::resolveVideoId() const {
 
     QString candidate = m_videoId;
     if (candidate.isEmpty()) {
-        const int at = ytmQueueIndex(json);
+        const int at = m_ytm ? m_ytm->queueIndex() : -1;
         if (at >= 0 && at < queue.size()) {
             candidate = queue.at(at).first;
         }
@@ -2229,8 +2205,8 @@ QString Lyrics::resolveVideoId() const {
         }
         return {};
     };
-    const auto queueIndexId = [&json, &queue]() -> QString {
-        const int at = ytmQueueIndex(json);
+    const auto queueIndexId = [this, &queue]() -> QString {
+        const int at = m_ytm ? m_ytm->queueIndex() : -1;
         return (at >= 0 && at < queue.size()) ? queue.at(at).first.trimmed() : QString();
     };
 

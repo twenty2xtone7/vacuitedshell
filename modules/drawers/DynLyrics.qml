@@ -99,19 +99,47 @@ Item {
         return Lyrics.hasLyrics && n > 0 ? Lyrics.indexForTime(pos) : -1;
     }
 
-    function lineAt(i: int): string {
-        const n = Lyrics.lyrics.length;
-        return i >= 0 && i < n ? (Lyrics.lyrics[i] ?? "").trim() : "";
+    readonly property var richLines: Lyrics.richLines
+
+    // The backend can emit empty/instrumental placeholder lines. Walk back to the last
+    // line that actually has text so an instrumental gap keeps the pill's presentation
+    // instead of clearing it until the next lyric arrives.
+    readonly property int displayIndex: {
+        const lines = root.richLines;
+        if (!Lyrics.hasLyrics || !lines || lines.length === 0)
+            return -1;
+        for (let i = root.currentIndex; i >= 0; i--) {
+            const d = lines[i];
+            if (d && String(d.text ?? "").trim() !== "")
+                return i;
+        }
+        return -1;
     }
 
-    readonly property string currentLine: root.lineAt(root.currentIndex)
-    readonly property string prevLine: root.lineAt(root.currentIndex - 1)
-    readonly property string nextLine: root.lineAt(root.currentIndex + 1)
+    function lineAt(i: int): string {
+        const n = root.richLines ? root.richLines.length : 0;
+        return i >= 0 && i < n ? String(root.richLines[i]?.text ?? "").trim() : "";
+    }
+
+    readonly property string currentLine: root.lineAt(root.displayIndex)
+    readonly property string prevLine: root.lineAt(root.displayIndex - 1)
+    readonly property string nextLine: root.lineAt(root.displayIndex + 1)
 
     // ── Desktop-lyrics rendering (same renderer as the desktop overlay) ──────
-    readonly property var richLines: Lyrics.richLines
-    readonly property var lineData: (root.currentIndex >= 0 && root.richLines && root.currentIndex < root.richLines.length) ? root.richLines[root.currentIndex] : ({})
+    readonly property var lineData: (root.displayIndex >= 0 && root.richLines && root.displayIndex < root.richLines.length) ? root.richLines[root.displayIndex] : ({})
     readonly property real karaokeTime: root.smoothPosition + root.cfg.syncOffset / 1000 - Lyrics.offset + (Lyrics.isWordSynced ? 0.150 : 0.115)
+    // While holding a finished line through a gap, freeze its sweep just before the end
+    // so it stays fully lit instead of turning into a past/dim line.
+    readonly property real displayTime: {
+        const raw = root.karaokeTime;
+        if (root.displayIndex < 0)
+            return raw;
+        const start = Number(root.lineData?.time ?? 0);
+        const end = Number(root.lineData?.endTime ?? (start + 1));
+        if (root.displayIndex !== root.currentIndex || raw >= end)
+            return Math.max(start, end - 0.02);
+        return Math.max(raw, start);
+    }
     readonly property var dlOpts: Config.background.desktopLyrics.options || ({})
     readonly property string dlStyle: String(Config.background.desktopLyrics.style || "apple")
     readonly property color kActiveColor: root.cfg.textColor ? root.cfg.textColor : ((root.dlStyle === "minimal" || root.dlStyle === "editorial") ? Colours.palette.m3onSurface : Colours.palette.m3primary)
@@ -152,16 +180,10 @@ Item {
         ? root.cfg.fontSize
         : Math.max(9, Math.min(root.dlStyle === "editorial" ? Tokens.font.headline.small.pointSize * 0.82 : Tokens.font.title.medium.pointSize * 1.02, Math.max(10, Number(root.cfg.expandedHeight ?? 36) * 0.34)))
 
-    // Hold the last real line through instrumental gaps instead of blanking out.
-    property string lastLine: ""
-    onCurrentLineChanged: if (currentLine)
-        lastLine = currentLine
-
     Connections {
         target: Lyrics
 
         function onTrackChanged(): void {
-            root.lastLine = "";
             if (root.cfg.resetAnimationOnTrackChange)
                 lyricView.reset();
         }
@@ -173,7 +195,7 @@ Item {
         if (Lyrics.loading)
             return Tr.tr("Loading lyrics...");
         if (Lyrics.hasLyrics)
-            return root.lastLine || "♪";
+            return "";
         return root.cfg.fallbackText || Tr.tr("No lyrics available");
     }
 
@@ -874,7 +896,7 @@ Item {
                         maxWidth: width
                         x: root.cfg.textAlignment === "left" ? 0 : (root.cfg.textAlignment === "right" ? parent.width - width : (parent.width - width) / 2)
                         lineData: slotA.isCurrent ? root.lineData : ({})
-                        currentTime: slotA.isCurrent ? root.karaokeTime : 0
+                        currentTime: slotA.isCurrent ? root.displayTime : 0
                         distance: 0
                         stylePreset: root.dlStyle
                         alignment: root.cfg.textAlignment === "left" ? 0 : root.cfg.textAlignment === "right" ? 2 : 1
@@ -938,7 +960,7 @@ Item {
                         maxWidth: width
                         x: root.cfg.textAlignment === "left" ? 0 : (root.cfg.textAlignment === "right" ? parent.width - width : (parent.width - width) / 2)
                         lineData: slotB.isCurrent ? root.lineData : ({})
-                        currentTime: slotB.isCurrent ? root.karaokeTime : 0
+                        currentTime: slotB.isCurrent ? root.displayTime : 0
                         distance: 0
                         stylePreset: root.dlStyle
                         alignment: root.cfg.textAlignment === "left" ? 0 : root.cfg.textAlignment === "right" ? 2 : 1
@@ -969,7 +991,7 @@ Item {
                 StyledText {
                     anchors.centerIn: parent
                     width: parent.width
-                    visible: root.currentLine === "" && !Lyrics.loading && root.cfg.fallbackText !== ""
+                    visible: !Lyrics.hasLyrics && root.currentLine === "" && !Lyrics.loading && root.cfg.fallbackText !== ""
                     horizontalAlignment: root.hAlign
                     elide: Text.ElideRight
                     text: root.cfg.fallbackText
