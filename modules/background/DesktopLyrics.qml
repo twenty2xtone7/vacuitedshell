@@ -152,7 +152,9 @@ Item {
         return Qt.alpha(safeSecondary, 0.76);
     }
 
-    readonly property color resolvedUnsungColor: resolveRoleColor(String(lyricsOptions?.unsungColor ?? ""), autoUnsungColor)
+    // No unsung dim: the waiting words of the active line take the same colour as the
+    // sung ones, so the sweep only moves the lift and its shimmer, never the tone.
+    readonly property color resolvedUnsungColor: resolvedActiveColor
     readonly property color resolvedInactiveColor: resolveRoleColor(String(lyricsOptions?.inactiveColor ?? ""), autoInactiveColor)
     readonly property color resolvedGlowColor: (stylePreset === "minimal" || stylePreset === "editorial") ? safePrimary : resolvedActiveColor
 
