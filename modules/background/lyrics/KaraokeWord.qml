@@ -264,7 +264,7 @@ Item {
                 font.italic: root.isBackground
                 topPadding: 1
                 bottomPadding: 1
-                color: (root.isSweeping || root.progress >= 0.998) ? root.activeColor : root.unsungColor
+                color: root.isSweeping ? root.activeColor : root.unsungColor
                 transform: [
                     Translate {
                         y: -(letterText.look.lift ?? 0) * root.em
@@ -298,10 +298,10 @@ Item {
             rightPadding: root.isBackground ? 3 : 1
             topPadding: 1
             bottomPadding: 1
-            // While the band is sweeping the word, paint it opaque so the shader's colour
-            // mix is the only thing that sets the tone: a translucent source would be
-            // multiplied again by the shader alpha and the whole word would stay dim.
-            color: (root.isSweeping || root.progress >= 0.998) ? root.activeColor : root.unsungColor
+            // Only while the band covers the word is it painted opaque in the active tone;
+            // once the sweep passes it returns to the plain unsung tone, so a sung word
+            // keeps exactly its pre-sweep appearance.
+            color: root.isSweeping ? root.activeColor : root.unsungColor
 
             Behavior on color {
                 enabled: false

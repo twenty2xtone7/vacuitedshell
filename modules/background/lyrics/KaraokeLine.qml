@@ -94,10 +94,10 @@ Item {
             return 1.0;
         const absDist = Math.abs(distance);
         if (stylePreset === "editorial")
-            return absDist === 1 ? (isPast ? 0.42 : 0.56) : Math.max(0.22, 0.46 - 0.12 * (absDist - 1));
+            return absDist === 1 ? 0.56 : Math.max(0.22, 0.46 - 0.12 * (absDist - 1));
         if (stylePreset === "minimal")
             return absDist === 1 ? 0.50 : 0.25;
-        return absDist === 1 ? (isPast ? 0.52 : 0.68) : Math.max(0.24, 0.54 - 0.14 * (absDist - 1));
+        return absDist === 1 ? 0.68 : Math.max(0.24, 0.54 - 0.14 * (absDist - 1));
     }
 
     readonly property real lineSweepProgress: {
