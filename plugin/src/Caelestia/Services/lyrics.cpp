@@ -1335,11 +1335,14 @@ void Lyrics::fetchUnison() {
             setStatus(LyricProvider::UnisonSynced, u"error"_s, reply->errorString());
             return;
         }
-        const QJsonObject data = QJsonDocument::fromJson(reply->readAll()).object();
-        if (data.contains(u"error"_s)) {
-            setStatus(LyricProvider::UnisonSynced, u"not_found"_s, data.value(u"error"_s).toString());
+        // The API wraps its payload: {"success":true,"data":{...}} (and
+        // {"success":false,"error":"...","code":"NOT_FOUND"} on a miss).
+        const QJsonObject root = QJsonDocument::fromJson(reply->readAll()).object();
+        if (root.contains(u"error"_s) || !root.value(u"success"_s).toBool(true)) {
+            setStatus(LyricProvider::UnisonSynced, u"not_found"_s, root.value(u"error"_s).toString());
             return;
         }
+        const QJsonObject data = root.value(u"data"_s).toObject();
         const QVector<LyricSource> sources = sourcesFromUnison(data, resolveVideoId(), m_duration);
         if (sources.isEmpty()) {
             setStatus(LyricProvider::UnisonSynced, u"not_found"_s);
