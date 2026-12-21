@@ -647,6 +647,20 @@ Item {
                 function setLine(_line): void {}
                 function place(): void {}
 
+                // No provider gave this track a sheet: show the configured placeholder
+                // instead of an empty hole (the fork had this as a plain text slot).
+                StyledText {
+                    anchors.centerIn: parent
+                    width: parent.width
+                    visible: root.currentLine === "" && !Lyrics.loading && root.cfg.fallbackText !== ""
+                    horizontalAlignment: root.hAlign
+                    elide: Text.ElideRight
+                    text: root.cfg.fallbackText
+                    color: root.lyricColour
+                    opacity: 0.6 * root.cfg.textOpacity
+                    font: root.lyricFont
+                }
+
                 KaraokeLine {
                     id: karaokeLyric
 
