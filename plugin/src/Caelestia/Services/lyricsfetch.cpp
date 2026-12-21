@@ -303,6 +303,22 @@ QVector<LyricSource> sourcesFromStream(const QString& body, StreamContext* ctx) 
                 put(out, makeSource(word ? LyricProvider::BinimumRich : LyricProvider::BinimumSynced,
                               t.lines, t.language, t.songwriters));
             }
+        } else if (provider == u"spicy"_s) {
+            // Apple Music TTML from the Better Lyrics "spicy" provider: `itunes:timing`
+            // is Word/Syllable/Line/None, with the lyrics as a bare TTML document.
+            const QString raw = nonEmpty(r, "lyrics");
+            if (!raw.isEmpty()) {
+                const TtmlResult t = parseTtml(raw, durMs / kMs);
+                const QString timing = r.value(u"timingType"_s).toString();
+                bool word = t.wordSynced;
+                if (timing == u"syllable"_s || timing == u"word"_s) {
+                    word = true;
+                } else if (timing == u"line"_s || timing == u"none"_s) {
+                    word = false;
+                }
+                put(out, makeSource(word ? LyricProvider::BLyricsRich : LyricProvider::BLyricsSynced,
+                              t.lines, t.language, t.songwriters));
+            }
         }
     }
 
