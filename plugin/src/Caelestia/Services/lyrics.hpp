@@ -20,6 +20,8 @@
 #include "lyricsprefs.hpp"
 #include "lyricstranslate.hpp"
 
+class QProcess;
+
 namespace caelestia::shell::services {
 
 class Lyrics : public QObject {
@@ -144,6 +146,7 @@ private:
 
     void fetchLocal();
     void fetchStream(bool retried = false);
+    void mintBetterLyricsToken();
     void fetchUnison();
     void fetchLrclibSearch();
     void fetchNetease();
@@ -188,6 +191,7 @@ private:
     [[nodiscard]] static QVariantList buildRichLines(const QVector<LyricLine>& lines);
 
     QNetworkAccessManager* m_nam = nullptr;
+    QProcess* m_authProc = nullptr;
     QTimer* m_loadDebounce = nullptr;
     QTimer* m_autoGrace = nullptr;
 

@@ -1,6 +1,7 @@
 #include "lyrics.hpp"
 
 #include <qdir.h>
+#include <qprocess.h>
 #include <qfile.h>
 #include <qelapsedtimer.h>
 #include <qfileinfo.h>
@@ -793,6 +794,12 @@ void Lyrics::cancelInFlight() {
         reply->abort();
         reply->deleteLater();
     }
+    if (m_authProc) {
+        const QSignalBlocker blocker(m_authProc);
+        m_authProc->kill();
+        m_authProc->deleteLater();
+        m_authProc = nullptr;
+    }
     ++m_txId;
     if (m_translation) {
         m_translation->cancel();
@@ -1260,11 +1267,11 @@ void Lyrics::fetchStream(bool retried) {
             return;
         }
         if (reply->error() != QNetworkReply::NoError) {
-            // The token expired: ytm-rs may have refreshed its own copy, so one retry
-            // re-reads it before giving up.
+            // The token expired (or was rejected): run the Turnstile helper once to mint a
+            // fresh JWT into lyrics_jwt, then retry with it.
             const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
             if (!retried && (status == 403 || status == 401)) {
-                fetchStream(true);
+                mintBetterLyricsToken();
                 return;
             }
             setStatus(LyricProvider::BLyricsRich, u"error"_s, reply->errorString());
@@ -1303,6 +1310,41 @@ void Lyrics::fetchStream(bool retried) {
         m_graceDone = true;
         evaluate();
     });
+}
+
+void Lyrics::mintBetterLyricsToken() {
+    if (m_authProc) {
+        return;
+    }
+    const QString script = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
+        + QStringLiteral("/quickshell/caelestia/assets/scripts/better_lyrics_jwt.py");
+    if (!QFile::exists(script)) {
+        qCWarning(lcLyrics) << "better lyrics token helper missing:" << script;
+        fetchStream(true);
+        return;
+    }
+    QString python = QDir::homePath() + QStringLiteral("/.local/lib/EzSolver/.venv/bin/python");
+    if (!QFile::exists(python)) {
+        python = u"/usr/bin/python3"_s;
+    }
+    const qint64 req = m_req;
+    qCInfo(lcLyrics) << "better lyrics token expired, minting via Turnstile helper";
+    m_authProc = new QProcess(this);
+    connect(m_authProc, &QProcess::finished, this, [this, req](int code, QProcess::ExitStatus) {
+        const QString out = QString::fromUtf8(m_authProc->readAllStandardOutput()).trimmed();
+        const QString err = QString::fromUtf8(m_authProc->readAllStandardError()).trimmed();
+        if (code != 0) {
+            qCWarning(lcLyrics) << "better lyrics token helper failed" << code << out << err;
+        } else {
+            qCInfo(lcLyrics) << "better lyrics token helper" << out;
+        }
+        m_authProc->deleteLater();
+        m_authProc = nullptr;
+        if (req == m_req) {
+            fetchStream(true);
+        }
+    });
+    m_authProc->start(python, {script});
 }
 
 void Lyrics::fetchUnison() {
