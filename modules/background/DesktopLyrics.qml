@@ -129,9 +129,9 @@ Item {
     readonly property color autoActiveColor: (stylePreset === "minimal" || stylePreset === "editorial") ? safeOnSurface : safePrimary
     readonly property color resolvedActiveColor: resolveRoleColor(String(lyricsOptions?.activeColor ?? ""), autoActiveColor)
 
-    // Waiting words of the active line keep the same tone as the swept ones: no dimming,
-    // only the lift/glow sweep marks what has been sung.
-    readonly property color resolvedUnsungColor: resolvedActiveColor
+    // Waiting words of the active line wear the same tone as a word on an inactive
+    // line: the plain inactive colour, not a translucent accent.
+    readonly property color resolvedUnsungColor: resolvedInactiveColor
     readonly property color autoInactiveColor: {
         if (hasCustomActiveColor)
             return Qt.alpha(resolvedActiveColor, stylePreset === "editorial" ? 0.54 : 0.64);
