@@ -99,7 +99,7 @@ Item {
         rightPadding: root.isBackground ? 3 : 1
         topPadding: 1
         bottomPadding: 1
-        color: root.activeColor
+        color: root.progress >= 0.998 ? root.activeColor : root.unsungColor
 
         layer.enabled: root.isSweeping && wordText.implicitWidth > 0 && wordText.implicitHeight > 0
         layer.smooth: true
