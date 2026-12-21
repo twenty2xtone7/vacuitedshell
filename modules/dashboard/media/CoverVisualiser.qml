@@ -81,5 +81,32 @@ Item {
         shape.shape: MaterialShape.Cookie9Sided
         implicitWidth: Tokens.sizes.dashboard.mediaCoverArtSize
         implicitHeight: Tokens.sizes.dashboard.mediaCoverArtSize
+
+        StyledRect {
+            anchors.fill: parent
+            color: Qt.rgba(0, 0, 0, 0.5)
+            opacity: coverToggle.containsMouse ? 1 : 0
+
+            Behavior on opacity {
+                Anim {
+                    type: Anim.DefaultEffects
+                }
+            }
+
+            StyledText {
+                anchors.centerIn: parent
+                text: DynLyricsConfig.enabled ? "hide dyn-lyrics" : "show dyn-lyrics"
+                font: Tokens.font.body.builders.small.build()
+                color: "white"
+            }
+
+            MouseArea {
+                id: coverToggle
+
+                anchors.fill: parent
+                hoverEnabled: true
+                onClicked: DynLyricsConfig.enabled = !DynLyricsConfig.enabled
+            }
+        }
     }
 }

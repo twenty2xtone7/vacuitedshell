@@ -17,6 +17,7 @@ import qs.modules.nexus.pages.services
 import qs.modules.nexus.pages.wallandstyle
 import qs.modules.nexus.pages.panels.taskbar
 import qs.modules.nexus.pages.background
+import qs.modules.nexus.pages.dynlyrics
 import qs.modules.nexus.pages.tokens
 import qs.modules.nexus.pages.hyprland
 
@@ -62,6 +63,9 @@ QtObject {
                 }
                 Component {
                     DesktopLyricsPage {}
+                }
+                Component {
+                    DynLyricsPage {}
                 }
                 Component {
                     VisualiserPage {}
