@@ -19,7 +19,7 @@ Singleton {
     // ── Visibility ───────────────────────────────────────────────────────────
     property bool enabled: true
     property bool backgroundEnabled: true
-    property real backgroundOpacity: 0.62
+    property real backgroundOpacity: 0.92
 
     // ── Appearance ───────────────────────────────────────────────────────────
     // Only the top edge is supported by the reveal architecture; the anchor
@@ -104,7 +104,7 @@ Singleton {
     readonly property var defaults: ({
         enabled: true,
         backgroundEnabled: true,
-        backgroundOpacity: 0.62,
+        backgroundOpacity: 0.92,
         anchorPosition: "top-center",
         autoWidth: true,
         widthMode: "autoLimits",

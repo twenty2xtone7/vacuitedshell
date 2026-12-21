@@ -143,9 +143,12 @@ Item {
             return Font.Bold;
         }
     }
+    readonly property int effectiveWeight: root.cfg.fontWeight > 0 ? root.cfg.fontWeight : root.dlFontWeight
+    // “Something of a caption” sizing: the reference bar is a slim top tab, so the
+    // karaoke font scales down to fit the configured bar height unless fontSize is set.
     readonly property real karaokePointSize: root.cfg.fontSize > 0
         ? root.cfg.fontSize
-        : (root.dlStyle === "editorial" ? Tokens.font.headline.small.pointSize * 0.82 : Tokens.font.title.medium.pointSize * 1.02)
+        : Math.max(9, Math.min(root.dlStyle === "editorial" ? Tokens.font.headline.small.pointSize * 0.82 : Tokens.font.title.medium.pointSize * 1.02, Math.max(10, Number(root.cfg.expandedHeight ?? 36) * 0.34)))
 
     // Hold the last real line through instrumental gaps instead of blanking out.
     property string lastLine: ""
@@ -212,7 +215,7 @@ Item {
 
         font.family: root.cfg.fontFamily ? root.cfg.fontFamily : root.dlFontFamily
         font.pointSize: root.karaokePointSize
-        font.weight: root.dlFontWeight
+        font.weight: root.effectiveWeight
         text: root.currentLine !== "" ? root.currentLine : "♪"
     }
 
@@ -549,23 +552,15 @@ Item {
         anchors.fill: parent
         visible: root.cfg.backgroundEnabled && root.shown
         // Attached edge (top) is square; only the end facing into the screen is rounded,
-        // matching the fork's PanelBg (topLeftRadius/topRightRadius 0).
+        // matching the fork's PanelBg (topLeftRadius/topRightRadius 0). The reference
+        // bar is a plain near-opaque shell tab: no rim, no shadow, bottom radius capped
+        // at half the height so a short bar reads as a half-capsule.
+        readonly property real br: Math.min(Math.max(0, Number(root.cfg.cornerRadius ?? 18)), Math.max(0, Math.min(height / 2, width / 2)))
         topLeftRadius: 0
         topRightRadius: 0
-        bottomLeftRadius: Math.min(Math.max(0, Number(root.cfg.cornerRadius ?? 24)), Math.max(0, width / 2))
-        bottomRightRadius: Math.min(Math.max(0, Number(root.cfg.cornerRadius ?? 24)), Math.max(0, width / 2))
-        color: Qt.alpha(Colours.palette.m3surfaceContainer, Math.max(0, Math.min(1, Number(root.cfg.backgroundOpacity ?? 0.62))))
-        border.width: 1
-        border.color: Qt.alpha(Colours.palette.m3outlineVariant, 0.45)
-
-        // Soft shadow so the island reads against bright wallpapers even without blur.
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: Qt.rgba(0, 0, 0, 0.45)
-            shadowBlur: 0.55
-            shadowVerticalOffset: 2
-        }
+        bottomLeftRadius: br
+        bottomRightRadius: br
+        color: Qt.alpha(Colours.palette.m3surfaceContainer, Math.max(0, Math.min(1, Number(root.cfg.backgroundOpacity ?? 0.92))))
     }
 
     // ── Content ──────────────────────────────────────────────────────────────
@@ -686,7 +681,7 @@ Item {
                     fontFamily: root.cfg.fontFamily ? root.cfg.fontFamily : root.dlFontFamily
                     activePointSize: root.karaokePointSize
                     inactivePointSize: root.karaokePointSize * 0.72
-                    fontWeight: root.cfg.fontWeight > 0 ? root.cfg.fontWeight : root.dlFontWeight
+                    fontWeight: root.effectiveWeight
                     opacity: Math.max(0, Math.min(1, Number(root.cfg.textOpacity ?? 1)))
                     activeColor: root.kActiveColor
                     unsungColor: root.kInactiveColor
