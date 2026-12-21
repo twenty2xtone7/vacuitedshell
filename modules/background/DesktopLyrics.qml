@@ -182,6 +182,8 @@ Item {
     property int _lastScrolledIndex: 0
     property bool _needsSnapScroll: true
     property real _lastRawMprisPos: -1
+    // Consecutive position reports behind the clock (a slow seek back, not a late reading).
+    property int _behindCount: 0
     property string _lastTrackKey: ""
     property bool _pollingPosition: false
 
@@ -488,18 +490,31 @@ Item {
         }
         const rawChanged = root._lastRawMprisPos < 0 || Math.abs(rawPos - root._lastRawMprisPos) > 0.005;
         const drift = rawPos - root.smoothPosition;
-        if (!rawChanged && !allowStaleSnap) {
-            // Player hasn't pushed a new MPRIS position yet; avoid pulling smoothPosition backwards unless genuinely stalled.
-            if (Math.abs(drift) > 2.0)
-                root.smoothPosition = rawPos;
+
+        // A reported position is only ever the position the player last worked out: it can
+        // be late, never early. So while playing the clock is nudged FORWARD to catch a slow
+        // report, but never rewound for one -- a rewind un-lights letters that were already
+        // lit, and that is exactly what a flickering line looks like.
+        if (Math.abs(drift) > 2.0) {
+            root._lastRawMprisPos = rawPos;
+            root._behindCount = 0;
+            root._needsSnapScroll = true;
+            root.smoothPosition = rawPos;
             return;
         }
+        if (drift < -0.4) {
+            if (++root._behindCount >= 4) {
+                root._behindCount = 0;
+                root._lastRawMprisPos = rawPos;
+                root.smoothPosition = rawPos;
+            }
+            return;
+        }
+        root._behindCount = 0;
+        if (!rawChanged && !allowStaleSnap)
+            return;
         root._lastRawMprisPos = rawPos;
-        if (Math.abs(drift) > 1.2)
-            root.smoothPosition = rawPos;
-        else if (drift < -0.15 && drift > -0.65)
-            root.smoothPosition += drift * 0.12;
-        else
+        if (drift > 0.02)
             root.smoothPosition += drift * 0.25;
     }
 
