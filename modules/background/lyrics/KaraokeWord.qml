@@ -99,7 +99,10 @@ Item {
         rightPadding: root.isBackground ? 3 : 1
         topPadding: 1
         bottomPadding: 1
-        color: root.progress >= 0.998 ? root.activeColor : root.unsungColor
+        // While the band is sweeping the word, paint it opaque so the shader's colour
+        // mix is the only thing that sets the tone: a translucent source would be
+        // multiplied again by the shader alpha and the whole word would stay dim.
+        color: (root.isSweeping || root.progress >= 0.998) ? root.activeColor : root.unsungColor
 
         layer.enabled: root.isSweeping && wordText.implicitWidth > 0 && wordText.implicitHeight > 0
         layer.smooth: true
