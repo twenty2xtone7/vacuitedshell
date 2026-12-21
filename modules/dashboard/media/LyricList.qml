@@ -276,8 +276,7 @@ Item {
             required property int index
             property real effectScale: ListView.isCurrentItem ? 1 : 0
 
-            anchors.left: lyrics.contentItem.left
-            anchors.right: lyrics.contentItem.right
+            width: lyrics.width
 
             text: modelData || ". . ."
             color: ListView.isCurrentItem ? Colours.palette.m3primary : mouse.containsMouse ? Colours.palette.m3onSurface : Colours.palette.m3outline
