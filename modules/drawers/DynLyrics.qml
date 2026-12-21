@@ -231,8 +231,8 @@ Item {
 
     // Width the karaoke renderer needs for one row: it measures every group with the
     // same FontMetrics plus per-word slack and gaps (KaraokeLine.computeWrappedRows).
-    // Measuring the plain string undercounts, which made the line wrap into two rows.
-    function naturalLineWidth(): real {
+    // Cached per line so the width animation never re-measures the groups per frame.
+    readonly property real lineNaturalWidth: {
         const gs = root.lineData?.groups ?? [];
         if (!gs || gs.length === 0)
             return Math.ceil(karaokeMetrics.advanceWidth);
@@ -273,7 +273,7 @@ Item {
 
     // ── Dynamic width ────────────────────────────────────────────────────────
     // Icon + its margins, the text block, plus the configured padding.
-    readonly property real measuredWidth: Math.ceil(icon.implicitWidth + Tokens.padding.medium + Tokens.spacing.small + Math.max(root.naturalLineWidth() + 24 + 0 * root.currentIndex, Math.max(metaMetrics.advanceWidth, Math.max(prevMetrics.advanceWidth, nextMetrics.advanceWidth))) + root.cfg.horizontalPadding * 2)
+    readonly property real measuredWidth: Math.ceil(icon.implicitWidth + Tokens.padding.medium + Tokens.spacing.small + Math.max(root.lineNaturalWidth + 24 + 0 * root.currentIndex, Math.max(metaMetrics.advanceWidth, Math.max(prevMetrics.advanceWidth, nextMetrics.advanceWidth))) + root.cfg.horizontalPadding * 2)
 
     readonly property real targetWidth: {
         const avail = Math.max(80, root.screen.width - Tokens.padding.large * 2);
@@ -566,10 +566,7 @@ Item {
     z: 1000
 
     Behavior on width {
-        // While the pill is visible width changes snap: animating width reflows the
-        // karaoke renderer every frame (worst when a long line changes to a short one),
-        // which made the slide stutter or freeze for a moment.
-        enabled: root.cfg.resizeAnimation && !root.reduced && !root.shown
+        enabled: root.cfg.resizeAnimation && !root.reduced
 
         NumberAnimation {
             duration: root.cfg.resizeDuration
@@ -853,7 +850,9 @@ Item {
                     // the swap never flashes a thin plain line, but a plain StyledText is
                     // much cheaper to slide/fade than a second live KaraokeLine.
                     StyledText {
-                        anchors.fill: parent
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: implicitWidth
+                        x: root.cfg.textAlignment === "left" ? 0 : (root.cfg.textAlignment === "right" ? parent.width - width : (parent.width - width) / 2)
                         visible: !slotA.isCurrent && slotA.text !== ""
                         verticalAlignment: Text.AlignVCenter
                         horizontalAlignment: root.hAlign
@@ -869,8 +868,11 @@ Item {
                     KaraokeLine {
                         visible: slotA.isCurrent
                         anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width
-                        maxWidth: Math.max(parent.width, root.naturalLineWidth() + 24)
+                        // Constant layout width while the pill width animates: no word
+                        // reflow per frame; x keeps the configured alignment.
+                        width: root.lineNaturalWidth + 24
+                        maxWidth: width
+                        x: root.cfg.textAlignment === "left" ? 0 : (root.cfg.textAlignment === "right" ? parent.width - width : (parent.width - width) / 2)
                         lineData: slotA.isCurrent ? root.lineData : ({})
                         currentTime: slotA.isCurrent ? root.karaokeTime : 0
                         distance: 0
@@ -912,7 +914,9 @@ Item {
                     // the swap never flashes a thin plain line, but a plain StyledText is
                     // much cheaper to slide/fade than a second live KaraokeLine.
                     StyledText {
-                        anchors.fill: parent
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: implicitWidth
+                        x: root.cfg.textAlignment === "left" ? 0 : (root.cfg.textAlignment === "right" ? parent.width - width : (parent.width - width) / 2)
                         visible: !slotB.isCurrent && slotB.text !== ""
                         verticalAlignment: Text.AlignVCenter
                         horizontalAlignment: root.hAlign
@@ -928,8 +932,11 @@ Item {
                     KaraokeLine {
                         visible: slotB.isCurrent
                         anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width
-                        maxWidth: Math.max(parent.width, root.naturalLineWidth() + 24)
+                        // Constant layout width while the pill width animates: no word
+                        // reflow per frame; x keeps the configured alignment.
+                        width: root.lineNaturalWidth + 24
+                        maxWidth: width
+                        x: root.cfg.textAlignment === "left" ? 0 : (root.cfg.textAlignment === "right" ? parent.width - width : (parent.width - width) / 2)
                         lineData: slotB.isCurrent ? root.lineData : ({})
                         currentTime: slotB.isCurrent ? root.karaokeTime : 0
                         distance: 0
