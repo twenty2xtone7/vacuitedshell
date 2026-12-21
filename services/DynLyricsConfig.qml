@@ -63,7 +63,7 @@ Singleton {
     // ── Typography ───────────────────────────────────────────────────────────
     property string fontFamily: ""
     property int fontSize: 0 // 0 = theme default
-    property int fontWeight: 400
+    property int fontWeight: 700
     property string textColor: ""
     property real textOpacity: 1
     property string textAlignment: "center" // left | center | right
@@ -138,7 +138,7 @@ Singleton {
         resetAnimationOnTrackChange: true,
         fontFamily: "",
         fontSize: 0,
-        fontWeight: 400,
+        fontWeight: 700,
         textColor: "",
         textOpacity: 1,
         textAlignment: "center",

@@ -249,7 +249,7 @@ Item {
         else if (root.cfg.widthMode === "auto")
             w = root.measuredWidth;
         else
-            w = Math.max(root.cfg.minWidth, root.measuredWidth);
+            w = Math.min(root.cfg.maxWidth, Math.max(root.cfg.minWidth, root.measuredWidth));
         return Math.min(avail, Math.max(40, w));
     }
 
@@ -548,7 +548,12 @@ Item {
 
         anchors.fill: parent
         visible: root.cfg.backgroundEnabled && root.shown
-        radius: { const r = Math.max(0, Number(root.cfg.cornerRadius ?? 24)); return Math.min(r, Math.max(0, Math.min(width, height) / 2)); }
+        // Attached edge (top) is square; only the end facing into the screen is rounded,
+        // matching the fork's PanelBg (topLeftRadius/topRightRadius 0).
+        topLeftRadius: 0
+        topRightRadius: 0
+        bottomLeftRadius: Math.min(Math.max(0, Number(root.cfg.cornerRadius ?? 24)), Math.max(0, width / 2))
+        bottomRightRadius: Math.min(Math.max(0, Number(root.cfg.cornerRadius ?? 24)), Math.max(0, width / 2))
         color: Qt.alpha(Colours.palette.m3surfaceContainer, Math.max(0, Math.min(1, Number(root.cfg.backgroundOpacity ?? 0.62))))
         border.width: 1
         border.color: Qt.alpha(Colours.palette.m3outlineVariant, 0.45)
@@ -681,7 +686,8 @@ Item {
                     fontFamily: root.cfg.fontFamily ? root.cfg.fontFamily : root.dlFontFamily
                     activePointSize: root.karaokePointSize
                     inactivePointSize: root.karaokePointSize * 0.72
-                    fontWeight: root.dlFontWeight
+                    fontWeight: root.cfg.fontWeight > 0 ? root.cfg.fontWeight : root.dlFontWeight
+                    opacity: Math.max(0, Math.min(1, Number(root.cfg.textOpacity ?? 1)))
                     activeColor: root.kActiveColor
                     unsungColor: root.kInactiveColor
                     inactiveColor: root.kInactiveColor

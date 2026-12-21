@@ -59,10 +59,9 @@ Variants {
 
                 screen: win.modelData
                 active: win.pillEnabled
-                y: {
-                    const barZone = Visibilities.bars.get(win.modelData.name)?.exclusiveZone ?? (Tokens.sizes.bar.innerWidth + Math.max(Tokens.padding.small, Config.border.thickness));
-                    return (Config.bar.position === "top" ? barZone : 0) + Tokens.padding.small;
-                }
+                // Anchored to the top edge of the screen, like the original fork pill
+                // (it hangs out of the edge; it does not float below it).
+                y: 0
             }
         }
     }
