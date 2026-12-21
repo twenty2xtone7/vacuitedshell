@@ -315,6 +315,11 @@ Item {
             property var source: null
             property real progress: root.progress
             property real feather: Math.max(0.06, Math.min(0.24, 14.0 / Math.max(24.0, wordBox.width)))
+            // The shader also declares an explicit cut band for callers that pass ramp
+            // fractions; this renderer drives the sweep by progress, so keep cuts off.
+            property real xs: 0.0
+            property real xe: 1.0
+            property real cuts: 0.0
             property real glowBoost: root.isBackground ? root.glowBoost * 0.5 : root.glowBoost
             property color activeColor: root.activeColor
             property color unsungColor: root.unsungColor

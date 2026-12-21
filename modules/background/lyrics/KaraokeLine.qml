@@ -399,6 +399,9 @@ Item {
                         property var source: null
                         property real progress: root.lineSweepProgress
                         property real feather: Math.max(0.03, Math.min(0.18, 18.0 / Math.max(40.0, lineFallbackText.width)))
+                        property real xs: 0.0
+                        property real xe: 1.0
+                        property real cuts: 0.0
                         property real glowBoost: root.glowStrength * 0.75
                         property color activeColor: contentLayer.blendedActiveColor
                         property color unsungColor: contentLayer.blendedUnsungColor
