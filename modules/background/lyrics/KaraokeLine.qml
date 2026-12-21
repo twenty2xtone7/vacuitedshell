@@ -463,8 +463,11 @@ Item {
                                     fontFamily: root.fontFamily
                                     fontPointSize: root.bgPointSize
                                     fontWeight: root.fontWeight
-                                    activeColor: Qt.alpha(contentLayer.blendedActiveColor, 0.85)
-                                    unsungColor: Qt.alpha(contentLayer.blendedUnsungColor, 0.74)
+                                    // Secondary words (the ones in parentheses) sweep with the
+                                    // same tone as the main words; only the smaller size and
+                                    // italic mark them as backing vocals.
+                                    activeColor: contentLayer.blendedActiveColor
+                                    unsungColor: contentLayer.blendedUnsungColor
                                     glowColor: root.glowColor
                                     glowBoost: root.glowStrength * 0.5
                                     wordLiftEnabled: false
@@ -491,7 +494,7 @@ Item {
                 font.pointSize: root.bgPointSize
                 font.weight: root.fontWeight
                 font.italic: true
-                color: Qt.alpha(contentLayer.blendedActiveColor, 0.80)
+                color: contentLayer.blendedActiveColor
 
                 Behavior on color {
                     enabled: false
