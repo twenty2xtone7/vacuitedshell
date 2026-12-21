@@ -94,7 +94,7 @@ cd shell
 
 ```fish
 # Build and install C++ plugin + extras
-cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DINSTALL_LIBDIR=/usr/lib/caelestia -DINSTALL_QMLDIR=/usr/lib/qt6/qml -DENABLE_MODULES="extras;plugin" -DDISTRIBUTOR=vacuited
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DINSTALL_QMLDIR=/usr/lib/qt6/qml -DENABLE_MODULES="extras;plugin" -DDISTRIBUTOR=vacuited
 cmake --build build
 sudo cmake --install build
 
@@ -102,7 +102,7 @@ sudo cmake --install build
 ./install.sh --qml-only
 
 # Start or reload shell
-caelestia shell -d -r
+caelestia shell restart -d
 ```
 
 </details>
@@ -116,7 +116,7 @@ Add autostart and keybinds to your Hyprland Lua config (`~/.config/hypr/hyprland
 ```lua
 -- Autostart
 hl.on("hyprland.start", function()
-    hl.exec_cmd("caelestia shell -d")
+    hl.exec_cmd("caelestia shell start -d")
 end)
 
 -- Drawers & menus

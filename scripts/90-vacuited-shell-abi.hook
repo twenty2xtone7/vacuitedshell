@@ -12,7 +12,9 @@ Target = libcava
 Target = aubio
 Target = libqalculate
 Target = lm_sensors
-Target = python
+Target = ftxui
+Target = caelestia-lib
+Target = caelestia-lib-git
 Target = caelestia-shell
 Target = caelestia-shell-git
 

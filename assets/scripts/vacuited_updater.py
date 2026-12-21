@@ -69,24 +69,6 @@ CAELESTIA_SHIM_CONTENT = (
     '    *) export PATH="${HOME}/.local/bin${PATH:+:${PATH}}" ;;\n'
     "esac\n"
     'if [ -x "${HOME}/.local/bin/caelestia" ]; then\n'
-    '    _pyver=""\n'
-    "    if [ -L /usr/bin/python3 ]; then\n"
-    '        _pybin="$(readlink /usr/bin/python3 2>/dev/null || true)"\n'
-    '        _pybin="${_pybin##*/}"\n'
-    '        case "$_pybin" in\n'
-    '            python3.*) _pyver="$_pybin" ;;\n'
-    "        esac\n"
-    "    fi\n"
-    '    if [ -n "$_pyver" ] \\\n'
-    '        && [ ! -d "${HOME}/.local/lib/${_pyver}/site-packages/caelestia" ] \\\n'
-    '        && [ ! -d "${HOME}/.local/lib64/${_pyver}/site-packages/caelestia" ]; then\n'
-    '        for _old_sp in "${HOME}/.local/lib"/python3.*/site-packages/caelestia "${HOME}/.local/lib64"/python3.*/site-packages/caelestia; do\n'
-    '            if [ -d "$_old_sp" ] && ! /usr/bin/python3 -c \'import caelestia\' >/dev/null 2>&1; then\n'
-    '                printf \'%s\\n\' "caelestia: Python updated to ${_pyver}; rebuild vacuited-cli (~/.local/bin/caelestia) with ./install.sh or \'caelestia\' repo install.sh" >&2\n'
-    "                exit 1\n"
-    "            fi\n"
-    "        done\n"
-    "    fi\n"
     '    exec "${HOME}/.local/bin/caelestia" "$@"\n'
     "fi\n"
     "if [ -x /usr/bin/caelestia ]; then\n"
@@ -1170,11 +1152,11 @@ def create_backup(meta: dict[str, Any], reason: str) -> dict[str, Any] | None:
 
 
 def spawn_detached_reload() -> None:
-    # Escape Quickshell's process group/cgroup before `caelestia shell -d -r` stops the running shell.
+    # Escape Quickshell's process group/cgroup before `caelestia shell restart -d` stops the running shell.
     caelestia_bin = shutil.which("caelestia") or str(_HOME / ".local" / "bin" / "caelestia")
     qs_bin = shutil.which("qs") or "qs"
     if os.path.isfile(caelestia_bin) and os.access(caelestia_bin, os.X_OK):
-        cmd_str = f"sleep 0.7; exec {shlex.quote(caelestia_bin)} shell -d -r"
+        cmd_str = f"sleep 0.7; exec {shlex.quote(caelestia_bin)} shell restart -d"
     else:
         cmd_str = (
             f"sleep 0.7; {shlex.quote(qs_bin)} -c caelestia kill >/dev/null 2>&1 || true; "
@@ -1218,7 +1200,7 @@ def detect_active_tape_name() -> str:
 
 
 def verify_plugin_install(qt_qml_dir: str) -> None:
-    for sub in ("", "Config", "Services", "Multimedia", "Shaders"):
+    for sub in ("", "Config", "Services", "Multimedia", "Shaders", "Scheme", "State", "I18n"):
         qmldir = Path(qt_qml_dir) / "Caelestia" / sub / "qmldir"
         if not qmldir.is_file():
             raise RuntimeError(f"Plugin install verification failed: {qmldir} is missing")
@@ -1486,7 +1468,6 @@ def cmd_update(args: argparse.Namespace) -> int:
                         "Ninja",
                         "-DCMAKE_BUILD_TYPE=Release",
                         "-DCMAKE_INSTALL_PREFIX=/usr",
-                        "-DINSTALL_LIBDIR=/usr/lib/caelestia",
                         f"-DINSTALL_QMLDIR={qt_qml_dir}",
                         "-DENABLE_MODULES=extras;plugin",
                         f"-DVERSION={shell_ver}",

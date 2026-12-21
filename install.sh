@@ -61,7 +61,7 @@ PAC_REQUIRED=(
     protobuf openssl libqalculate pipewire aubio lm_sensors
     hyprland fish python ffmpeg curl jq libnotify upower pciutils xdg-utils fontconfig xkeyboard-config
     brightnessctl ddcutil networkmanager power-profiles-daemon
-    libsecret libxml2 unzip wl-clipboard cliphist swappy grim slurp
+    libsecret libxml2 unzip wl-clipboard cliphist
 )
 # AUR:
 AUR_REQUIRED=(quickshell-git qt6-m3shapes-git libcava)
@@ -544,6 +544,12 @@ install_deps_arch() {
     mapfile -t pac_need < <(pac_missing "${PAC_REQUIRED[@]}")
     mapfile -t aur_need < <(pac_missing "${AUR_REQUIRED[@]}")
 
+    if [ ! -f /usr/lib/cmake/caelestia/caelestiaConfig.cmake ] && [ ! -f /usr/local/lib/cmake/caelestia/caelestiaConfig.cmake ]; then
+        if [ -n "$(pac_missing caelestia-lib)" ]; then
+            aur_need+=(caelestia-lib-git)
+        fi
+    fi
+
     # Drop empty entries from mapfile on empty output
     local clean=() p
     for p in "${pac_need[@]}"; do [ -n "$p" ] && clean+=("$p"); done
@@ -741,6 +747,9 @@ verify_prereqs() {
     fi
 
     find_m3shapes_qmldir || missing+=("qml module: M3Shapes/qmldir (qt6-m3shapes-git)")
+    if [ ! -f /usr/lib/cmake/caelestia/caelestiaConfig.cmake ] && [ ! -f /usr/local/lib/cmake/caelestia/caelestiaConfig.cmake ]; then
+        missing+=("cmake package: caelestia (https://github.com/caelestia-dots/lib)")
+    fi
 
     if [ ${#missing[@]} -gt 0 ]; then
         err "Missing prerequisites:"
@@ -759,7 +768,7 @@ verify_prereqs() {
 
     if [ "$IS_ARCH" -eq 0 ] || [ "$SKIP_DEPS" -eq 1 ]; then
         local rt_missing=() rt
-        for rt in ffmpeg curl jq notify-send upower lspci xdg-open fc-list brightnessctl ddcutil nmcli powerprofilesctl wl-copy cliphist swappy grim slurp unzip; do
+        for rt in ffmpeg curl jq notify-send upower lspci xdg-open fc-list brightnessctl ddcutil nmcli powerprofilesctl wl-copy cliphist unzip; do
             command -v "$rt" >/dev/null 2>&1 || rt_missing+=("$rt")
         done
         if [ ${#rt_missing[@]} -gt 0 ]; then
@@ -897,24 +906,6 @@ case ":${PATH:-}:" in
     *) export PATH="${HOME}/.local/bin${PATH:+:${PATH}}" ;;
 esac
 if [ -x "${HOME}/.local/bin/caelestia" ]; then
-    _pyver=""
-    if [ -L /usr/bin/python3 ]; then
-        _pybin="$(readlink /usr/bin/python3 2>/dev/null || true)"
-        _pybin="${_pybin##*/}"
-        case "$_pybin" in
-            python3.*) _pyver="$_pybin" ;;
-        esac
-    fi
-    if [ -n "$_pyver" ] \
-        && [ ! -d "${HOME}/.local/lib/${_pyver}/site-packages/caelestia" ] \
-        && [ ! -d "${HOME}/.local/lib64/${_pyver}/site-packages/caelestia" ]; then
-        for _old_sp in "${HOME}/.local/lib"/python3.*/site-packages/caelestia "${HOME}/.local/lib64"/python3.*/site-packages/caelestia; do
-            if [ -d "$_old_sp" ] && ! /usr/bin/python3 -c 'import caelestia' >/dev/null 2>&1; then
-                printf '%s\n' "caelestia: Python updated to ${_pyver}; rebuild vacuited-cli (~/.local/bin/caelestia) with ./install.sh or 'caelestia' repo install.sh" >&2
-                exit 1
-            fi
-        done
-    fi
     exec "${HOME}/.local/bin/caelestia" "$@"
 fi
 if [ -x /usr/bin/caelestia ]; then
@@ -985,7 +976,6 @@ if [ "$QML_ONLY" -eq 0 ]; then
     run cmake -S "$SCRIPT_DIR" -B "$BUILD_DIR" -G Ninja \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX=/usr \
-        -DINSTALL_LIBDIR=/usr/lib/caelestia \
         -DINSTALL_QMLDIR="$QT_QML_DIR" \
         "-DENABLE_MODULES=extras;plugin" \
         -DVERSION="$VERSION" \
@@ -1180,10 +1170,10 @@ dependencies = ["qs", "caelestia", "hyprctl", "fish", "python3"]
 [hooks]
 insert = [
     "sh -c 'pkill -x qs >/dev/null 2>&1 || true'",
-    "sh -c 'sleep 0.4; caelestia shell -d'",
+    "sh -c 'sleep 0.4; caelestia shell start -d'",
 ]
 eject = [
-    "sh -c 'caelestia shell -k >/dev/null 2>&1 || pkill -x qs >/dev/null 2>&1 || true'",
+    "sh -c 'caelestia shell stop >/dev/null 2>&1 || pkill -x qs >/dev/null 2>&1 || true'",
 ]
 EOF
 }
@@ -1252,11 +1242,11 @@ check_quickshell_shadowing() {
         warn "Found ${root_qml}."
         warn "Quickshell treats a root shell.qml as the 'default' config and ignores subdirectories (including 'caelestia')."
         local bak="${root_qml}.bak.$(date +%Y%m%d-%H%M%S)"
-        if confirm "Rename ${root_qml} to $(basename "$bak") so 'caelestia shell -d' can find vacuited-shell?" y; then
+        if confirm "Rename ${root_qml} to $(basename "$bak") so 'caelestia shell start -d' can find vacuited-shell?" y; then
             run mv "$root_qml" "$bak"
             log "Moved conflicting root shell.qml to $bak"
         else
-            warn "Kept ${root_qml}. 'caelestia shell -d' will fail until it is moved or removed."
+            warn "Kept ${root_qml}. 'caelestia shell start -d' will fail until it is moved or removed."
         fi
     fi
 
@@ -1346,7 +1336,7 @@ fi
 if [ "$DRY_RUN" -eq 0 ]; then
     if [ "$QML_ONLY" -eq 0 ]; then
         local_sub=""
-        for local_sub in "" Config Services Multimedia Shaders; do
+        for local_sub in "" Config Services Multimedia Shaders Scheme State I18n; do
             qmldir="$QT_QML_DIR/Caelestia/${local_sub:+$local_sub/}qmldir"
             [ -f "$qmldir" ] || die "Plugin install check failed: $qmldir missing."
         done
@@ -1396,7 +1386,7 @@ print(" ".join(pids))
         fi
         if [ -n "$LEGACY_QS_PIDS" ]; then
             warn "An older system caelestia-shell instance (PID ${LEGACY_QS_PIDS}) is still running from /etc/xdg/quickshell/caelestia."
-            warn "Stop it before starting the new shell (otherwise 'caelestia shell -d -r' will not replace it)."
+            warn "Stop it before starting the new shell (otherwise 'caelestia shell restart -d' will not replace it)."
         fi
     fi
 
@@ -1420,7 +1410,7 @@ fi
 
 if [ -d "$CONFIG_HOME/hypr" ]; then
     if ! grep -rqsE 'caelestia[[:space:]]+shell|qs[[:space:]]+-c[[:space:]]+caelestia' --exclude-dir=.git "$CONFIG_HOME/hypr" 2>/dev/null; then
-        warn "No 'caelestia shell -d' autostart found in $CONFIG_HOME/hypr. Add hl.exec_cmd(\"caelestia shell -d\") inside hl.on(\"hyprland.start\", ...) in your Hyprland Lua config."
+        warn "No 'caelestia shell start -d' autostart found in $CONFIG_HOME/hypr. Add hl.exec_cmd(\"caelestia shell start -d\") inside hl.on(\"hyprland.start\", ...) in your Hyprland Lua config."
     fi
     if ! grep -rqsE 'global[[:space:]]*,[[:space:]]*caelestia:|hl\.dsp\.global\(["'\'']caelestia:' --exclude-dir=.git "$CONFIG_HOME/hypr" 2>/dev/null; then
         warn "No 'caelestia:*' global keybinds found in $CONFIG_HOME/hypr. Panels/launcher shortcuts will not work until you add binds to your Hyprland Lua config (see README)."
@@ -1446,7 +1436,7 @@ if [ "$TAPES_MODE" -eq 1 ]; then
         cat <<EOF
 
 Tape '$TAPE_NAME' is already active. Reload the running shell:
-    caelestia shell -d -r
+    caelestia shell restart -d
 EOF
     else
         cat <<EOF
@@ -1468,22 +1458,22 @@ elif [ -n "$LEGACY_QS_PIDS" ]; then
 
 Stop the lingering system shell instance, then start the new shell:
     kill $LEGACY_QS_PIDS
-    caelestia shell -d
+    caelestia shell start -d
 EOF
 elif [ "$SHELL_RUNNING" -eq 1 ]; then
     cat <<EOF
 
 Reload the running shell:
-    caelestia shell -d -r
+    caelestia shell restart -d
 EOF
 else
     cat <<EOF
 
 Start the shell (fish or bash):
-    caelestia shell -d
+    caelestia shell start -d
 
 If it was already running, reload it:
-    caelestia shell -d -r
+    caelestia shell restart -d
 EOF
 fi
 
@@ -1491,7 +1481,7 @@ cat <<EOF
 
 Add autostart + keybinds in your Hyprland Lua config (~/.config/hypr/hyprland.lua or ~/.config/caelestia/hypr-user.lua), e.g.:
     hl.on("hyprland.start", function()
-        hl.exec_cmd("caelestia shell -d")
+        hl.exec_cmd("caelestia shell start -d")
     end)
     hl.bind("SUPER + Space", hl.dsp.global("caelestia:launcher"))
     hl.bind("SUPER + D", hl.dsp.global("caelestia:dashboard"))
