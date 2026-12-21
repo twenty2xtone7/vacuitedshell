@@ -339,8 +339,12 @@ Item {
     }
 
     // ── Dynamic width ────────────────────────────────────────────────────────
-    // Icon + its margins, the text block, plus the configured padding.
-    readonly property real measuredWidth: Math.ceil(icon.implicitWidth + Tokens.padding.medium + Tokens.spacing.small + Math.max(root.lineNaturalWidth + 24 + 0 * root.currentIndex, root.idleState ? 80 : 0, Math.max(metaMetrics.advanceWidth, Math.max(prevMetrics.advanceWidth, nextMetrics.advanceWidth))) + root.cfg.horizontalPadding * 2)
+    // Symmetric side reserve (outer padding + moving note icon + gap) so the lyric
+    // text block and idle dots are centred on the pill itself, not on the space left
+    // over after the icon.
+    readonly property real contentReserve: root.cfg.horizontalPadding + icon.implicitWidth + Tokens.spacing.small
+    readonly property real contentWidth: Math.max(root.lineNaturalWidth + 24, root.idleState ? 80 : 0, metaMetrics.advanceWidth + 24, prevMetrics.advanceWidth + 24, nextMetrics.advanceWidth + 24)
+    readonly property real measuredWidth: Math.ceil(2 * root.contentReserve + root.contentWidth)
 
     readonly property real targetWidth: {
         const avail = Math.max(80, root.screen.width - Tokens.padding.large * 2);
@@ -657,7 +661,7 @@ Item {
 
             anchors.verticalCenter: parent.verticalCenter
             anchors.left: parent.left
-            anchors.leftMargin: Tokens.padding.medium
+            anchors.leftMargin: root.cfg.horizontalPadding
 
             text: "music_note"
             color: Colours.palette.m3primary
@@ -671,7 +675,7 @@ Item {
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             anchors.leftMargin: Tokens.spacing.small
-            anchors.rightMargin: root.cfg.horizontalPadding
+            anchors.rightMargin: root.contentReserve
 
             clip: true
             // ponytail: Only run shadow offscreen pass when lyrics are showing
