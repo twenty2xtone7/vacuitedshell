@@ -1306,25 +1306,92 @@ void Lyrics::fetchStream(bool retried) {
     });
 }
 
+void Lyrics::storeBetterLyricsJwt(const QString& jwt) {
+    const QString dataDir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
+    QSaveFile state(stateDir() + u"/lyrics_jwt"_s);
+    if (state.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        state.write(jwt.toUtf8());
+        state.commit();
+    }
+    QSaveFile ytm(dataDir + QStringLiteral("/ytm-rs/lyrics_jwt"));
+    if (ytm.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        ytm.write(jwt.toUtf8());
+        ytm.commit();
+    }
+    qCInfo(lcLyrics) << "better lyrics token refreshed" << jwt.size();
+}
+
 void Lyrics::mintBetterLyricsToken() {
     if (m_authProc) {
         return;
     }
-    // ytm-rs already completes the Better Lyrics Turnstile challenge in a hidden
-    // WebKit window (`ytm-rs --turnstile <profile>` prints `token <t>`), which is the
-    // same flow the Better Lyrics extension uses. Exchange the token for a JWT here.
+    // Standalone minter (tools/better-lyrics-token): Qt WebEngine loads the Better
+    // Lyrics challenge page, collects the Turnstile token and exchanges it for a JWT,
+    // printing "jwt <t>". Falls back to ytm-rs --turnstile if the tool is not installed.
+    QString tool;
+    const QStringList candidates{
+        QStandardPaths::findExecutable(u"better-lyrics-token"_s),
+        QDir::homePath() + QStringLiteral("/.local/lib/caelestia/better-lyrics-token"),
+        u"/usr/lib/caelestia/better-lyrics-token"_s,
+        QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
+            + QStringLiteral("/quickshell/caelestia/assets/bin/better-lyrics-token"),
+    };
+    for (const QString& c : candidates) {
+        if (!c.isEmpty() && QFileInfo(c).isExecutable()) {
+            tool = c;
+            break;
+        }
+    }
+    if (tool.isEmpty()) {
+        mintWithYtmRs();
+        return;
+    }
+    const QString profile = QDir::homePath() + QStringLiteral("/.cache/caelestia/better-lyrics-token-profile");
+    QDir().mkpath(profile);
+    qCInfo(lcLyrics) << "better lyrics token expired, minting with better-lyrics-token";
+    m_authProc = new QProcess(this);
+    connect(m_authProc, &QProcess::finished, this, [this](int code, QProcess::ExitStatus) {
+        const QString out = QString::fromUtf8(m_authProc->readAllStandardOutput());
+        const QString err = QString::fromUtf8(m_authProc->readAllStandardError());
+        m_authProc->deleteLater();
+        m_authProc = nullptr;
+        QString jwt;
+        for (const QString& line : out.split(u'\n', Qt::SkipEmptyParts)) {
+            if (line.startsWith(u"jwt "_s)) {
+                jwt = line.mid(4).trimmed();
+            }
+        }
+        if (code != 0 || jwt.isEmpty()) {
+            qCWarning(lcLyrics) << "better-lyrics-token failed" << code << out.trimmed() << err.left(200);
+            mintWithYtmRs();
+            return;
+        }
+        storeBetterLyricsJwt(jwt);
+        if (!m_title.isEmpty()) {
+            fetchStream(true);
+        }
+    });
+    m_authProc->start(tool, {profile});
+}
+
+void Lyrics::mintWithYtmRs() {
+    if (m_authProc) {
+        return;
+    }
     const QString exe = QStandardPaths::findExecutable(u"ytm-rs"_s);
     if (exe.isEmpty()) {
-        qCWarning(lcLyrics) << "ytm-rs not found, cannot refresh Better Lyrics token";
-        fetchStream(true);
+        qCWarning(lcLyrics) << "no Better Lyrics token minter available";
+        if (!m_title.isEmpty()) {
+            fetchStream(true);
+        }
         return;
     }
     const QString dataDir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
     const QString profile = dataDir + QStringLiteral("/ytm-rs/webview-lyrics");
     QDir().mkpath(profile);
-    qCInfo(lcLyrics) << "better lyrics token expired, running ytm-rs --turnstile";
+    qCInfo(lcLyrics) << "falling back to ytm-rs --turnstile";
     m_authProc = new QProcess(this);
-    connect(m_authProc, &QProcess::finished, this, [this, dataDir](int code, QProcess::ExitStatus) {
+    connect(m_authProc, &QProcess::finished, this, [this](int code, QProcess::ExitStatus) {
         const QString out = QString::fromUtf8(m_authProc->readAllStandardOutput());
         const QString err = QString::fromUtf8(m_authProc->readAllStandardError());
         m_authProc->deleteLater();
@@ -1348,7 +1415,7 @@ void Lyrics::mintBetterLyricsToken() {
         const QJsonObject payload{{u"token"_s, token}};
         auto* reply = m_nam->post(request, QJsonDocument(payload).toJson(QJsonDocument::Compact));
         m_inflight.insert(reply);
-        connect(reply, &QNetworkReply::finished, this, [this, reply, dataDir] {
+        connect(reply, &QNetworkReply::finished, this, [this, reply] {
             dropReply(reply);
             const QString body = QString::fromUtf8(reply->readAll());
             const QJsonDocument doc = QJsonDocument::fromJson(body.toUtf8());
@@ -1356,17 +1423,7 @@ void Lyrics::mintBetterLyricsToken() {
             if (reply->error() != QNetworkReply::NoError || jwt.isEmpty()) {
                 qCWarning(lcLyrics) << "verify-turnstile failed" << reply->error() << body.left(120);
             } else {
-                QSaveFile state(stateDir() + u"/lyrics_jwt"_s);
-                if (state.open(QIODevice::WriteOnly | QIODevice::Text)) {
-                    state.write(jwt.toUtf8());
-                    state.commit();
-                }
-                QSaveFile ytm(dataDir + QStringLiteral("/ytm-rs/lyrics_jwt"));
-                if (ytm.open(QIODevice::WriteOnly | QIODevice::Text)) {
-                    ytm.write(jwt.toUtf8());
-                    ytm.commit();
-                }
-                qCInfo(lcLyrics) << "better lyrics token refreshed" << jwt.size();
+                storeBetterLyricsJwt(jwt);
             }
             if (!m_title.isEmpty()) {
                 fetchStream(true);

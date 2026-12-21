@@ -115,6 +115,13 @@ if("plugin" IN_LIST ENABLE_MODULES)
     add_subdirectory(plugin)
 endif()
 
+# Standalone Better Lyrics Turnstile minter (needs Qt WebEngine; optional otherwise and
+# the lyrics service falls back to `ytm-rs --turnstile`).
+find_package(Qt6 QUIET COMPONENTS WebEngineWidgets)
+if(Qt6WebEngineWidgets_FOUND)
+    add_subdirectory(tools/better-lyrics-token)
+endif()
+
 if("shell" IN_LIST ENABLE_MODULES)
     foreach(dir assets components daemons modules services utils)
         install(
