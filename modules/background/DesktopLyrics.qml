@@ -189,7 +189,11 @@ Item {
     readonly property bool showingPreview: popoverOpen && !Lyrics.hasLyrics && !Lyrics.loading
     readonly property bool showingEditPlaceholder: editUnlocked && !popoverOpen && !Lyrics.hasLyrics && !Lyrics.loading
     readonly property bool shouldDisplay: (hasDisplayContent || Lyrics.loading || showingEditPlaceholder) && !shouldHide
-    readonly property real effectiveTime: showingPreview ? previewPosition : (smoothPosition - Lyrics.offset)
+    // Word-timed lyrics are shown 150 ms ahead of the clock and line-timed ones 115 ms
+    // (ytm-rs RICHSYNC_OFFSET / LINE_OFFSET): the voice lands on the lit word instead of
+    // a frame after it.
+    readonly property real clockLead: Lyrics.isWordSynced ? 0.150 : (Lyrics.hasLyrics ? 0.115 : 0)
+    readonly property real effectiveTime: showingPreview ? previewPosition : (smoothPosition - Lyrics.offset + clockLead)
 
     readonly property var sampleRichLines: [
         {
