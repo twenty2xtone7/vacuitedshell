@@ -566,7 +566,10 @@ Item {
     z: 1000
 
     Behavior on width {
-        enabled: root.cfg.resizeAnimation && !root.reduced
+        // While the pill is visible width changes snap: animating width reflows the
+        // karaoke renderer every frame (worst when a long line changes to a short one),
+        // which made the slide stutter or freeze for a moment.
+        enabled: root.cfg.resizeAnimation && !root.reduced && !root.shown
 
         NumberAnimation {
             duration: root.cfg.resizeDuration
@@ -677,6 +680,7 @@ Item {
 
                 property bool usingA: true
                 property bool primed: false
+                property bool transitioning: false
                 property string shownLine: ""
 
                 readonly property string axis: (root.cfg.direction === "left" || root.cfg.direction === "right") ? "x" : "y"
@@ -696,6 +700,7 @@ Item {
 
                 function reset(): void {
                     slideAnim.stop();
+                    transitioning = false;
                     primed = false;
                     shownLine = "";
                     slotA.text = "";
@@ -725,6 +730,7 @@ Item {
                         primed = true;
                         if (!animate || !root.cfg.animateFirstLyric) {
                             slideAnim.stop();
+                            transitioning = false;
                             slotA.text = line;
                             slotA.isCurrent = true;
                             slotB.text = "";
@@ -740,6 +746,7 @@ Item {
 
                     if (!animate) {
                         slideAnim.stop();
+                        transitioning = false;
                         const cur = usingA ? slotA : slotB;
                         const other = usingA ? slotB : slotA;
                         cur.text = line;
@@ -789,6 +796,7 @@ Item {
                     inFade.to = 1;
 
                     usingA = !usingA;
+                    transitioning = true;
                     transDelay.duration = root.cfg.transitionDelay;
                     slideAnim.restart();
                 }
@@ -829,6 +837,7 @@ Item {
                             easing: root.curve(root.cfg.lyricEasing)
                         }
                     }
+                    onFinished: lyricView.transitioning = false
                 }
 
                 Item {
