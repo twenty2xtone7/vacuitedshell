@@ -34,6 +34,10 @@ Singleton {
         store.clear();
     }
 
+    function setDnd(enabled: bool): void {
+        PersistentState.doNotDisturb = enabled;
+    }
+
     function addCustomNotification(summary: string, body: string, appIcon: string, actions: list<var>, expanded: bool): var {
         const actionObjs = [];
         if (actions) {
@@ -129,6 +133,10 @@ Singleton {
             property list<var> actions: []
 
             signal closed()
+
+            function dismiss(): void {
+                closed();
+            }
         }
     }
 

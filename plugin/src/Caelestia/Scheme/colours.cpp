@@ -14,6 +14,7 @@
 
 #include "config/libconfig.hpp"
 #include "config/rootnodes.hpp"
+#include "state/rootnodes.hpp"
 #include "schemehandles.hpp"
 #include "wallpapers.hpp"
 
@@ -159,6 +160,9 @@ Colours::Colours(QObject* parent)
     connect(transparency, &config::AppearanceTransparency::enabledChanged, this, &Colours::updateLayer);
     connect(transparency, &config::AppearanceTransparency::baseChanged, this, &Colours::updateLayer);
     connect(transparency, &config::AppearanceTransparency::layersChanged, this, &Colours::updateLayer);
+    connect(state::RuntimeState::instance(), &state::RStateRoot::gameModeChanged, this, &Colours::updateLayer);
+    connect(config::ConfigSingleton::instance()->utilities()->gameMode(),
+        &config::UtilitiesGameMode::disableShellTransparencyChanged, this, &Colours::updateLayer);
     connect(Wallpapers::instance(), &Wallpapers::analysisDone, this, &Colours::updateLayer);
 
     connectResolveSchemeUpdates(this, [this](bool committed) {
@@ -281,7 +285,9 @@ QColor Colours::_layer(const QColor& colour, int layer) const {
 QColor Colours::layer(const QColor& colour, int layer) const {
     const auto* transparency = config::ConfigSingleton::instance()->appearance()->transparency();
 
-    if (!transparency->enabled())
+    const bool gameOpaque = state::RuntimeState::instance()->gameMode() &&
+                            config::ConfigSingleton::instance()->utilities()->gameMode()->disableShellTransparency();
+    if (!transparency->enabled() || gameOpaque)
         return colour;
 
     if (layer == 0) {

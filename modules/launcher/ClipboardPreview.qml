@@ -349,7 +349,7 @@ StyledRect {
                                 if (checkerCanvas.visible)
                                     checkerCanvas.requestPaint();
                             }
-                            function onLightChanged(): void {
+                            function onModeChanged(): void {
                                 if (checkerCanvas.visible)
                                     checkerCanvas.requestPaint();
                             }

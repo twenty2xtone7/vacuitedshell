@@ -16,7 +16,7 @@ MaterialIcon {
     text: {
         if (Notifs.dnd)
             return "notifications_off";
-        if (Notifs.notClosed.length > 0)
+        if (Notifs.list.length > 0)
             return "notifications_unread";
         return "notifications";
     }
@@ -29,7 +29,7 @@ MaterialIcon {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: mouse => {
             if (mouse.button === Qt.RightButton) {
-                Notifs.dnd = !Notifs.dnd;
+                Notifs.setDnd(!Notifs.dnd);
             } else {
                 const vis = Visibilities.getForActive();
                 vis.sidebar = !vis.sidebar;

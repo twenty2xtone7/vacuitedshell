@@ -45,11 +45,11 @@ ColumnLayout {
             Toggle {
                 label: qsTr("Do not disturb")
                 checked: Notifs.dnd
-                toggle.onToggled: Notifs.dnd = checked
+                toggle.onToggled: Notifs.setDnd(checked)
             }
 
             StyledText {
-                text: Notifs.dnd ? qsTr("Notifications off") : qsTr("%1 unread").arg(Notifs.notClosed.length)
+                text: Notifs.dnd ? qsTr("Notifications off") : qsTr("%1 unread").arg(Notifs.list.length)
                 color: Colours.palette.onSurfaceVariant
                 font.pointSize: Tokens.font.body.small.pointSize
             }

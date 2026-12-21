@@ -93,8 +93,8 @@ Item {
     Connections {
         target: Colours
         function onSchemeChanged() { root.updatePresence(); }
-        function onLightChanged() { root.updatePresence(); }
-        function onVariantChanged() { root.updatePresence(); }
+        function onModeChanged() { root.updatePresence(); }
+        function onFlavourChanged() { root.updatePresence(); }
     }
 
     property string currentSteamAppId: ""

@@ -347,4 +347,17 @@ Singleton {
         source: Qt.resolvedUrl("../assets/sounds/notifications/" + GlobalConfig.focus.breakEndSound)
         volume: GlobalConfig.audio.sounds.notificationVolume
     }
+
+    Connections {
+        target: Recorder
+        property bool wasRunning: Recorder.running
+
+        function onRunningChanged(): void {
+            if (Recorder.running && !wasRunning)
+                root.playVideoRecord();
+            else if (!Recorder.running && wasRunning)
+                root.playVideoStop();
+            wasRunning = Recorder.running;
+        }
+    }
 }

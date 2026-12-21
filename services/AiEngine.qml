@@ -1287,7 +1287,7 @@ Singleton {
                     "type": "function",
                     "function": {
                         "name": "caelestia_command",
-                        "description": "Execute a caelestia CLI command to manage the system. Valid subcommands: shell, toggle, scheme, search, screenshot, record, clipboard, emoji, wallpaper, resizer, install, update.",
+                        "description": "Execute a caelestia CLI command to manage the system. Valid subcommands: shell, toggle, app, scheme, search, screenshot, record, clipboard, emoji, hardware, wallpaper, install, update, edit.",
                         "parameters": {
                             "type": "object",
                             "properties": {

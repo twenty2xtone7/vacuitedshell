@@ -812,7 +812,8 @@ Variants {
                 }
             }
 
-            active: Config.background.desktopWidgets.enabled && reveal > 0.01
+            asynchronous: true
+            active: Config.background.desktopWidgets.enabled
             visible: reveal > 0.01
             opacity: reveal
             scale: 0.97 + 0.03 * reveal
@@ -824,6 +825,7 @@ Variants {
 
             sourceComponent: DesktopWidgets {
                 wallpaper: behindClock
+                widgetsHidden: !widgetsLoader.visible
             }
         }
         }

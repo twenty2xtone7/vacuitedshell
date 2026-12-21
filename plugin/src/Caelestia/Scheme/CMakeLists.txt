@@ -11,7 +11,9 @@ qml_module(caelestia-scheme
         Qt::Quick
         caelestia-config
         caelestia-models
+        caelestia-state
         caelestia::caelestia
     DEPENDENCIES
         Caelestia.Models
+        Caelestia.State
 )
