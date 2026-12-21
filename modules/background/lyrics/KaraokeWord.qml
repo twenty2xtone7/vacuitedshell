@@ -169,13 +169,32 @@ Item {
     }
 
     readonly property real wordLiftY: {
-        if (!wordLiftEnabled || !isLineActive || GameMode.enabled)
+        if (!wordLiftEnabled || !isLineActive || isLinePast || GameMode.enabled)
             return 0;
-        if (progress <= 0.002)
+        if (currentTime <= startTime)
             return 0;
-        if (progress < 0.998)
-            return -2.8 * lyricsScale;
-        return -1.0 * lyricsScale;
+        // Analytic per-frame curve (as the viewer does for its rise): ease up while the
+        // word is being sung, then settle over 0.18 s once it ends. No property
+        // animation, so there is no stepped or springy jump at the end of a word.
+        const dur = Math.max(0.001, endTime - startTime);
+        const p = Math.min(1.0, (currentTime - startTime) / dur);
+        const up = p * p * (3.0 - 2.0 * p);
+        const over = Math.max(0.0, currentTime - endTime);
+        const settle = Math.min(1.0, over / 0.18);
+        const settleE = 1.0 - (1.0 - settle) * (1.0 - settle);
+        const amp = 2.8 + (1.0 - 2.8) * settleE;
+        return -amp * up * lyricsScale;
+    }
+    readonly property real sweepScale: {
+        if (!wordLiftEnabled || !isLineActive || isLinePast || GameMode.enabled)
+            return 1.0;
+        if (currentTime <= startTime)
+            return 1.0;
+        const dur = Math.max(0.001, endTime - startTime);
+        const p = Math.min(1.0, (currentTime - startTime) / dur);
+        // Smooth in/out swell across the sung word instead of a hard 1.032 step.
+        const swell = Math.sin(Math.PI * p);
+        return 1.0 + 0.032 * swell * swell;
     }
 
     implicitWidth: wordMetrics.advanceWidth(wordStr) + 2 + (trailingSpace ? Math.max(0, trailingGapPx - 1) : 0)
@@ -212,7 +231,7 @@ Item {
         y: root.wordLiftY
         width: root.implicitWidth
         height: root.implicitHeight
-        scale: (root.wordLiftEnabled && root.isSweeping && !GameMode.enabled) ? 1.032 : 1.0
+        scale: root.sweepScale
         transformOrigin: Item.Center
         transform: [
             Translate {
