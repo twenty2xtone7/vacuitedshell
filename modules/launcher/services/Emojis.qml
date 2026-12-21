@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Caelestia
 import Caelestia.Config
+import qs.utils
 
 QtObject {
     id: root
@@ -15,7 +16,7 @@ QtObject {
 
     property Process reader: Process {
         running: false
-        command: ["caelestia", "emoji", "-p"]
+        command: ["caelestia", "emoji", "list"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const result = [];

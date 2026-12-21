@@ -432,7 +432,7 @@ Item {
                 visible: !img.isGif
                 source: (img.renderActive && !img.isGif) ? img.cleanPath : ""
                 playing: img.isVideo && img.playbackAllowed
-                unloadDelay: 10000
+                unloadDelay: 2000
                 animate: false
 
                 onReadyChanged: {

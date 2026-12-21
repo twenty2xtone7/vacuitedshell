@@ -58,7 +58,7 @@ Item {
     }
 
     function lockScreen(): void {
-        Quickshell.execDetached(["caelestia", "shell", "lock", "lock"]);
+        Quickshell.execDetached(["caelestia", "shell", "ipc", "lock", "lock"]);
     }
 
     function openSettings(): void {

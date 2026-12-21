@@ -118,7 +118,7 @@ Singleton {
         pauserAdapter.hwDecoder = v;
         root.persist();
         hwDecoderStore.setText(v);
-        restartShellProc.command = ["sh", "-c", "nohup sh -c 'sleep 1 && caelestia shell -d' >/dev/null 2>&1 & sleep 0.5 && caelestia shell -k"];
+        restartShellProc.command = ["sh", "-c", "nohup sh -c 'sleep 0.4 && caelestia shell restart -d' >/dev/null 2>&1 &"];
         restartShellProc.running = true;
     }
 

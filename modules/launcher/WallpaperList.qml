@@ -99,8 +99,10 @@ PathView {
 
         values: {
             if (search) {
-                const allWalls = WallpaperSearch.query(search);
                 const targetCategory = contentList.currentWallpaperTab;
+                if (targetCategory === "Wallpaper Engine")
+                    return WallpaperBridge.searchWe(search);
+                const allWalls = WallpaperSearch.query(search);
                 const baseDir = LibConfig.wallpapersDir;
                 if (targetCategory === "Main") {
                     return allWalls.filter(w => w.parentDir === baseDir);
@@ -129,7 +131,7 @@ PathView {
 
     Timer {
         id: previewTimer
-        interval: 100
+        interval: root.currentItem && WallpaperBridge.isVideo((root.currentItem as WallpaperItem).modelData.path) ? 200 : 100
         onTriggered: {
             if (root.currentItem) {
                 const path = (root.currentItem as WallpaperItem).modelData.path;

@@ -17,7 +17,7 @@ Item {
     required property FileSystemEntry modelData
     required property ScreenState screenState
 
-    readonly property string thumbPath: WallpaperBridge.getVisualPath(root.modelData.path)
+    readonly property string thumbPath: WallpaperBridge.getThumbnailPath(root.modelData.path)
     readonly property string cleanThumbPath: String(root.thumbPath).split(/[?#]/)[0]
     readonly property bool isGif: root.cleanThumbPath.toLowerCase().endsWith(".gif")
 

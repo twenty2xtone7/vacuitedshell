@@ -18,6 +18,8 @@ Singleton {
 
     property bool enableAnimation: true
     property string cacheBuster: ""
+    property string _lastPreviewPath: ""
+    property bool _lastCommitUsedFastPath: false
     property string committedWeDir: ""
     property string previewWeDir: ""
     property string storedWeDir: ""
@@ -27,8 +29,20 @@ Singleton {
     property int selectNonce: 0
     property string lastStaticHoldPath: ""
     property var _thumbCache: ({})
+    property var _weTitleCache: ({})
     property var _hashCache: ({})
     property var itemBusters: ({})
+
+    readonly property var weEntries: weWallpapers.entries
+    readonly property int totalCount: Wallpapers.model.entries.length + weWallpapers.entries.length
+
+    FileSystemModel {
+        id: weWallpapers
+        recursive: true
+        path: Skwd.workshopDir || Skwd.resolvedWorkshopDir || (Paths.home + "/.local/share/Steam/steamapps/workshop/content/431960")
+        filter: FileSystemModel.Files
+        nameFilters: ["project.json"]
+    }
 
     // Synced Wallpaper Engine properties proxied to Skwd
     property bool _syncingSkwd: false
@@ -178,33 +192,82 @@ Singleton {
         return Wallpapers.categoryFor(w);
     }
 
+    function _weTitleFor(entry: var): string {
+        if (!entry || !entry.path)
+            return "";
+        const p = String(entry.path);
+        if (_weTitleCache[p] !== undefined)
+            return _weTitleCache[p];
+        let title = "";
+        try {
+            const json = JSON.parse(CUtils.readFile(p));
+            if (json.title && typeof json.title === "string")
+                title = json.title;
+        } catch (e) {}
+        if (!title)
+            title = (entry.parentDir || "").split("/").pop() || "";
+        _weTitleCache[p] = title;
+        return title;
+    }
+
+    function searchWe(query: string): var {
+        const list = root.grouped["Wallpaper Engine"] || [];
+        const q = String(query || "").trim().toLowerCase();
+        if (!q)
+            return list;
+        const out = [];
+        for (let i = 0; i < list.length; i++) {
+            const w = list[i];
+            const title = root._weTitleFor(w).toLowerCase();
+            const id = ((w.parentDir || "").split("/").pop() || "").toLowerCase();
+            if (title.includes(q) || id.includes(q))
+                out.push(w);
+        }
+        return out;
+    }
+
     readonly property var categories: {
         const entries = Wallpapers.model.entries;
+        const weList = weWallpapers.entries;
         const baseDir = LibConfig.wallpapersDir;
         const cats = [];
+        let hasWe = weList.length > 0;
         for (let i = 0; i < entries.length; i++) {
             const w = entries[i];
             const p = w.parentDir;
-            if (isWorkshopEntry(p))
+            if (isWorkshopEntry(p)) {
+                hasWe = true;
                 continue;
+            }
             if (p !== baseDir) {
                 const cat = Wallpapers.categoryFor(w);
                 if (cat && !cats.includes(cat))
                     cats.push(cat);
             }
         }
+        if (hasWe && !cats.includes("Wallpaper Engine"))
+            cats.push("Wallpaper Engine");
         return ["Main"].concat(cats.sort());
     }
 
     readonly property var grouped: {
         const entries = Wallpapers.model.entries;
+        const weList = weWallpapers.entries;
         const baseDir = LibConfig.wallpapersDir;
         const grp = { "Main": [] };
+        const weSeen = ({});
         for (let i = 0; i < entries.length; i++) {
             const w = entries[i];
             const p = w.parentDir;
-            if (isWorkshopEntry(p))
+            if (isWorkshopEntry(p)) {
+                if (!grp["Wallpaper Engine"])
+                    grp["Wallpaper Engine"] = [];
+                if (!weSeen[w.path]) {
+                    weSeen[w.path] = true;
+                    grp["Wallpaper Engine"].push(w);
+                }
                 continue;
+            }
             if (p === baseDir) {
                 grp["Main"].push(w);
             } else {
@@ -214,6 +277,15 @@ Singleton {
                         grp[cat] = [];
                     grp[cat].push(w);
                 }
+            }
+        }
+        for (let i = 0; i < weList.length; i++) {
+            const w = weList[i];
+            if (!grp["Wallpaper Engine"])
+                grp["Wallpaper Engine"] = [];
+            if (!weSeen[w.path]) {
+                weSeen[w.path] = true;
+                grp["Wallpaper Engine"].push(w);
             }
         }
         return grp;
@@ -318,13 +390,19 @@ Singleton {
 
             const posterPath = getPosterPath(weDir + "/project.json");
             if (commit) {
+                _lastPreviewPath = "";
+                const canFastCommit = !Wallpapers.committed && cleanPath(Wallpapers.current) === cleanPath(posterPath);
+                _lastCommitUsedFastPath = canFastCommit;
                 _selfSet = true;
                 committedWeDir = weDir;
                 storedWeDir = weDir;
                 storedTarget = posterPath;
                 previewWeDir = "";
                 _writeWeDir(weDir, posterPath);
-                Wallpapers.setWallpaper(posterPath, true);
+                if (canFastCommit)
+                    Wallpapers.commit();
+                else
+                    Wallpapers.setWallpaper(posterPath, true);
                 selfSetResetTimer.restart();
             } else {
                 previewWeDir = weDir;
@@ -337,13 +415,19 @@ Singleton {
                 lastStaticHoldPath = "";
 
             if (commit) {
+                _lastPreviewPath = "";
+                const canFastCommit = !Wallpapers.committed && cleanPath(Wallpapers.current) === clean;
+                _lastCommitUsedFastPath = canFastCommit;
                 _selfSet = true;
                 committedWeDir = "";
                 storedWeDir = "";
                 storedTarget = clean;
                 previewWeDir = "";
                 _writeWeDir("", clean);
-                Wallpapers.setWallpaper(clean, true);
+                if (canFastCommit)
+                    Wallpapers.commit();
+                else
+                    Wallpapers.setWallpaper(clean, true);
                 selfSetResetTimer.restart();
             } else {
                 previewWeDir = "";
@@ -353,10 +437,17 @@ Singleton {
     }
 
     function preview(path: string): void {
+        const clean = cleanPath(path);
+        if (!clean)
+            return;
+        if (!Wallpapers.committed && _lastPreviewPath === clean)
+            return;
+        _lastPreviewPath = clean;
         setWallpaper(path, false);
     }
 
     function stopPreview(): void {
+        _lastPreviewPath = "";
         previewWeDir = "";
         Wallpapers.reset();
         Colours.reset();
