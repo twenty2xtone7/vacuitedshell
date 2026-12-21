@@ -148,6 +148,7 @@ private:
     void fetchStream(bool retried = false);
     void mintBetterLyricsToken();
     void mintWithYtmRs();
+    void refreshBetterLyricsTokenIfNeeded();
     void storeBetterLyricsJwt(const QString& jwt);
     void fetchUnison();
     void fetchLrclibSearch();

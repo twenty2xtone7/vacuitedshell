@@ -1,5 +1,6 @@
 #include "lyrics.hpp"
 
+#include <qdatetime.h>
 #include <qdir.h>
 #include <qprocess.h>
 #include <qfile.h>
@@ -245,9 +246,11 @@ Lyrics::Lyrics(QObject* parent)
     heartbeat->setInterval(500);
     auto* clock = new QElapsedTimer();
     clock->start();
-    connect(heartbeat, &QTimer::timeout, this, [clock, previous = qint64(0)]() mutable {
+    connect(heartbeat, &QTimer::timeout, this, [this, clock, previous = qint64(0)]() mutable {
         const qint64 now = clock->elapsed();
-        if (now - previous > 2000) {
+        // Only judge stalls once a track is loaded: the first seconds of shell startup
+        // (QML load, images, shader compilation) are not a freeze of the lyrics view.
+        if (now > 15000 && m_loading && now - previous > 2000) {
             qCWarning(lcLyrics) << "GUI thread stalled for" << now - previous << "ms";
         }
         previous = now;
@@ -256,6 +259,11 @@ Lyrics::Lyrics(QObject* parent)
 
     m_translation->setCacheDir(stateDir() + u"/translations"_s);
     m_disk.setDir(cacheDir() + u"/lyrics"_s);
+
+    // Refresh an expiring Better Lyrics token before the first track needs it, so the
+    // stream does not answer 403 and fall back to a coarser provider while the Turnstile
+    // window (10-15 s) is solved.
+    QTimer::singleShot(4000, this, &Lyrics::refreshBetterLyricsTokenIfNeeded);
 
     const auto* cfg = config::ConfigSingleton::instance();
     const auto* svcCfg = cfg->services();
@@ -1321,6 +1329,44 @@ void Lyrics::storeBetterLyricsJwt(const QString& jwt) {
     qCInfo(lcLyrics) << "better lyrics token refreshed" << jwt.size();
 }
 
+namespace {
+qint64 jwtExpirySeconds(const QString& jwt) {
+    const QStringList parts = jwt.split(u'.');
+    if (parts.size() < 2) {
+        return 0;
+    }
+    QByteArray payload = QByteArray::fromBase64(parts.at(1).toLatin1(), QByteArray::Base64UrlEncoding);
+    const QJsonDocument doc = QJsonDocument::fromJson(payload);
+    return doc.object().value(u"exp"_s).toVariant().toLongLong();
+}
+} // namespace
+
+void Lyrics::refreshBetterLyricsTokenIfNeeded() {
+    if (m_authProc) {
+        return;
+    }
+    QString token;
+    QFile f(stateDir() + u"/lyrics_jwt"_s);
+    if (f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        token = QString::fromUtf8(f.readAll()).trimmed();
+    }
+    if (token.isEmpty()) {
+        QFile ytm(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
+            + QStringLiteral("/ytm-rs/lyrics_jwt"));
+        if (ytm.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            token = QString::fromUtf8(ytm.readAll()).trimmed();
+        }
+    }
+    const qint64 exp = jwtExpirySeconds(token);
+    const qint64 now = QDateTime::currentSecsSinceEpoch();
+    if (!token.isEmpty() && exp > now + 3600) {
+        return;
+    }
+    qCInfo(lcLyrics) << "better lyrics token" << (token.isEmpty() ? "missing" : "expires soon")
+                     << "- minting in background (" << (exp - now) << "s left )";
+    mintBetterLyricsToken();
+}
+
 void Lyrics::mintBetterLyricsToken() {
     if (m_authProc) {
         return;
@@ -2092,6 +2138,9 @@ QNetworkReply* Lyrics::get(const QUrl& url,
     const QVector<QPair<QByteArray, QByteArray>>& headers) {
     QNetworkRequest req(url);
     req.setTransferTimeout(k_transferTimeoutMs);
+    // Qt's HTTP/2 stack completes these provider requests with "Host requires
+    // authentication" even when the server answers normally; HTTP/1.1 is clean.
+    req.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
     for (const auto& [k, v] : headers) {
         req.setRawHeader(k, v);
     }
@@ -2104,6 +2153,7 @@ QNetworkReply* Lyrics::post(const QUrl& url, const QByteArray& body,
     const QVector<QPair<QByteArray, QByteArray>>& headers) {
     QNetworkRequest req(url);
     req.setTransferTimeout(k_transferTimeoutMs);
+    req.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
     for (const auto& [k, v] : headers) {
         req.setRawHeader(k, v);
     }

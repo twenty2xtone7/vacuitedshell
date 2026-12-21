@@ -160,6 +160,7 @@ void LyricsTranslation::post(const QUrl& url, const QByteArray& body, const QByt
     req.setHeader(QNetworkRequest::ContentTypeHeader, contentType);
     req.setRawHeader("User-Agent"_ba, "caelestia-shell/lyrics"_ba);
     req.setTransferTimeout(15000);
+    req.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
     auto* reply = m_nam->post(req, body);
     connect(reply, &QNetworkReply::finished, this, [reply, done] {
         reply->deleteLater();
