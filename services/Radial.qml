@@ -12,6 +12,7 @@ import qs.components.misc
 import qs.services
 import qs.utils
 import Caelestia.State
+import Caelestia.Scheme
 
 // Configurable radial menu: one user-editable JSON file, trigonometry based
 // layout, and a small action abstraction (app / command / url / caelestia).
@@ -361,9 +362,9 @@ Singleton {
             // to stop. `-s` includes system audio (plain `record` is
             // video-only by CLI design).
             if (Recorder.running)
-                Recorder.stop();
+                Recorder.stopRecording();
             else
-                Recorder.start(["-s"]);
+                Recorder.startRecording(false, true);
             break;
         case "toggleGameMode":
             RuntimeState.gameMode = !RuntimeState.gameMode;

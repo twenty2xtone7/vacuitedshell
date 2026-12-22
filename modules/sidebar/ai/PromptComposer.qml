@@ -79,7 +79,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: root.pasteError !== ""
         text: root.pasteError
-        color: Colours.palette.m3error
+        color: Colours.palette.error
         font: Tokens.font.label.small
         wrapMode: Text.Wrap
     }
@@ -147,7 +147,7 @@ ColumnLayout {
         visible: AiEngine.attachedFiles.length > 0
         implicitHeight: visible ? attachColumn.implicitHeight + Tokens.padding.small * 2 : 0
         radius: Tokens.rounding.medium
-        color: Colours.tPalette.m3surfaceContainerHigh
+        color: Colours.tPalette.surfaceContainerHigh
 
         ColumnLayout {
             id: attachColumn
@@ -170,7 +170,7 @@ ColumnLayout {
                     MaterialIcon {
                         text: attachRow.modelData.status === "error" ? "error" : "description"
                         color: attachRow.modelData.status === "error"
-                            ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
+                            ? Colours.palette.error : Colours.palette.onSurfaceVariant
                         fontStyle: Tokens.font.icon.small
                     }
 
@@ -181,7 +181,7 @@ ColumnLayout {
                                 : attachRow.modelData.status === "error" ? qsTr("  · unreadable")
                                 : qsTr("  · ready"))
                         color: attachRow.modelData.status === "error"
-                            ? Colours.palette.m3error : Colours.palette.m3onSurface
+                            ? Colours.palette.error : Colours.palette.onSurface
                         font: Tokens.font.label.small
                         elide: Text.ElideMiddle
                     }
@@ -192,7 +192,7 @@ ColumnLayout {
 
                         StateLayer {
                             radius: Tokens.rounding.full
-                            color: Colours.palette.m3onSurface
+                            color: Colours.palette.onSurface
                             onClicked: AiEngine.removeAttachment(attachRow.index)
                         }
 
@@ -200,7 +200,7 @@ ColumnLayout {
                             anchors.centerIn: parent
                             text: "close"
                             fontStyle: Tokens.font.icon.small
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                         }
                     }
                 }
@@ -416,8 +416,8 @@ ColumnLayout {
                     implicitHeight: 26
                     radius: 13
                     color: root.agenticEnabled
-                        ? Qt.rgba(Colours.palette.m3tertiary.r, Colours.palette.m3tertiary.g, Colours.palette.m3tertiary.b, 0.16)
-                        : Colours.tPalette.m3surfaceContainerHigh
+                        ? Qt.rgba(Colours.palette.tertiary.r, Colours.palette.tertiary.g, Colours.palette.tertiary.b, 0.16)
+                        : Colours.tPalette.surfaceContainerHigh
 
                     Behavior on color { CAnim {} }
                     Behavior on implicitWidth { Anim { type: Anim.Standard } }
@@ -429,7 +429,7 @@ ColumnLayout {
                     StateLayer {
                         id: agenticChipState
                         radius: 13
-                        color: root.agenticEnabled ? Colours.palette.m3tertiary : Colours.palette.m3onSurface
+                        color: root.agenticEnabled ? Colours.palette.tertiary : Colours.palette.onSurface
                         onClicked: GlobalConfig.ai.agenticMode = !root.agenticEnabled
                     }
 
@@ -443,7 +443,7 @@ ColumnLayout {
                             text: "smart_toy"
                             fontStyle: Tokens.font.icon.small
                             fill: root.agenticEnabled ? 1 : 0
-                            color: root.agenticEnabled ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
+                            color: root.agenticEnabled ? Colours.palette.tertiary : Colours.palette.onSurfaceVariant
                             Behavior on color { CAnim {} }
                         }
 
@@ -452,7 +452,7 @@ ColumnLayout {
                             visible: !root.compactShelf
                             text: qsTr("Agentic")
                             font: Tokens.font.label.small
-                            color: root.agenticEnabled ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
+                            color: root.agenticEnabled ? Colours.palette.tertiary : Colours.palette.onSurfaceVariant
                             Behavior on color { CAnim {} }
                         }
                     }
@@ -465,8 +465,8 @@ ColumnLayout {
                     implicitHeight: 26
                     radius: 13
                     color: root.hermesEnabled
-                        ? Qt.rgba(Colours.palette.m3tertiary.r, Colours.palette.m3tertiary.g, Colours.palette.m3tertiary.b, 0.16)
-                        : Colours.tPalette.m3surfaceContainerHigh
+                        ? Qt.rgba(Colours.palette.tertiary.r, Colours.palette.tertiary.g, Colours.palette.tertiary.b, 0.16)
+                        : Colours.tPalette.surfaceContainerHigh
 
                     Behavior on color { CAnim {} }
                     Behavior on implicitWidth { Anim { type: Anim.Standard } }
@@ -478,7 +478,7 @@ ColumnLayout {
                     StateLayer {
                         id: hermesChipState
                         radius: 13
-                        color: root.hermesEnabled ? Colours.palette.m3tertiary : Colours.palette.m3onSurface
+                        color: root.hermesEnabled ? Colours.palette.tertiary : Colours.palette.onSurface
                         onClicked: AiEngine.setHermesMode(!root.hermesEnabled)
                     }
 
@@ -492,7 +492,7 @@ ColumnLayout {
                             text: "neurology"
                             fontStyle: Tokens.font.icon.small
                             fill: root.hermesEnabled ? 1 : 0
-                            color: root.hermesEnabled ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
+                            color: root.hermesEnabled ? Colours.palette.tertiary : Colours.palette.onSurfaceVariant
                             Behavior on color { CAnim {} }
                         }
 
@@ -501,7 +501,7 @@ ColumnLayout {
                             visible: !root.compactShelf
                             text: qsTr("Hermes")
                             font: Tokens.font.label.small
-                            color: root.hermesEnabled ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
+                            color: root.hermesEnabled ? Colours.palette.tertiary : Colours.palette.onSurfaceVariant
                             Behavior on color { CAnim {} }
                         }
                     }
@@ -514,14 +514,14 @@ ColumnLayout {
                     implicitHeight: 26
                     radius: 13
                     color: AiEngine.attachedFiles.length > 0
-                        ? Colours.palette.m3secondaryContainer
-                        : Colours.tPalette.m3surfaceContainerHigh
+                        ? Colours.palette.secondaryContainer
+                        : Colours.tPalette.surfaceContainerHigh
 
                     Behavior on color { CAnim {} }
 
                     StateLayer {
                         radius: 13
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                         onClicked: attachDialog.open()
                     }
 
@@ -530,8 +530,8 @@ ColumnLayout {
                         text: "attach_file"
                         fontStyle: Tokens.font.icon.small
                         color: AiEngine.attachedFiles.length > 0
-                            ? Colours.palette.m3onSecondaryContainer
-                            : Colours.palette.m3onSurfaceVariant
+                            ? Colours.palette.onSecondaryContainer
+                            : Colours.palette.onSurfaceVariant
                     }
                 }
 
@@ -766,7 +766,6 @@ ColumnLayout {
     FileDialog {
         id: attachDialog
         title: qsTr("Attach a file")
-        filterLabel: qsTr("Documents and source")
         filters: ["pdf", "docx", "xlsx", "csv", "txt", "md", "json", "yaml", "yml",
                   "xml", "html", "css", "js", "ts", "tsx", "jsx", "py", "sh", "c",
                   "h", "cpp", "hpp", "rs", "go", "java", "kt", "lua", "qml", "sql",

@@ -8,7 +8,7 @@ pragma ComponentBehavior: Bound
 // Local C++ plugin: this tree's plugin is built and installed to the user data dir
 // (no root needed) and takes precedence here. Remove the pragma to fall back to the
 // system-wide copy in /usr/lib/qt6/qml; a missing directory is ignored.
-//@ pragma Env QML_IMPORT_PATH=/home/twenty2xtone/.local/share/caelestia/qml
+//@ pragma Env QML_IMPORT_PATH=/home/twenty2xtone/.local/share/caelestia/qml:/home/twenty2xtone/.local/lib/qt6/qml
 //@ pragma DefaultEnv QT_FFMPEG_DECODING_HW_DEVICE_TYPES=,
 //@ pragma DefaultEnv DISABLE_MANGOHUD=1
 
@@ -21,6 +21,7 @@ import Caelestia.Config
 import qs.components.containers
 import qs.daemons
 import qs.modules
+import qs.modules.areapicker
 import qs.services
 import qs.modules.background
 import qs.modules.drawers
