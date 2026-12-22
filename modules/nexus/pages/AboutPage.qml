@@ -78,7 +78,7 @@ PageBase {
                 StyledText {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.topMargin: Tokens.spacing.small
-                    text: "Vacuited"
+                    text: "Vacuited-22xt1"
                     font: Tokens.font.headline.builders.large.width(110).build()
                 }
 
@@ -130,14 +130,14 @@ PageBase {
             iconLabel.color: Updates.hasAnyUpdate ? Colours.palette.primary : Colours.palette.onSurfaceVariant
             text: {
                 if (Updates.updating)
-                    return Updates.phase || qsTr("Updating Vacuited...");
+                    return Updates.phase || qsTr("Updating Vacuited-22xt1...");
                 if (Updates.checking)
                     return qsTr("Checking for updates...");
                 if (Updates.hasAnyUpdate)
                     return qsTr("Updates available (%1 commit%2)").arg(Updates.totalUpdateCommits).arg(Updates.totalUpdateCommits === 1 ? "" : "s");
                 if (Updates.baselineMissing)
                     return qsTr("Updates — baseline not synced");
-                return qsTr("Vacuited is up to date");
+                return qsTr("Vacuited-22xt1 is up to date");
             }
             subtext: {
                 const s = Updates.shellInfo?.installedShort ? `Shell ${Updates.shellInfo.installedShort}` : "";

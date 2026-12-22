@@ -146,7 +146,7 @@ PageBase {
                             font: Tokens.font.title.medium
                             text: {
                                 if (Updates.updating)
-                                    return Updates.phase || qsTr("Updating Vacuited...");
+                                    return Updates.phase || qsTr("Updating Vacuited-22xt1...");
                                 if (Updates.checking)
                                     return qsTr("Checking for updates...");
                                 if (Updates.lastError !== "")
@@ -155,7 +155,7 @@ PageBase {
                                     return qsTr("%1 commit%2 available").arg(Updates.totalUpdateCommits).arg(Updates.totalUpdateCommits === 1 ? "" : "s");
                                 if (Updates.baselineMissing)
                                     return qsTr("Baseline not recorded");
-                                return qsTr("Vacuited is up to date");
+                                return qsTr("Vacuited-22xt1 is up to date");
                             }
                         }
 
@@ -401,7 +401,7 @@ PageBase {
 
         ComponentCard {
             first: true
-            title: qsTr("Vacuited Shell")
+            title: qsTr("Vacuited-22xt1 Shell")
             icon: "deployed_code"
             componentKey: "shell"
             info: Updates.shellInfo
