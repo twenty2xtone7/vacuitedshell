@@ -113,7 +113,10 @@ Item {
     readonly property int mediaHoldMs: 1000
 
     function flashMedia(): void {
-        if (!Config.notch.enabled)
+        // The notch must not take the top-centre slot for media with no lyric
+        // sheet (YouTube Shorts, videos): doing so collapsed the dyn pill for a
+        // second on every metadata tick and made it flash open/closed.
+        if (!Config.notch.enabled || !Lyrics.hasLyrics)
             return;
         root.mediaHold = DynLyricsConfig.enabled;
         root.shown = true;
