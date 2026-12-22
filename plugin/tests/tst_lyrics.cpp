@@ -79,6 +79,8 @@ private slots:
     // ---- cache
     void cacheRoundTripsEveryField();
     void cacheServesANegativeEntry();
+    void cacheNeverOverwritesValidLyricsWithNegative();
+    void cachePreservesWordSyncWhenStoringLineSync();
 
     // ---- translation helpers
     void scriptDetection();
@@ -682,6 +684,83 @@ void TestLyrics::cacheServesANegativeEntry() {
     QVERIFY(negative);
     QVERIFY(out.isEmpty());
     QVERIFY(!cache.load(u"other"_s, &out, &negative));
+}
+
+void TestLyrics::cacheNeverOverwritesValidLyricsWithNegative() {
+    QTemporaryDir dir;
+    LyricsDiskCache cache(dir.path());
+
+    LyricSource s;
+    s.provider = LyricProvider::BLyricsRich;
+    s.sync = LyricSync::Word;
+    LyricLine l;
+    l.time = 1.0;
+    l.text = u"Word-synced line"_s;
+    LyricSyllable syl;
+    syl.start = 1.0;
+    syl.end = 1.5;
+    syl.text = u"Word"_s;
+    l.words.append(syl);
+    s.lines.append(l);
+
+    // Initial valid store
+    cache.store(u"track1"_s, u"Title"_s, u"Artist"_s, 180.0, QString(), { s });
+
+    // Attempt negative store (e.g. grace timeout or empty transient response)
+    cache.store(u"track1"_s, u"Title"_s, u"Artist"_s, 180.0, QString(), {});
+
+    QVector<LyricSource> out;
+    bool negative = false;
+    QVERIFY(cache.load(u"track1"_s, &out, &negative));
+    QVERIFY(!negative);
+    QCOMPARE(out.size(), qsizetype(1));
+    QCOMPARE(out.first().provider, LyricProvider::BLyricsRich);
+    QCOMPARE(out.first().sync, LyricSync::Word);
+}
+
+void TestLyrics::cachePreservesWordSyncWhenStoringLineSync() {
+    QTemporaryDir dir;
+    LyricsDiskCache cache(dir.path());
+
+    LyricSource wordSource;
+    wordSource.provider = LyricProvider::BLyricsRich;
+    wordSource.sync = LyricSync::Word;
+    LyricLine l1;
+    l1.time = 1.0;
+    l1.text = u"Word-synced"_s;
+    LyricSyllable syl;
+    syl.start = 1.0;
+    syl.end = 1.5;
+    syl.text = u"Word"_s;
+    l1.words.append(syl);
+    wordSource.lines.append(l1);
+
+    // Initial store with word-synced lyrics
+    cache.store(u"track2"_s, u"Title"_s, u"Artist"_s, 180.0, QString(), { wordSource });
+
+    // Subsequent store with line-synced lyrics (e.g. fast LRCLIB arriving first on a track switch)
+    LyricSource lineSource;
+    lineSource.provider = LyricProvider::LrclibSynced;
+    lineSource.sync = LyricSync::Line;
+    LyricLine l2;
+    l2.time = 1.0;
+    l2.text = u"Line-synced"_s;
+    lineSource.lines.append(l2);
+
+    cache.store(u"track2"_s, u"Title"_s, u"Artist"_s, 180.0, QString(), { lineSource });
+
+    QVector<LyricSource> out;
+    QVERIFY(cache.load(u"track2"_s, &out, nullptr));
+    // Both sources should be present; word-sync was not lost
+    QCOMPARE(out.size(), qsizetype(2));
+    const auto hasWord = std::ranges::any_of(out, [](const LyricSource& s) {
+        return s.provider == LyricProvider::BLyricsRich && s.sync == LyricSync::Word;
+    });
+    const auto hasLine = std::ranges::any_of(out, [](const LyricSource& s) {
+        return s.provider == LyricProvider::LrclibSynced && s.sync == LyricSync::Line;
+    });
+    QVERIFY(hasWord);
+    QVERIFY(hasLine);
 }
 
 // ------------------------------------------------------------------ translation helpers

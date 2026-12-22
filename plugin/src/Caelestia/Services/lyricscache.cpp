@@ -241,16 +241,53 @@ void LyricsDiskCache::store(const QString& videoId, const QString& title, const 
     }
     QDir().mkpath(m_dir);
 
+    // If writing empty sources (negative cache), check if a non-empty cache already exists on disk.
+    // Never destroy valid lyrics with a negative entry due to transient errors or timeouts.
+    if (sources.isEmpty()) {
+        QVector<LyricSource> existing;
+        if (load(videoId, &existing, nullptr, nullptr, nullptr) && !existing.isEmpty()) {
+            return;
+        }
+    }
+
+    QVector<LyricSource> merged = sources;
+    QString storeTitle = title;
+    QString storeArtist = artist;
+
+    if (!sources.isEmpty()) {
+        QVector<LyricSource> existing;
+        QString exTitle;
+        QString exArtist;
+        if (load(videoId, &existing, nullptr, &exTitle, &exArtist) && !existing.isEmpty()) {
+            if (storeTitle.isEmpty()) {
+                storeTitle = exTitle;
+            }
+            if (storeArtist.isEmpty()) {
+                storeArtist = exArtist;
+            }
+            for (const auto& ex : existing) {
+                const auto it = std::ranges::find_if(merged, [&ex](const LyricSource& s) {
+                    return s.provider == ex.provider;
+                });
+                if (it == merged.end()) {
+                    merged.append(ex);
+                } else if (static_cast<int>(ex.sync) > static_cast<int>(it->sync)) {
+                    *it = ex;
+                }
+            }
+        }
+    }
+
     QJsonArray arr;
-    for (const auto& s : sources) {
+    for (const auto& s : merged) {
         arr.append(lyricSourceToJson(s));
     }
     QJsonObject o;
     o.insert(u"version"_s, kVersion);
     o.insert(u"saved"_s, static_cast<double>(QDateTime::currentSecsSinceEpoch()));
     o.insert(u"videoId"_s, videoId);
-    o.insert(u"title"_s, title);
-    o.insert(u"artist"_s, artist);
+    o.insert(u"title"_s, storeTitle);
+    o.insert(u"artist"_s, storeArtist);
     o.insert(u"duration"_s, duration);
     if (!neteaseId.isEmpty()) {
         o.insert(u"netease"_s, neteaseId);
