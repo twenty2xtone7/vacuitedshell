@@ -8,7 +8,6 @@ import Caelestia.Multimedia
 import Caelestia.Services
 import Caelestia.State as CState
 import QtQuick.Effects
-import M3Shapes
 import qs.components
 import qs.components.widgets
 import qs.services
@@ -67,8 +66,6 @@ Item {
         const mon = Hypr.monitorFor(root.screen);
         return Hypr.hasFullscreenWindowOnWs(mon?.activeWorkspace) || Hypr.hasFullscreenWindowOnWs(Hypr.specialWorkspaceFor(mon));
     }
-
-    readonly property var shapes: [MaterialShape.Circle, MaterialShape.Square, MaterialShape.Diamond, MaterialShape.ClamShell, MaterialShape.Pentagon, MaterialShape.Gem, MaterialShape.Clover4Leaf, MaterialShape.SoftBurst, MaterialShape.Cookie6Sided]
 
     Timer {
         id: coalesceTimer
@@ -180,6 +177,7 @@ Item {
         }
 
         nextLayer.path = settledSource;
+        nextLayer.outgoing = prevLayer;
         nextLayer.state = "active";
         root.current = nextLayer;
     }
@@ -230,27 +228,87 @@ Item {
         readonly property bool animsEnabled: !!WallpaperBridge.enableAnimation
         readonly property string verifiedPath: path || ""
         readonly property string cleanPath: img.verifiedPath ? WallpaperBridge.cleanPath(img.verifiedPath).split(/[?#]/)[0] : ""
-        readonly property int fadeMs: 400
 
         property bool renderActive: false
+        property Item outgoing: null
 
         readonly property bool playbackAllowed: !root.isPlaceholder && img.state === "active" && !root.weSurfaceVisible && !WallpaperPauser.paused && !GameMode.enabled && !SessionManager.locked && !root.screenOccluded && CState.PersistentState.wallpaperPlaying
 
         anchors.fill: parent
         opacity: 0
 
-        Timer {
-            id: cleanupTimer
-            interval: (img.animsEnabled && root.completed) ? 2600 : (img.fadeMs + 20)
-            repeat: false
-            onTriggered: img.state = "inactive"
+        // Reveal from real pixels, not from the layer switch. The image loads
+        // asynchronously and a cold wallpaper takes longer than the fade, which
+        // made the old code pop the new wallpaper in after the fade had already
+        // finished on an empty layer.
+        function hasContent(): bool {
+            if (img.isGif)
+                return gifImg.status === Image.Ready;
+            return visualItem.ready;
+        }
+
+        function reveal() {
+            if (img.state !== "active" || !img.hasContent() || img.opacity >= 0.999)
+                return;
+            if (img.outgoing) {
+                const prev = img.outgoing;
+                img.outgoing = null;
+                prev.fadeOut();
+            }
+            fadeOutAnim.stop();
+            revealAnim.stop();
+            if (!img.animsEnabled) {
+                img.opacity = 1;
+                return;
+            }
+            revealAnim.start();
+        }
+
+        function fadeOut() {
+            if (img.state === "inactive")
+                return;
+            revealAnim.stop();
+            fadeOutAnim.stop();
+            if (!img.animsEnabled) {
+                img.deactivate();
+                return;
+            }
+            fadeOutAnim.start();
+        }
+
+        function deactivate() {
+            revealAnim.stop();
+            fadeOutAnim.stop();
+            img.outgoing = null;
+            img.opacity = 0;
+            if (img.state !== "inactive")
+                img.state = "inactive";
+        }
+
+        Anim {
+            id: revealAnim
+            target: img
+            property: "opacity"
+            from: 0
+            to: 1
+            type: Anim.SlowEffects
+            running: false
+        }
+
+        Anim {
+            id: fadeOutAnim
+            target: img
+            property: "opacity"
+            to: 0
+            type: Anim.SlowEffects
+            running: false
+            onFinished: img.deactivate()
         }
 
         states: [
             State {
                 name: "active"
                 PropertyChanges {
-                    img.opacity: 1
                     img.z: 1
                     img.renderActive: true
                 }
@@ -258,7 +316,6 @@ Item {
             State {
                 name: "background"
                 PropertyChanges {
-                    img.opacity: 1
                     img.z: 0
                     img.renderActive: true
                 }
@@ -273,107 +330,28 @@ Item {
             }
         ]
 
-        transitions: [
-            Transition {
-                from: "inactive"
-                to: "active"
-                enabled: root.completed && !img.animsEnabled
-                NumberAnimation {
-                    property: "opacity"
-                    duration: img.fadeMs
-                    easing.type: Easing.InOutQuad
-                }
-            }
-        ]
-
         onStateChanged: {
-            if (state === "active") {
-                cleanupTimer.stop();
-                if (animsEnabled && root.completed && !root.isPlaceholder) {
-                    maskRadius = 0;
-                    maskAnim.restart();
-                } else {
-                    maskRadius = maxRadius;
-                }
-            } else if (state === "background") {
-                cleanupTimer.restart();
-                if (animsEnabled) {
-                    maskRadius = maxRadius;
-                    currentShape = root.shapes[Math.floor(Math.random() * root.shapes.length)];
-                }
-            } else {
-                cleanupTimer.stop();
+            if (state === "active")
+                Qt.callLater(img.reveal);
+            else if (state === "inactive") {
+                revealAnim.stop();
+                fadeOutAnim.stop();
+                img.opacity = 0;
             }
         }
-
-        Loader {
-            id: maskLoader
-            anchors.fill: parent
-            active: img.animsEnabled && !root.isPlaceholder && img.renderActive && img.maskRadius < (img.maxRadius - 1.5)
-
-            sourceComponent: Item {
-                id: maskContainer
-                anchors.fill: parent
-
-                readonly property Item maskSource: maskSourceItem
-
-                Item {
-                    id: maskWrapper
-                    anchors.fill: parent
-                    visible: img.needsMask
-                    MaterialShape {
-                        anchors.centerIn: parent
-                        width: img.maxRadius * 2
-                        height: img.maxRadius * 2
-                        shape: img.currentShape
-                        color: "white"
-                        scale: img.maxRadius > 0 ? (img.maskRadius / img.maxRadius) : 0
-                    }
-                }
-
-                ShaderEffectSource {
-                    id: maskSourceItem
-                    sourceItem: maskWrapper
-                    anchors.fill: parent
-                    hideSource: true
-                    live: img.needsMask
-                    visible: false
-                }
-            }
-        }
-
-        readonly property real maxRadius: Math.sqrt(width * width + height * height)
-        property real maskRadius: 0
-        property int currentShape: MaterialShape.Circle
-
-        onMaxRadiusChanged: {
-            if (!root.completed || (!maskAnim.running && (state === "active" || state === "background"))) {
-                maskRadius = maxRadius;
-            }
-        }
-        
-        readonly property bool hasReadyContent: img.isGif ? (gifImg.status === Image.Ready) : visualItem.ready
-        readonly property bool needsMask: animsEnabled && !root.isPlaceholder && img.z === 1 && hasReadyContent && img.maskRadius < (img.maxRadius - 1.5) && !!maskLoader.item
-
-        Component.onCompleted: maskRadius = maxRadius
 
         Item {
             id: contentItem
             anchors.fill: parent
             opacity: root.weRevealOpacity
 
-            layer.enabled: img.needsMask || (root.shouldRecolor && img.renderActive) || root.isPlaceholder
+            // The recolor and placeholder blur still need an effect layer; the
+            // old transition also used this layer to run the shape mask, which
+            // meant a live ShaderEffectSource plus a full-screen MultiEffect on
+            // every wallpaper change. The transition is a plain opacity fade
+            // now, so only the recolour/placeholder cases pay for a layer.
+            layer.enabled: (root.shouldRecolor && img.renderActive) || root.isPlaceholder
             layer.effect: MultiEffect {
-                maskEnabled: img.needsMask
-
-                maskSource: maskLoader.item ? maskLoader.item.maskSource : null
-
-                shadowEnabled: img.needsMask && !img.isVideo
-                shadowColor: "black"
-                shadowBlur: 1.0
-                shadowVerticalOffset: 15
-                shadowHorizontalOffset: 5
-
                 blurEnabled: root.isPlaceholder
                 blur: root.isPlaceholder ? 0.8 : 0.0
                 blurMax: 64
@@ -420,8 +398,10 @@ Item {
                 asynchronous: true
 
                 onStatusChanged: {
-                    if (status === Image.Ready && img.isGif && img.verifiedPath === root.settledSource)
+                    if (status === Image.Ready && img.isGif && img.verifiedPath === root.settledSource) {
                         root.current = img;
+                        img.reveal();
+                    }
                 }
             }
 
@@ -436,20 +416,12 @@ Item {
                 animate: false
 
                 onReadyChanged: {
-                    if (ready && !img.isGif && img.verifiedPath === root.settledSource)
+                    if (ready && !img.isGif && img.verifiedPath === root.settledSource) {
                         root.current = img;
+                        img.reveal();
+                    }
                 }
             }
-        }
-
-        Anim {
-            id: maskAnim
-            target: img
-            property: "maskRadius"
-            from: 0
-            to: img.maxRadius
-            type: Anim.Emphasized
-            duration: 2500
         }
     }
 }
