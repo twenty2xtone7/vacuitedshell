@@ -13,6 +13,10 @@ using Qt::StringLiterals::operator""_s;
 
 namespace caelestia::shell::services {
 
+namespace {
+constexpr qsizetype k_maxHistory = 200;
+}
+
 QuickShareService::QuickShareService(QObject* parent)
     : QObject(parent), m_discovery(new QuickShareDiscovery(this)), 
       m_bleAdvertiser(new QuickShareBleAdvertiser(this)),
@@ -124,6 +128,8 @@ void QuickShareService::sendFile(const QString& deviceId, const QString& filePat
             entry[u"direction"_s] = u"sent"_s;
             entry[u"deviceName"_s] = deviceId;
             m_transferHistory.prepend(entry);
+            while (m_transferHistory.size() > k_maxHistory)
+                m_transferHistory.removeLast();
             emit transferHistoryChanged();
             saveHistory();
         }
@@ -206,6 +212,8 @@ void QuickShareService::onNewConnection() {
             entry[u"direction"_s] = u"received"_s;
             entry[u"deviceName"_s] = m_pendingIncomingConnection->deviceName().isEmpty() ? u"Nearby Device"_s : m_pendingIncomingConnection->deviceName();
             m_transferHistory.prepend(entry);
+            while (m_transferHistory.size() > k_maxHistory)
+                m_transferHistory.removeLast();
             emit transferHistoryChanged();
             saveHistory();
         }
@@ -247,6 +255,8 @@ void QuickShareService::loadHistory() {
         QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
         if (doc.isArray()) {
             m_transferHistory = doc.array().toVariantList();
+            while (m_transferHistory.size() > k_maxHistory)
+                m_transferHistory.removeLast();
         }
     }
 }
