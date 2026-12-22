@@ -44,8 +44,89 @@ StyledWindow {
     readonly property bool shadowEnabled: GlobalConfig.appearance.shadow !== false && !(GameMode.enabled && GlobalConfig.utilities.gameMode.disableHyprlandShadows)
     readonly property real borderLayoutThickness: hasFullscreen ? 0 : contentItem.Config.border.thickness
     readonly property bool panelsAboveToplevels: !hasFullscreen || WlrLayershell.layer === WlrLayer.Overlay
+    readonly property real islandPillRadius: Math.min(layoutContainer.Tokens.rounding.extraLarge, Math.round(bar.contentWidth / 2))
+    readonly property bool notchInlineInTopBar: fitsInTopBarCenter(panels.notch.implicitWidth)
+    readonly property bool dashboardInlineInTopBar: fitsInTopBarCenter(panels.dashboard.implicitWidth)
+    property list<Region> barIslandMasks: []
 
     property color surfaceColour: Colours.tPalette.surface
+
+    function fitsInTopBarCenter(itemWidth: real): bool {
+        if (!GlobalConfig.appearance.islands || Config.bar.position !== "top" || GlobalConfig.appearance.islandMode === "unified" || !bar.visible)
+            return false;
+        const barContent = bar.barContent;
+        if (!barContent)
+            return false;
+        if ((barContent.centerSection?.width ?? 0) > 0)
+            return false;
+        const gap = Math.max(0, GlobalConfig.appearance.islandGap);
+        const capPad = GlobalConfig.appearance.islandMode === "widgets" ? bar.islandPad : (barContent.sectionCapPad ?? Math.max(bar.islandPad, layoutContainer.Tokens.padding.small));
+        const startSec = barContent.startSection ?? null;
+        const endSec = barContent.endSection ?? null;
+        const leftOccupiedRight = (startSec && startSec.width > 0) ? (bar.x + bar.contentX + startSec.x + startSec.width + capPad) : gap;
+        const rightOccupiedLeft = (endSec && endSec.width > 0) ? (bar.x + bar.contentX + endSec.x - capPad) : (root.width - gap);
+        const leftEdge = (root.width - itemWidth) / 2;
+        const rightEdge = leftEdge + itemWidth;
+        return itemWidth > 0 && leftEdge >= leftOccupiedRight + gap && rightEdge <= rightOccupiedLeft - gap;
+    }
+
+    function rebuildBarIslandMasks(excludeItem = null): void {
+        const masks = [];
+        if (GlobalConfig.appearance.islands) {
+            const mode = GlobalConfig.appearance.islandMode;
+            if (mode === "unified") {
+                if (unifiedBarBg?.inputMask)
+                    masks.push(unifiedBarBg.inputMask);
+            } else if (mode === "sections") {
+                for (let i = 0; i < sectionIslandsRepeater.count; i++) {
+                    const it = sectionIslandsRepeater.itemAt(i);
+                    if (it && it !== excludeItem && it.inputMask)
+                        masks.push(it.inputMask);
+                }
+            } else if (mode === "widgets") {
+                for (let i = 0; i < widgetIslandsRepeater.count; i++) {
+                    const it = widgetIslandsRepeater.itemAt(i);
+                    if (it && it !== excludeItem && it.inputMask)
+                        masks.push(it.inputMask);
+                }
+            }
+        }
+        root.barIslandMasks = masks;
+    }
+
+    function pointInBarIsland(px: real, py: real): bool {
+        if (!GlobalConfig.appearance.islands || !bar.visible)
+            return false;
+        const mode = GlobalConfig.appearance.islandMode;
+        if (mode === "unified") {
+            return unifiedBarBg.visible
+                && px >= unifiedBarBg.x && px <= unifiedBarBg.x + unifiedBarBg.width
+                && py >= unifiedBarBg.y && py <= unifiedBarBg.y + unifiedBarBg.height;
+        }
+        const rep = mode === "sections" ? sectionIslandsRepeater : widgetIslandsRepeater;
+        for (let i = 0; i < rep.count; i++) {
+            const it = rep.itemAt(i);
+            if (it && it.visible
+                && px >= it.x && px <= it.x + it.width
+                && py >= it.y && py <= it.y + it.height)
+                return true;
+        }
+        return false;
+    }
+
+    Component.onCompleted: rebuildBarIslandMasks()
+
+    Connections {
+        target: GlobalConfig.appearance
+
+        function onIslandsChanged(): void {
+            root.rebuildBarIslandMasks();
+        }
+
+        function onIslandModeChanged(): void {
+            root.rebuildBarIslandMasks();
+        }
+    }
 
     readonly property int dragMaskPadding: {
         if (!(interactions?.pressed ?? false))
@@ -165,6 +246,7 @@ StyledWindow {
 
         MultiEffect {
             shadowEnabled: true
+            autoPaddingEnabled: false
             blurMax: 15
             shadowColor: Qt.alpha("black", Math.max(0, root.shadowOpacity))
         }
@@ -183,7 +265,7 @@ StyledWindow {
             id: blobGroup
 
             color: GlobalConfig.appearance.pitchBlack ? "#000000" : root.surfaceColour
-            smoothing: root.contentItem.Config.border.smoothing
+            smoothing: GlobalConfig.appearance.islands ? 1.5 : root.contentItem.Config.border.smoothing
         }
 
         BlobInvertedRect {
@@ -200,14 +282,110 @@ StyledWindow {
         }
 
         BlobRect {
-            visible: GlobalConfig.appearance.islands
-            group: GlobalConfig.appearance.islands ? blobGroup : null
-            x: bar.x
-            y: bar.y
-            implicitWidth: bar.width
-            implicitHeight: bar.height
-            radius: Tokens.rounding.extraLarge
+            id: unifiedBarBg
+
+            Config.screen: root.screen.name
+            visible: GlobalConfig.appearance.islands && GlobalConfig.appearance.islandMode === "unified" && bar.visible
+            group: visible ? blobGroup : null
+            x: bar.x + bar.contentX
+            y: bar.y + bar.contentY
+            implicitWidth: bar.isHorizontal ? bar.width : bar.contentWidth
+            implicitHeight: bar.isHorizontal ? bar.contentWidth : bar.height
+            radius: root.islandPillRadius
             deformScale: (0.1 * Config.appearance.deformScale) / 10000
+
+            readonly property Region inputMask: Region {
+                Config.screen: root.screen.name
+                x: Math.floor(unifiedBarBg.x)
+                y: Math.floor(unifiedBarBg.y)
+                width: unifiedBarBg.visible ? Math.ceil(unifiedBarBg.width) : 0
+                height: unifiedBarBg.visible ? Math.ceil(unifiedBarBg.height) : 0
+                intersection: Intersection.Subtract
+            }
+        }
+
+        Repeater {
+            id: sectionIslandsRepeater
+
+            model: (GlobalConfig.appearance.islands && GlobalConfig.appearance.islandMode === "sections") ? bar.islandSections : []
+            onItemAdded: root.rebuildBarIslandMasks()
+            onItemRemoved: (index, item) => root.rebuildBarIslandMasks(item)
+
+            delegate: BlobRect {
+                id: sectionBlob
+
+                required property var modelData
+
+                Config.screen: root.screen.name
+                readonly property int capPad: bar.barContent?.sectionCapPad ?? Math.max(bar.islandPad, layoutContainer.Tokens.padding.small)
+                readonly property bool hasContent: modelData !== null && (bar.isHorizontal ? modelData.width : modelData.height) > 0
+
+                visible: GlobalConfig.appearance.islands && GlobalConfig.appearance.islandMode === "sections" && bar.visible && hasContent
+                group: visible ? blobGroup : null
+                x: bar.isHorizontal ? (bar.x + bar.contentX + (modelData?.x ?? 0) - capPad) : (bar.x + bar.contentX)
+                y: bar.isHorizontal ? (bar.y + bar.contentY) : (bar.y + bar.contentY + (modelData?.y ?? 0) - capPad)
+                implicitWidth: bar.isHorizontal ? ((modelData?.width ?? 0) + capPad * 2) : bar.contentWidth
+                implicitHeight: bar.isHorizontal ? bar.contentWidth : ((modelData?.height ?? 0) + capPad * 2)
+                radius: root.islandPillRadius
+                deformScale: (0.1 * Config.appearance.deformScale) / 10000
+
+                readonly property Region inputMask: Region {
+                    Config.screen: root.screen.name
+                    x: Math.floor(sectionBlob.x)
+                    y: Math.floor(sectionBlob.y)
+                    width: sectionBlob.visible ? Math.ceil(sectionBlob.width) : 0
+                    height: sectionBlob.visible ? Math.ceil(sectionBlob.height) : 0
+                    intersection: Intersection.Subtract
+                }
+            }
+        }
+
+        Repeater {
+            id: widgetIslandsRepeater
+
+            model: (GlobalConfig.appearance.islands && GlobalConfig.appearance.islandMode === "widgets") ? bar.widgetEntries : []
+            onItemAdded: root.rebuildBarIslandMasks()
+            onItemRemoved: (index, item) => root.rebuildBarIslandMasks(item)
+
+            delegate: BlobRect {
+                id: widgetBlob
+
+                required property var modelData
+
+                Config.screen: root.screen.name
+                readonly property Item sec: modelData?.section ?? null
+                readonly property Item entry: modelData?.item ?? null
+                readonly property int pad: bar.islandPad
+                readonly property bool hasContent: sec !== null && entry !== null && entry.visible && entry.width > 0 && entry.height > 0
+
+                visible: GlobalConfig.appearance.islands && GlobalConfig.appearance.islandMode === "widgets" && bar.visible && hasContent
+                group: visible ? blobGroup : null
+                x: {
+                    if (!sec || !entry || !bar.isHorizontal)
+                        return bar.x + bar.contentX;
+                    const w = Math.max(bar.contentWidth, entry.width + pad * 2);
+                    return bar.x + bar.contentX + sec.x + entry.x + (entry.width - w) / 2;
+                }
+                y: {
+                    if (!sec || !entry || bar.isHorizontal)
+                        return bar.y + bar.contentY;
+                    const h = Math.max(bar.contentWidth, entry.height + pad * 2);
+                    return bar.y + bar.contentY + sec.y + entry.y + (entry.height - h) / 2;
+                }
+                implicitWidth: bar.isHorizontal ? Math.max(bar.contentWidth, (entry?.width ?? 0) + pad * 2) : bar.contentWidth
+                implicitHeight: bar.isHorizontal ? bar.contentWidth : Math.max(bar.contentWidth, (entry?.height ?? 0) + pad * 2)
+                radius: root.islandPillRadius
+                deformScale: (0.1 * Config.appearance.deformScale) / 10000
+
+                readonly property Region inputMask: Region {
+                    Config.screen: root.screen.name
+                    x: Math.floor(widgetBlob.x)
+                    y: Math.floor(widgetBlob.y)
+                    width: widgetBlob.visible ? Math.ceil(widgetBlob.width) : 0
+                    height: widgetBlob.visible ? Math.ceil(widgetBlob.height) : 0
+                    intersection: Intersection.Subtract
+                }
+            }
         }
 
         PanelBg {
@@ -222,7 +400,7 @@ StyledWindow {
 
             panel: panels.notch
             deformAmount: panels.notch.shouldBeActive ? 0.42 : 0.1
-            y: Math.max(panels.topMargin - panels.notch.height - 2, panels.notch.y + panels.topMargin)
+            y: GlobalConfig.appearance.islands ? (panels.notch.y + panels.topMargin) : Math.max(panels.topMargin - panels.notch.height - 2, panels.notch.y + panels.topMargin)
             implicitWidth: panels.notch.width
             implicitHeight: panels.notch.height
         }
@@ -250,7 +428,7 @@ StyledWindow {
             deformAmount: 0.03
             implicitHeight: panel.height * (1 / rawDeformMatrix.m22) + 2
             
-            property bool connectedToPopout: (Config.bar.position === "top" || Config.bar.position === "bottom") && panels.popouts.sidebarOpen && panels.popouts.currentSection === "end" && panels.popouts.implicitWidth <= panels.sidebar.implicitWidth + 1 && !panels.popouts.isDockPopout
+            property bool connectedToPopout: !GlobalConfig.appearance.islands && (Config.bar.position === "top" || Config.bar.position === "bottom") && panels.popouts.sidebarOpen && panels.popouts.currentSection === "end" && panels.popouts.implicitWidth <= panels.sidebar.implicitWidth + 1 && !panels.popouts.isDockPopout
             
             exclude: {
                 let arr = [];
@@ -311,8 +489,8 @@ StyledWindow {
             id: popoutBg
 
             // Extra width/height to prevent dynamic movement deformation partially detaching panel from bar
-            property real extraShift: panels.popouts.isDetached ? 0 : 0.2
-            property bool connectedToSidebar: (bar.position === "top" || bar.position === "bottom") && panels.popouts.sidebarOpen && panels.popouts.currentSection === "end" && panels.popouts.implicitWidth <= panels.sidebar.implicitWidth + 1 && !panels.popouts.isDockPopout
+            property real extraShift: (panels.popouts.isDetached || GlobalConfig.appearance.islands) ? 0 : 0.2
+            property bool connectedToSidebar: !GlobalConfig.appearance.islands && (bar.position === "top" || bar.position === "bottom") && panels.popouts.sidebarOpen && panels.popouts.currentSection === "end" && panels.popouts.implicitWidth <= panels.sidebar.implicitWidth + 1 && !panels.popouts.isDockPopout
 
             panel: panels.popoutsWrapper
             deformAmount: connectedToSidebar ? 0.03 : (panels.popouts.isDetached ? 0.05 : panels.popouts.hasCurrent ? 0.15 : 0.1)
@@ -364,6 +542,7 @@ StyledWindow {
         id: interactions
 
         screen: root.screen
+        win: root
         popouts: panels.popouts
         screenState: root.screenState
         panels: panels
@@ -388,9 +567,9 @@ StyledWindow {
                     target: bar
                     width: bar.implicitWidth
                     height: undefined
-                    anchors.topMargin: GlobalConfig.appearance.islands ? Tokens.spacing.extraLarge : 0
-                    anchors.bottomMargin: GlobalConfig.appearance.islands ? Tokens.spacing.extraLarge : 0
-                    anchors.leftMargin: GlobalConfig.appearance.islands ? Tokens.spacing.extraLarge : 0
+                    anchors.topMargin: GlobalConfig.appearance.islands ? Math.max(0, GlobalConfig.appearance.islandGap) : 0
+                    anchors.bottomMargin: GlobalConfig.appearance.islands ? Math.max(0, GlobalConfig.appearance.islandGap) : 0
+                    anchors.leftMargin: GlobalConfig.appearance.islands ? Math.max(0, GlobalConfig.appearance.islandGap) : 0
                     anchors.rightMargin: 0
                 }
             },
@@ -411,10 +590,10 @@ StyledWindow {
                     target: bar
                     width: bar.implicitWidth
                     height: undefined
-                    anchors.topMargin: GlobalConfig.appearance.islands ? Tokens.spacing.extraLarge : 0
-                    anchors.bottomMargin: GlobalConfig.appearance.islands ? Tokens.spacing.extraLarge : 0
+                    anchors.topMargin: GlobalConfig.appearance.islands ? Math.max(0, GlobalConfig.appearance.islandGap) : 0
+                    anchors.bottomMargin: GlobalConfig.appearance.islands ? Math.max(0, GlobalConfig.appearance.islandGap) : 0
                     anchors.leftMargin: 0
-                    anchors.rightMargin: GlobalConfig.appearance.islands ? Tokens.spacing.extraLarge : 0
+                    anchors.rightMargin: GlobalConfig.appearance.islands ? Math.max(0, GlobalConfig.appearance.islandGap) : 0
                 }
             },
 
@@ -434,9 +613,9 @@ StyledWindow {
                     target: bar
                     width: undefined
                     height: bar.implicitHeight
-                    anchors.leftMargin: GlobalConfig.appearance.islands ? Tokens.spacing.extraLarge : 0
-                    anchors.rightMargin: GlobalConfig.appearance.islands ? Tokens.spacing.extraLarge : 0
-                    anchors.topMargin: GlobalConfig.appearance.islands ? Tokens.spacing.extraLarge : 0
+                    anchors.leftMargin: GlobalConfig.appearance.islands ? Math.max(0, GlobalConfig.appearance.islandGap) : 0
+                    anchors.rightMargin: GlobalConfig.appearance.islands ? Math.max(0, GlobalConfig.appearance.islandGap) : 0
+                    anchors.topMargin: GlobalConfig.appearance.islands ? Math.max(0, GlobalConfig.appearance.islandGap) : 0
                     anchors.bottomMargin: 0
                 }
             },
@@ -457,9 +636,9 @@ StyledWindow {
                     target: bar
                     width: undefined
                     height: bar.implicitHeight
-                    anchors.leftMargin: GlobalConfig.appearance.islands ? Tokens.spacing.extraLarge : 0
-                    anchors.rightMargin: GlobalConfig.appearance.islands ? Tokens.spacing.extraLarge : 0
-                    anchors.bottomMargin: GlobalConfig.appearance.islands ? Tokens.spacing.extraLarge : 0
+                    anchors.leftMargin: GlobalConfig.appearance.islands ? Math.max(0, GlobalConfig.appearance.islandGap) : 0
+                    anchors.rightMargin: GlobalConfig.appearance.islands ? Math.max(0, GlobalConfig.appearance.islandGap) : 0
+                    anchors.bottomMargin: GlobalConfig.appearance.islands ? Math.max(0, GlobalConfig.appearance.islandGap) : 0
                     anchors.topMargin: 0
                 }
             }
@@ -477,9 +656,12 @@ StyledWindow {
             utilities.horizontalStretch: (sidebarBg.rawDeformMatrix.m11 - 1) / 2 + 1
             utilities.deformMatrix: utilsBg.rawDeformMatrix
 
+            dashboard.baseY: root.dashboardInlineInTopBar ? (Math.max(0, GlobalConfig.appearance.islandGap) - panels.topMargin) : 0
             dashboard.transform: Matrix4x4 {
                 matrix: dashBg.deformMatrix
             }
+            notch.baseY: root.notchInlineInTopBar ? (Math.max(0, GlobalConfig.appearance.islandGap) - panels.topMargin) : 0
+            notch.minCollapsedHeight: root.notchInlineInTopBar ? bar.contentWidth : 0
             notch.transform: Matrix4x4 {
                 matrix: notchBg.deformMatrix
             }

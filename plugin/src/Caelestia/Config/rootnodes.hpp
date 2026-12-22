@@ -12,6 +12,7 @@
 #include "common.hpp"
 #include "dashboardconfig.hpp"
 #include "font.hpp"
+#include "scaledsizes.hpp"
 #include "generalconfig.hpp"
 #include "launcherconfig.hpp"
 #include "lockconfig.hpp"
@@ -60,12 +61,14 @@ public:
     explicit ConfigRoot(const QString& path, ConfigRoot* fallback = nullptr, QObject* parent = nullptr);
 
     [[nodiscard]] const FontTokens* fontTokens() const;
+    [[nodiscard]] const ScaledSizeTokens* sizeTokens() const;
 
 private:
     // Binds computed values to the global token base values
     void bindTokens();
 
     FontTokens* const m_fontTokens;
+    ScaledSizeTokens* const m_sizeTokens;
 };
 
 class TokensRoot : public settings::RootNode {

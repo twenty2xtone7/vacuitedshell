@@ -34,6 +34,7 @@ class AppearanceRounding : public settings::ObjectNode {
 
 public:
     void bindTokens(RoundingTokens* tokens);
+    void setParentScale(qreal scale);
 
     [[nodiscard]] int extraSmall() const;
     [[nodiscard]] int small() const;
@@ -50,6 +51,7 @@ signals:
 
 private:
     RoundingTokens* m_tokens = nullptr;
+    qreal m_parentScale = 1.0;
 };
 
 class AppearanceSpacing : public settings::ObjectNode {
@@ -68,6 +70,7 @@ class AppearanceSpacing : public settings::ObjectNode {
 
 public:
     void bindTokens(SpacingTokens* tokens);
+    void setParentScale(qreal scale);
 
     [[nodiscard]] int extraSmall() const;
     [[nodiscard]] int small() const;
@@ -83,6 +86,7 @@ signals:
 
 private:
     SpacingTokens* m_tokens = nullptr;
+    qreal m_parentScale = 1.0;
 };
 
 class AppearancePadding : public settings::ObjectNode {
@@ -101,6 +105,7 @@ class AppearancePadding : public settings::ObjectNode {
 
 public:
     void bindTokens(PaddingTokens* tokens);
+    void setParentScale(qreal scale);
 
     [[nodiscard]] int extraSmall() const;
     [[nodiscard]] int small() const;
@@ -116,6 +121,7 @@ signals:
 
 private:
     PaddingTokens* m_tokens = nullptr;
+    qreal m_parentScale = 1.0;
 };
 
 namespace detail {
@@ -274,6 +280,7 @@ class AppearanceTransparency : public settings::ObjectNode {
 class AppearanceConfig : public settings::ObjectNode {
     CONFIG_NODE(AppearanceConfig, settings::ObjectNode)
 
+    CONFIG_PROPERTY(qreal, scale, 1.0)
     CONFIG_PROPERTY(qreal, deformScale, 1)
     CONFIG_SUBOBJECT(AppearanceRounding, rounding)
     CONFIG_SUBOBJECT(AppearanceSpacing, spacing)
@@ -283,6 +290,10 @@ class AppearanceConfig : public settings::ObjectNode {
     CONFIG_GLOBAL_SUBOBJECT(AppearanceTransparency, transparency)
     CONFIG_GLOBAL_PROPERTY(bool, pitchBlack, false)
     CONFIG_GLOBAL_PROPERTY(bool, islands, false)
+    CONFIG_GLOBAL_PROPERTY(QString, islandMode, u"sections"_s)
+    CONFIG_GLOBAL_PROPERTY(int, islandGap, 8)
+    CONFIG_GLOBAL_PROPERTY(int, islandBarPadding, 4)
+    CONFIG_GLOBAL_PROPERTY(int, islandWidgetGap, 6)
     CONFIG_GLOBAL_PROPERTY(bool, shadow, true)
 };
 

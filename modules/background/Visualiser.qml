@@ -132,12 +132,13 @@ Item {
                     id: stageBounds
 
                     readonly property real borderInset: GlobalConfig.appearance.islands ? 0 : Config.border.thickness
+                    readonly property real barInset: GlobalConfig.appearance.islands ? 0 : root.barExclusiveZone
 
                     anchors.fill: parent
-                    anchors.leftMargin: Config.bar.position === "left" ? root.barExclusiveZone : borderInset
-                    anchors.rightMargin: Config.bar.position === "right" ? root.barExclusiveZone : borderInset
-                    anchors.topMargin: Config.bar.position === "top" ? root.barExclusiveZone : borderInset
-                    anchors.bottomMargin: Config.bar.position === "bottom" ? root.barExclusiveZone : borderInset
+                    anchors.leftMargin: Config.bar.position === "left" ? barInset : borderInset
+                    anchors.rightMargin: Config.bar.position === "right" ? barInset : borderInset
+                    anchors.topMargin: Config.bar.position === "top" ? barInset : borderInset
+                    anchors.bottomMargin: Config.bar.position === "bottom" ? barInset : borderInset
 
                     Behavior on anchors.leftMargin {
                         Anim {}

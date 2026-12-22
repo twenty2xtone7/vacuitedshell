@@ -39,16 +39,18 @@ Item {
     readonly property alias sidebar: sidebar
     readonly property alias workspaceOverview: workspaceOverview
 
+    readonly property int islandGap: GlobalConfig.appearance.islands ? Math.max(0, GlobalConfig.appearance.islandGap) : 0
+
     readonly property real leftMargin: anchors.leftMargin
     readonly property real rightMargin: anchors.rightMargin
     readonly property real topMargin: anchors.topMargin
     readonly property real bottomMargin: anchors.bottomMargin
 
     anchors.fill: parent
-    anchors.leftMargin: (Config.bar.position === "left" ? bar.implicitWidth + (GlobalConfig.appearance.islands ? Tokens.spacing.extraLarge * 2 : 0) : borderThickness + (GlobalConfig.appearance.islands ? Tokens.spacing.extraLarge : 0))
-    anchors.rightMargin: (Config.bar.position === "right" ? bar.implicitWidth + (GlobalConfig.appearance.islands ? Tokens.spacing.extraLarge * 2 : 0) : borderThickness + (GlobalConfig.appearance.islands ? Tokens.spacing.extraLarge : 0))
-    anchors.topMargin: (Config.bar.position === "top" ? bar.implicitHeight + (GlobalConfig.appearance.islands ? Tokens.spacing.extraLarge * 2 : 0) : borderThickness + (GlobalConfig.appearance.islands ? Tokens.spacing.extraLarge : 0))
-    anchors.bottomMargin: (Config.bar.position === "bottom" ? bar.implicitHeight + (GlobalConfig.appearance.islands ? Tokens.spacing.extraLarge * 2 : 0) : borderThickness + (GlobalConfig.appearance.islands ? Tokens.spacing.extraLarge : 0))
+    anchors.leftMargin: Config.bar.position === "left" ? (bar.implicitWidth + (GlobalConfig.appearance.islands ? (bar.visible ? islandGap * 2 : islandGap) : 0)) : (GlobalConfig.appearance.islands ? islandGap : borderThickness)
+    anchors.rightMargin: Config.bar.position === "right" ? (bar.implicitWidth + (GlobalConfig.appearance.islands ? (bar.visible ? islandGap * 2 : islandGap) : 0)) : (GlobalConfig.appearance.islands ? islandGap : borderThickness)
+    anchors.topMargin: Config.bar.position === "top" ? (bar.implicitHeight + (GlobalConfig.appearance.islands ? (bar.visible ? islandGap * 2 : islandGap) : 0)) : (GlobalConfig.appearance.islands ? islandGap : borderThickness)
+    anchors.bottomMargin: Config.bar.position === "bottom" ? (bar.implicitHeight + (GlobalConfig.appearance.islands ? (bar.visible ? islandGap * 2 : islandGap) : 0)) : (GlobalConfig.appearance.islands ? islandGap : borderThickness)
 
     states: [
         State {

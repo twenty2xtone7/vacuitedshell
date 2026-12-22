@@ -38,6 +38,12 @@ Item {
     readonly property bool panelSettled: shouldBeActive && offsetScale < 0.15
     property bool keepAlive: false
     property real offsetScale: shouldBeActive ? 0 : 1
+    property real baseY: 0
+
+    Behavior on baseY {
+        enabled: root.initialized
+        Anim {}
+    }
 
     onShouldBeActiveChanged: {
         if (shouldBeActive) {
@@ -69,7 +75,7 @@ Item {
     }
 
     visible: offsetScale < 1
-    anchors.topMargin: (-implicitHeight - 5) * offsetScale
+    anchors.topMargin: baseY + (-implicitHeight - 5) * offsetScale
     implicitHeight: content.implicitHeight
     implicitWidth: content.implicitWidth || 854 // Hard coded fallback for first open
     opacity: 1 - offsetScale

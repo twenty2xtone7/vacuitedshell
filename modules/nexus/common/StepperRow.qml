@@ -68,11 +68,12 @@ ConnectedRect {
                     icon: "restart_alt"
                     type: IconButton.Text
                     font: Tokens.font.icon.small
-                    visible: root.showReset
+                    visible: root.showReset && !statusChip.visible
                     onClicked: root.reset()
                 }
 
                 PerMonitorStatusChip {
+                    id: statusChip
                     configNode: root.configNode
                     propertyName: root.propertyName
                 }

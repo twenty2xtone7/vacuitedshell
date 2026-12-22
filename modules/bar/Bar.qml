@@ -18,13 +18,40 @@ Item {
     required property ScreenState screenState
     required property BarPopouts.Wrapper popouts
     required property bool fullscreen
-    readonly property int vPadding: Tokens.padding.large
+    readonly property bool isIslands: GlobalConfig.appearance.islands
+    readonly property string islandMode: GlobalConfig.appearance.islandMode
+    readonly property bool isSectionIslands: isIslands && islandMode === "sections"
+    readonly property bool isWidgetIslands: isIslands && islandMode === "widgets"
+    readonly property int islandPad: Math.max(0, GlobalConfig.appearance.islandBarPadding)
+    readonly property int sectionCapPad: isIslands ? Math.max(islandPad, Tokens.padding.small) : Tokens.padding.large
+    readonly property int vPadding: isWidgetIslands ? islandPad : (isIslands ? sectionCapPad : Tokens.padding.large)
 
     readonly property bool isHorizontal: Config.bar.position === "top" || Config.bar.position === "bottom"
 
-    readonly property real spacing: Tokens.spacing.medium
+    readonly property real spacing: isWidgetIslands ? (Math.max(2, GlobalConfig.appearance.islandWidgetGap) + islandPad * 2) : Tokens.spacing.medium
 
     readonly property list<EntrySection> sections: [startSection, centerSection, endSection]
+    readonly property alias startSection: startSection
+    readonly property alias centerSection: centerSection
+    readonly property alias endSection: endSection
+    property int _entriesVersion: 0
+
+    readonly property var widgetEntries: {
+        void root._entriesVersion;
+        const list = [];
+        for (const section of root.sections) {
+            if (!section)
+                continue;
+            for (let i = 0; i < section.count; i++) {
+                const wrapper = section.itemAt(i) as EntryWrapper;
+                if (wrapper && wrapper.entryId !== "spacer")
+                    list.push({ section: section, item: wrapper });
+            }
+            if (section.powerHubLoader?.active && section.powerHubLoader?.item)
+                list.push({ section: section, item: section.powerHubLoader });
+        }
+        return list;
+    }
 
     function entryAt(pos: real): EntryWrapper {
         const x = isHorizontal ? pos : width / 2;
@@ -78,7 +105,8 @@ Item {
         }
 
         const id = ch.entryId;
-        const top = isHorizontal ? ch.mapToItem(root, 0, 0).x : ch.mapToItem(root, 0, 0).y;
+        const target = ch.item ?? ch;
+        const top = isHorizontal ? target.mapToItem(root, 0, 0).x : target.mapToItem(root, 0, 0).y;
         popouts.currentSection = root.sectionIdFor(ch);
 
         if (id === "statusIcons" && Config.bar.popouts.statusIcons) {
@@ -93,7 +121,7 @@ Item {
             }
         } else if (id === "tray" && Config.bar.popouts.tray && !screenState.sidebar) {
             const tray = ch.item as Tray;
-            const mouseMap = mapToItem(tray.expandIcon, isHorizontal ? pos : tray.implicitWidth / 2, isHorizontal ? tray.implicitHeight / 2 : pos);
+            const mouseMap = mapToItem(tray.expandIcon, isHorizontal ? pos : root.width / 2, isHorizontal ? root.height / 2 : pos);
             if (!Config.bar.tray.compact || (tray.expanded && !tray.expandIcon.contains(mouseMap))) {
                 const traySize = isHorizontal ? tray.layout.implicitWidth : tray.layout.implicitHeight;
                 const index = Math.floor(((pos - top - tray.padding * 2 + tray.spacing) / traySize) * tray.items.count);
@@ -182,7 +210,7 @@ Item {
                 Hypr.toggleSpecial(specialWs);
             else if (mon.activeWorkspace && (angleDelta.y < 0 || mon.activeWorkspace.address !== "1"))
                 Hypr.focusWorkspace(`r${angleDelta.y > 0 ? "-" : "+"}1`);
-        } else if ((isHorizontal ? pos < screen.width / 2 : pos < screen.height / 2) && Config.bar.scrollActions.volume) {
+        } else if ((isHorizontal ? pos < root.width / 2 : pos < root.height / 2) && Config.bar.scrollActions.volume) {
             // Volume scroll on top half
             if (angleDelta.y > 0)
                 Audio.incrementVolume();
@@ -287,6 +315,7 @@ Item {
         property bool appendPowerHub: false
 
         readonly property int count: repeater.count
+        readonly property alias powerHubLoader: powerHubLoader
 
         function itemAt(index: int): Item {
             return repeater.itemAt(index);
@@ -306,13 +335,29 @@ Item {
                 values: section.values.filter(e => e.enabled && !(root.Config.session.powerHub === true && e.id === "power"))
             }
 
+            onCountChanged: root._entriesVersion++
+            onItemAdded: root._entriesVersion++
+            onItemRemoved: root._entriesVersion++
+
             delegate: EntryChooser {}
         }
 
         Loader {
+            id: powerHubLoader
+
             active: section.appendPowerHub && root.Config.session.powerHub === true && root.Config.session.enabled
             visible: active
             Layout.alignment: root.isHorizontal ? Qt.AlignVCenter : Qt.AlignHCenter
+
+            Layout.preferredWidth: (root.isWidgetIslands && root.isHorizontal)
+                ? Math.max(root.Tokens.sizes.bar.innerWidth, item?.implicitWidth ?? 0)
+                : -1
+            Layout.preferredHeight: (root.isWidgetIslands && !root.isHorizontal)
+                ? Math.max(root.Tokens.sizes.bar.innerWidth, item?.implicitHeight ?? 0)
+                : -1
+
+            onActiveChanged: root._entriesVersion++
+            onItemChanged: root._entriesVersion++
 
             sourceComponent: Power {
                 objectName: "taskbarPowerButton"
@@ -424,6 +469,8 @@ Item {
     }
 
     component EntryWrapper: Item {
+        id: wrapper
+
         required property var modelData
         required property int index
         default property Item item
@@ -431,9 +478,27 @@ Item {
 
         Layout.alignment: root.isHorizontal ? Qt.AlignVCenter : Qt.AlignHCenter
 
-        implicitWidth: item?.implicitWidth ?? 0
-        implicitHeight: item?.implicitHeight ?? 0
+        implicitWidth: (root.isWidgetIslands && wrapper.entryId !== "spacer" && root.isHorizontal)
+            ? Math.max(root.Tokens.sizes.bar.innerWidth, wrapper.item?.implicitWidth ?? 0)
+            : (wrapper.item?.implicitWidth ?? 0)
+        implicitHeight: (root.isWidgetIslands && wrapper.entryId !== "spacer" && !root.isHorizontal)
+            ? Math.max(root.Tokens.sizes.bar.innerWidth, wrapper.item?.implicitHeight ?? 0)
+            : (wrapper.item?.implicitHeight ?? 0)
 
         children: item
+
+        Binding {
+            target: wrapper.item
+            property: "x"
+            value: Math.round((wrapper.width - (wrapper.item?.implicitWidth ?? 0)) / 2)
+            when: root.isWidgetIslands && wrapper.entryId !== "spacer" && wrapper.entryId !== "dock" && wrapper.item !== null
+        }
+
+        Binding {
+            target: wrapper.item
+            property: "y"
+            value: Math.round((wrapper.height - (wrapper.item?.implicitHeight ?? 0)) / 2)
+            when: root.isWidgetIslands && wrapper.entryId !== "spacer" && wrapper.entryId !== "dock" && wrapper.item !== null
+        }
     }
 }

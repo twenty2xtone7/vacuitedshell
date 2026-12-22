@@ -56,12 +56,17 @@ void saveFailed(ConfigKind kind, const QString& error, const QString& screen) {
 
 ConfigRoot::ConfigRoot(const QString& path, ConfigRoot* fallback, QObject* parent)
     : RootNode(true, path, fallback, parent)
-    , m_fontTokens(new FontTokens(this)) {
+    , m_fontTokens(new FontTokens(this))
+    , m_sizeTokens(new ScaledSizeTokens(this)) {
     bindTokens();
 }
 
 const FontTokens* ConfigRoot::fontTokens() const {
     return m_fontTokens;
+}
+
+const ScaledSizeTokens* ConfigRoot::sizeTokens() const {
+    return m_sizeTokens;
 }
 
 void ConfigRoot::bindTokens() {
@@ -73,6 +78,18 @@ void ConfigRoot::bindTokens() {
         m_appearance->anim()->durations()->bindTokens(tokens->animDurations());
 
     m_fontTokens->bindFont(m_appearance->font());
+    m_sizeTokens->bindTokens(TokensSingleton::instance()->sizes());
+
+    const auto applyScale = [this] {
+        const qreal s = m_appearance->scale();
+        m_appearance->rounding()->setParentScale(s);
+        m_appearance->spacing()->setParentScale(s);
+        m_appearance->padding()->setParentScale(s);
+        m_fontTokens->setParentScale(s);
+        m_sizeTokens->setScale(s);
+    };
+    connect(m_appearance, &AppearanceConfig::scaleChanged, this, applyScale);
+    applyScale();
 }
 
 TokensRoot::TokensRoot(const QString& path, TokensRoot* fallback, QObject* parent)

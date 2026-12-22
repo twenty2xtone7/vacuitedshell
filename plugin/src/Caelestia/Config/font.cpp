@@ -1,5 +1,7 @@
 #include "font.hpp"
 
+#include <algorithm>
+
 #include "appearanceconfig.hpp"
 
 namespace caelestia::shell::config {
@@ -256,8 +258,16 @@ void FontTokens::bindFont(AppearanceFont* font) {
     emit workspacesChanged();
 }
 
+void FontTokens::setParentScale(qreal scale) {
+    const qreal clamped = std::clamp(scale, 0.5, 2.0);
+    if (qFuzzyCompare(m_parentScale, clamped))
+        return;
+    m_parentScale = clamped;
+    rebuildScale();
+}
+
 void FontTokens::rebuildScale() {
-    const qreal s = m_font ? m_font->scale() : 1;
+    const qreal s = std::clamp(m_parentScale, 0.5, 2.0) * (m_font ? m_font->scale() : 1.0);
     m_headline->setScale(s);
     m_title->setScale(s);
     m_body->setScale(s);

@@ -9,6 +9,7 @@ qml_module(caelestia-config
         borderconfig.cpp
         font.cpp
         fontbuilder.cpp
+        scaledsizes.cpp
         tokensattached.cpp
         anim.cpp
         libconfig.cpp

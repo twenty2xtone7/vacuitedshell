@@ -14,25 +14,25 @@ Scope {
 
     ExclusionZone {
         anchors.left: true
-        exclusiveZone: Config.bar.position === "left" ? root.bar.exclusiveZone : contentItem.Config.border.thickness
+        exclusiveZone: Config.bar.position === "left" ? root.bar.exclusiveZone : (GlobalConfig.appearance.islands ? 0 : contentItem.Config.border.thickness)
         Config.screen: root.screen.name
     }
 
     ExclusionZone {
         anchors.top: true
-        exclusiveZone: Config.bar.position === "top" ? root.bar.exclusiveZone : contentItem.Config.border.thickness
+        exclusiveZone: Config.bar.position === "top" ? root.bar.exclusiveZone : (GlobalConfig.appearance.islands ? 0 : contentItem.Config.border.thickness)
         Config.screen: root.screen.name
     }
 
     ExclusionZone {
         anchors.right: true
-        exclusiveZone: Config.bar.position === "right" ? root.bar.exclusiveZone : contentItem.Config.border.thickness
+        exclusiveZone: Config.bar.position === "right" ? root.bar.exclusiveZone : (GlobalConfig.appearance.islands ? 0 : contentItem.Config.border.thickness)
         Config.screen: root.screen.name
     }
 
     ExclusionZone {
         anchors.bottom: true
-        exclusiveZone: Config.bar.position === "bottom" ? root.bar.exclusiveZone : contentItem.Config.border.thickness
+        exclusiveZone: Config.bar.position === "bottom" ? root.bar.exclusiveZone : (GlobalConfig.appearance.islands ? 0 : contentItem.Config.border.thickness)
         Config.screen: root.screen.name
     }
 

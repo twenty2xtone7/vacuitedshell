@@ -28,6 +28,23 @@ PageBase {
         MenuItem { text: "Vulkan" },
         MenuItem { text: "DRM" }
     ]
+    readonly property list<MenuItem> islandModeItems: [
+        MenuItem {
+            property string value: "sections"
+
+            text: qsTr("Section islands")
+        },
+        MenuItem {
+            property string value: "widgets"
+
+            text: qsTr("Widget islands")
+        },
+        MenuItem {
+            property string value: "unified"
+
+            text: qsTr("Unified bar")
+        }
+    ]
     readonly property list<string> hwDecoderValues: ["auto", "none", "vaapi", "vdpau", "cuda", "vulkan", "drm"]
     readonly property var hwDecoderIndexMap: ({
         "auto": 0, "none": 1, "vaapi": 2, "vdpau": 3,
@@ -320,13 +337,94 @@ PageBase {
             onToggled: GlobalConfig.appearance.pitchBlack = checked
         }
 
+        SliderRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            Layout.fillWidth: true
+            label: qsTr("UI scale")
+            valueLabel: Math.round(root.targetConfig.appearance.scale * 100) + "%"
+            value: Math.max(0, Math.min(1, (root.targetConfig.appearance.scale - 0.70) / 0.60))
+            showReset: true
+            configNode: root.targetConfig.appearance
+            propertyName: "scale"
+            onMoved: v => {
+                root.targetConfig.appearance.scale = Math.max(0.70, Math.min(1.30, Math.round((0.70 + v * 0.60) * 20) / 20));
+                root.targetConfig.save();
+            }
+            onReset: {
+                root.targetConfig.appearance.resetOption("scale");
+                root.targetConfig.save();
+            }
+        }
+
         ToggleRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             Layout.fillWidth: true
             text: qsTr("Islands")
-            subtext: qsTr("Everything appears as its own floating widget (Very Experimental)")
+            subtext: qsTr("Float the taskbar, notch, and drawers as separate rounded islands")
             checked: GlobalConfig.appearance.islands
             onToggled: GlobalConfig.appearance.islands = checked
+        }
+
+        SelectRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            Layout.fillWidth: true
+            label: qsTr("Island bar layout")
+            subtext: qsTr("Unified bar pill, start/center/end sections, or individual widget pills")
+            enabled: GlobalConfig.appearance.islands
+            menuItems: root.islandModeItems
+            active: {
+                for (let i = 0; i < root.islandModeItems.length; i++) {
+                    if (root.islandModeItems[i].value === GlobalConfig.appearance.islandMode)
+                        return root.islandModeItems[i];
+                }
+                return root.islandModeItems[0];
+            }
+            onSelected: item => GlobalConfig.appearance.islandMode = item.value
+        }
+
+        StepperRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            Layout.fillWidth: true
+            label: qsTr("Island edge gap")
+            subtext: qsTr("Distance from screen edges and between floating drawers (px)")
+            enabled: GlobalConfig.appearance.islands
+            value: GlobalConfig.appearance.islandGap
+            from: 0
+            to: 28
+            stepSize: 1
+            showReset: true
+            onMoved: v => GlobalConfig.appearance.islandGap = Math.round(v)
+            onReset: GlobalConfig.appearance.resetOption("islandGap")
+        }
+
+        StepperRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            Layout.fillWidth: true
+            label: qsTr("Island bar padding")
+            subtext: qsTr("Inner padding around widgets inside bar islands (px)")
+            enabled: GlobalConfig.appearance.islands
+            value: GlobalConfig.appearance.islandBarPadding
+            from: 0
+            to: 16
+            stepSize: 1
+            showReset: true
+            onMoved: v => GlobalConfig.appearance.islandBarPadding = Math.round(v)
+            onReset: GlobalConfig.appearance.resetOption("islandBarPadding")
+        }
+
+        StepperRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            Layout.fillWidth: true
+            label: qsTr("Widget island gap")
+            subtext: qsTr("Spacing between individual widget pills (px)")
+            enabled: GlobalConfig.appearance.islands && GlobalConfig.appearance.islandMode === "widgets"
+            value: GlobalConfig.appearance.islandWidgetGap
+            from: 2
+            to: 20
+            stepSize: 1
+            showReset: true
+            onMoved: v => GlobalConfig.appearance.islandWidgetGap = Math.round(v)
+            onReset: GlobalConfig.appearance.resetOption("islandWidgetGap")
         }
 
         ToggleRow {
