@@ -236,7 +236,7 @@ Item {
                     anchors.fill: parent
                     fadeAmount: 0.12
                     spacing: Tokens.spacing.extraSmall
-                    cacheBuffer: 180
+                    cacheBuffer: 120
                     clip: true
 
                     model: ScriptModel {

@@ -92,7 +92,7 @@ Item {
 
                 spacing: Tokens.spacing.medium
                 readyDelay: 1
-                cacheBuffer: (QsWindow.window as QsWindow)?.screen.height ?? 0
+                cacheBuffer: Math.min(600, (QsWindow.window as QsWindow)?.screen.height ?? 0)
                 removeDuration: Tokens.anim.durations.normal
 
                 useCustomViewport: true

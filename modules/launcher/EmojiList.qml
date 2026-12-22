@@ -125,7 +125,7 @@ Item {
             clip: true
             spacing: root.rowSpacing
             orientation: Qt.Vertical
-            cacheBuffer: 400
+            cacheBuffer: 200
             boundsBehavior: Flickable.StopAtBounds
 
             preferredHighlightBegin: 0
