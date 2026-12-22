@@ -3,10 +3,10 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.components.containers
 import qs.components.controls
-import qs.services
 import qs.modules.launcher.items
 import qs.modules.launcher.services
 
@@ -18,19 +18,19 @@ StyledListView {
 
     property string displayText
 
+    readonly property bool frozenForClose: !screenState.launcher && visible
     readonly property string requestedState: stateForText(search.text)
     readonly property string displayState: stateForText(displayText)
 
     function syncDisplayText(): void {
-        if (screenState.launcher && requestedState === displayState)
+        if (!frozenForClose && requestedState === displayState)
             displayText = search.text;
     }
 
     function stateForText(text: string): string {
         const prefix = GlobalConfig.launcher.actionPrefix;
         if (text.startsWith(prefix)) {
-            const actionPrefixes = ["calc", "scheme", "variant", "emoji", "windows", "fan", "translate"];
-            for (const action of actionPrefixes)
+            for (const action of ["calc", "scheme", "emoji", "windows"])
                 if (text.startsWith(`${prefix}${action} `))
                     return action;
 
@@ -48,19 +48,17 @@ StyledListView {
             return [0];
         case "scheme":
             return Schemes.query(text);
-        case "variant":
-            return M3Variants.query(text);
         case "emoji": {
             const prefix = GlobalConfig.launcher.actionPrefix;
-            const queryText = text.slice((prefix + "emoji ").length);
-            return Emojis.query(queryText);
+            const queryText = text.slice((prefix + "emoji ").length).toLowerCase();
+            if (!queryText)
+                return Emojis.getSortedItems();
+            return Emojis.items.filter(function (item) {
+                return item.name.toLowerCase().includes(queryText);
+            });
         }
         case "windows":
             return Windows.items;
-        case "fan":
-            return [];
-        case "translate":
-            return [];
         default:
             return Apps.search(text);
         }
@@ -82,7 +80,7 @@ StyledListView {
     highlightFollowsCurrentItem: false
     highlight: StyledRect {
         radius: Tokens.rounding.large
-        color: Colours.palette.m3onSurface
+        color: Colours.palette.onSurface
         opacity: 0.08
 
         y: root.currentItem?.y ?? 0
@@ -94,42 +92,49 @@ StyledListView {
         }
     }
 
-    state: screenState.launcher ? requestedState : displayState
+    state: frozenForClose ? displayState : requestedState
+
+    onVisibleChanged: {
+        if (!visible && !screenState.launcher) {
+            Qt.callLater(() => {
+                if (!root.visible && !root.screenState.launcher) {
+                    root.displayText = root.search.text;
+                    root.opacity = 1;
+                    root.scale = 1;
+                    root.currentIndex = 0;
+                    root.positionViewAtBeginning();
+                }
+            });
+        }
+    }
 
     onStateChanged: {
-        if (state === "scheme" || state === "variant")
-            Schemes.reload();
         if (state === "emoji")
             Emojis.reload();
-            
-        if (state !== "scheme" && state !== "variant") {
-            Colours.showPreview = false;
-        }
+
+        if (state !== "scheme")
+            Colours.reset();
     }
 
     onCurrentItemChanged: {
-        if (state === "scheme" || state === "variant") {
-            if (currentItem && currentItem.modelData)
-                previewTimer.restart();
-        }
+        if (state === "scheme" && displayState === "scheme" && currentItem && currentItem.modelData && typeof currentItem.modelData.flavour === "string" && currentItem.modelData.flavour.length > 0)
+            previewTimer.restart();
     }
 
     Component.onDestruction: {
-        Colours.showPreview = false;
+        Colours.reset();
     }
 
     Timer {
         id: previewTimer
         interval: 100
         onTriggered: {
-            if (!root.currentItem || !root.currentItem.modelData) return;
-            if (root.state === "scheme") {
+            if (!root.currentItem || !root.currentItem.modelData)
+                return;
+            if (root.state === "scheme" && root.displayState === "scheme") {
                 const schemeData = root.currentItem.modelData;
-                Colours.load(JSON.stringify({ name: schemeData.name, flavour: schemeData.flavour, variant: Colours.variant, mode: Colours.light ? "light" : "dark", colours: schemeData.colours }), true);
-                Colours.showPreview = true;
-            } else if (root.state === "variant") {
-                const variantData = root.currentItem.modelData;
-                M3Variants.previewVariant(variantData.variant);
+                if (typeof schemeData.flavour === "string" && schemeData.flavour.length > 0)
+                    Colours.setScheme(schemeData.name, schemeData.flavour, false);
             }
         }
     }
@@ -166,13 +171,6 @@ StyledListView {
             }
         },
         State {
-            name: "variant"
-
-            PropertyChanges {
-                root.delegate: variantItem
-            }
-        },
-        State {
             name: "emoji"
 
             PropertyChanges {
@@ -189,6 +187,7 @@ StyledListView {
     ]
 
     transitions: Transition {
+        enabled: root.visible && root.screenState.launcher
         SequentialAnimation {
             ParallelAnimation {
                 Anim {
@@ -334,14 +333,6 @@ StyledListView {
         id: schemeItem
 
         SchemeItem {
-            list: root
-        }
-    }
-
-    Component {
-        id: variantItem
-
-        VariantItem {
             list: root
         }
     }

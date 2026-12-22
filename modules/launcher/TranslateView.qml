@@ -7,10 +7,11 @@ import Quickshell
 import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
 import qs.services
-import qs.modules.launcher.services
+import "services"
 
 // Translation mini-app. The launcher displays this view when the
 // `/translate` action is selected or text is typed after it; the search bar
@@ -158,7 +159,7 @@ Item {
                     anchors.fill: parent
                     anchors.margins: Tokens.padding.large
                     text: root.query !== "" ? root.query : Tr.tr("Enter text")
-                    color: root.query !== "" ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
+                    color: root.query !== "" ? Colours.palette.onSurface : Colours.palette.onSurfaceVariant
                     font: Tokens.font.headline.small
                     wrapMode: Text.Wrap
                     elide: Text.ElideRight
@@ -171,7 +172,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 220
                 radius: Tokens.rounding.large
-                color: Colours.palette.m3surfaceContainerHigh
+                color: Colours.palette.surfaceContainerHigh
                 clip: true
 
                 StyledText {
@@ -187,7 +188,7 @@ Item {
                             return Translator.output;
                         return Tr.tr("Translation");
                     }
-                    color: Translator.error !== "" ? Colours.palette.m3error : (Translator.output !== "" && !Translator.loading ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant)
+                    color: Translator.error !== "" ? Colours.palette.error : (Translator.output !== "" && !Translator.loading ? Colours.palette.onSurface : Colours.palette.onSurfaceVariant)
                     font: Tokens.font.headline.small
                     wrapMode: Text.Wrap
                     elide: Text.ElideRight
@@ -219,9 +220,9 @@ Item {
         width: Math.min(root.width, 600)
         height: Math.max(0, root.height - 56)
         radius: Tokens.rounding.large
-        color: Colours.palette.m3surfaceContainerHigh
+        color: Colours.palette.surfaceContainerHigh
         border.width: 1
-        border.color: Qt.alpha(Colours.palette.m3outline, 0.35)
+        border.color: Qt.alpha(Colours.palette.outline, 0.35)
         clip: true
 
         ColumnLayout {
@@ -239,7 +240,7 @@ Item {
                     radius: Tokens.rounding.medium
                     color: "transparent"
                     border.width: pickerSearch.activeFocus ? 2 : 1
-                    border.color: pickerSearch.activeFocus ? Colours.palette.m3primary : Qt.alpha(Colours.palette.m3outline, 0.6)
+                    border.color: pickerSearch.activeFocus ? Colours.palette.primary : Qt.alpha(Colours.palette.outline, 0.6)
 
                     StateLayer {
                         anchors.fill: parent
@@ -257,7 +258,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: pickerSearch.text === ""
                         text: root.picker === "source" ? Tr.tr("Translate from") : Tr.tr("Translate into")
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         font: Tokens.font.body.medium
                         elide: Text.ElideRight
                     }
@@ -271,7 +272,7 @@ Item {
                         anchors.rightMargin: Tokens.spacing.small
                         anchors.verticalCenter: parent.verticalCenter
                         font: Tokens.font.body.medium
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                         onTextEdited: root.pickerQuery = text
                         Keys.onEscapePressed: root.closePicker()
                         onAccepted: {
@@ -287,7 +288,7 @@ Item {
                         anchors.rightMargin: Tokens.padding.medium
                         anchors.verticalCenter: parent.verticalCenter
                         text: "search"
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         fontStyle: Tokens.font.icon.builders.medium.scale(0.9).build()
                     }
                 }
@@ -355,7 +356,7 @@ Item {
                                 MaterialIcon {
                                     opacity: langItem.current ? 1 : 0
                                     text: "check"
-                                    color: Colours.palette.m3primary
+                                    color: Colours.palette.primary
                                     fontStyle: Tokens.font.icon.small
                                     Layout.alignment: Qt.AlignVCenter
                                 }
@@ -363,7 +364,7 @@ Item {
                                 StyledText {
                                     Layout.fillWidth: true
                                     text: langItem.modelData.name
-                                    color: langItem.current ? Colours.palette.m3primary : Colours.palette.m3onSurface
+                                    color: langItem.current ? Colours.palette.primary : Colours.palette.onSurface
                                     font: Tokens.font.body.medium
                                     elide: Text.ElideRight
                                 }
@@ -377,7 +378,7 @@ Item {
                 Layout.fillWidth: true
                 visible: root.pickerResults.length === 0
                 text: Tr.tr("No languages found")
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
                 font: Tokens.font.body.medium
                 horizontalAlignment: Text.AlignHCenter
             }
@@ -395,9 +396,9 @@ Item {
         Layout.fillWidth: true
         implicitHeight: 48
         radius: Tokens.rounding.medium
-        color: Colours.tPalette.m3surfaceContainer
+        color: Colours.tPalette.surfaceContainer
         border.width: selector.expanded ? 2 : 1
-        border.color: selector.expanded ? Colours.palette.m3primary : Qt.alpha(Colours.palette.m3outline, 0.5)
+        border.color: selector.expanded ? Colours.palette.primary : Qt.alpha(Colours.palette.outline, 0.5)
 
         StateLayer {
             anchors.fill: parent
@@ -420,7 +421,7 @@ Item {
 
             MaterialIcon {
                 text: "arrow_drop_down"
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
                 fontStyle: Tokens.font.icon.medium
                 Layout.alignment: Qt.AlignVCenter
             }

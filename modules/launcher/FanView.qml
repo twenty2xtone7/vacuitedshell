@@ -4,10 +4,11 @@ import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
 import qs.services
-import qs.modules.launcher.services
+import "services"
 
 // Fan mini-app. The launcher displays this view when the
 // `/fan` action is selected; the X button or Escape returns to the
@@ -101,7 +102,7 @@ Item {
 
             MaterialIcon {
                 text: "mode_fan"
-                color: Colours.palette.m3primary
+                color: Colours.palette.primary
                 fontStyle: Tokens.font.icon.medium
                 Layout.alignment: Qt.AlignVCenter
             }
@@ -117,7 +118,7 @@ Item {
                 visible: FanCtl.tempText !== ""
                 text: FanCtl.tempText
                 font: Tokens.font.body.small
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
                 Layout.alignment: Qt.AlignVCenter
             }
 
@@ -143,7 +144,7 @@ Item {
 
             MaterialIcon {
                 text: "autorenew"
-                color: Colours.palette.m3primary
+                color: Colours.palette.primary
                 fontStyle: Tokens.font.icon.medium
                 Layout.alignment: Qt.AlignVCenter
                 visible: FanCtl.currentLevel === "auto"
@@ -195,7 +196,7 @@ Item {
 
                     text: modelData
                     font: Tokens.font.label.small
-                    color: FanCtl.sliderPos === index ? Colours.palette.m3primary : Colours.palette.m3outline
+                    color: FanCtl.sliderPos === index ? Colours.palette.primary : Colours.palette.outline
                     x: index === 0 ? 0 : index === 9 ? tickRow.width - width : tickRow.tickCenter(index) - width / 2
                 }
             }

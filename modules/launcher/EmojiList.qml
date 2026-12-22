@@ -4,12 +4,13 @@ import Quickshell
 import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.components.containers
 import qs.components.controls
 import qs.services
-import qs.modules.launcher.items
-import qs.modules.launcher.services
+import "items"
+import "services"
 
 // Emoji browse/search for the launcher, reached with `>emoji ` (Super+.).
 // The list is the launcher's usual drawer-style rows (EmojiItem), and the
@@ -141,7 +142,7 @@ Item {
 
             highlight: StyledRect {
                 radius: Tokens.rounding.large
-                color: Colours.palette.m3onSurface
+                color: Colours.palette.onSurface
                 opacity: 0.08
 
                 y: listView.currentItem?.y ?? 0
@@ -169,7 +170,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             text: root.searchQuery ? Tr.tr("No emojis found") : Tr.tr("No emojis in this category")
-            color: Colours.palette.m3onSurfaceVariant
+            color: Colours.palette.onSurfaceVariant
             font: Tokens.font.body.medium
         }
 
@@ -243,7 +244,7 @@ Item {
                                     StateLayer {
                                         anchors.fill: parent
                                         radius: Tokens.rounding.medium
-                                        color: tab.current ? Colours.palette.m3primary : Colours.palette.m3onSurface
+                                        color: tab.current ? Colours.palette.primary : Colours.palette.onSurface
                                         onClicked: root.setCategory(tab.modelData.id)
                                     }
                                 }
@@ -253,7 +254,7 @@ Item {
 
                                     anchors.centerIn: parent
                                     text: tab.modelData.label
-                                    color: tab.current ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                                    color: tab.current ? Colours.palette.primary : Colours.palette.onSurfaceVariant
                                     font: Tokens.font.label.large
                                 }
                             }
@@ -278,7 +279,7 @@ Item {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             implicitHeight: parent.implicitHeight * 2
-                            color: Colours.palette.m3primary
+                            color: Colours.palette.primary
                             radius: Tokens.rounding.full
                         }
 
