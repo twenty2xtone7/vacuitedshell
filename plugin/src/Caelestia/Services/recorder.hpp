@@ -3,6 +3,8 @@
 #include <qprocess.h>
 #include <qqmlintegration.h>
 
+#include <optional>
+
 #include <caelestia/utils/filewatcher.hpp>
 
 #include "tickingservice.hpp"
@@ -46,15 +48,20 @@ protected:
 
 private:
     void refresh();
-    void trackProc(QProcess& proc, bool& active, void (Recorder::*changed)());
+    void setStarting(bool value);
+    void setStopping(bool value);
+    void beginRecording(const QString& region, bool sound);
+    void finishStop(const std::optional<QString>& output);
+    [[nodiscard]] static QStringList extraArgs();
+    [[nodiscard]] static QString outputPath();
 
     utils::FileWatcher m_watcher;
     QProcess m_startProc;
-    QProcess m_stopProc;
     bool m_running = false;
     bool m_starting = false;
     bool m_stopping = false;
     bool m_paused = false;
+    bool m_pendingSound = false;
     qint64 m_elapsed = 0;
 };
 
