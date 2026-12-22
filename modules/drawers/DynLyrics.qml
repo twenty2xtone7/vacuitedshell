@@ -360,13 +360,128 @@ Item {
 
     // Near-identical consecutive widths must not restart the resize animation.
     readonly property real widthDeadband: 6
+    // stableWidth is the logical target; displayWidth is what is actually painted.
+    // The latter is driven by vsync FrameAnimation so retargeting mid-flight cannot
+    // snap, and overshoot curves are clamped so the pill resize stays monotonic.
     property real stableWidth: 0
+    property real displayWidth: 0
+    property real widthFrom: 0
+    property real widthTo: 0
+    property real widthElapsed: 0
+    property real widthDurationMs: 0
+    property real widthEased: 0
+    property bool widthAnimRunning: false
+    property real pendingWidth: 0
+    property bool widthShrinkHeld: false
+
+    function animateWidthTo(target: real): void {
+        if (root.stableWidth === 0) {
+            root.stableWidth = target;
+            root.widthFrom = target;
+            root.widthTo = target;
+            root.displayWidth = target;
+            root.widthAnimRunning = false;
+            return;
+        }
+        root.stableWidth = target;
+        if (!root.cfg.resizeAnimation || root.reduced || root.cfg.resizeDuration <= 0
+            || Math.abs(root.displayWidth - target) < 0.01) {
+            root.widthAnimRunning = false;
+            root.displayWidth = target;
+            return;
+        }
+        root.widthFrom = root.displayWidth;
+        root.widthTo = target;
+        root.widthElapsed = 0;
+        root.widthDurationMs = Math.max(1, root.cfg.resizeDuration);
+        root.widthEased = 0;
+        root.widthAnimRunning = true;
+    }
+
+    function applyHeldWidth(): void {
+        if (!root.widthShrinkHeld)
+            return;
+        root.widthShrinkHeld = false;
+        const target = root.pendingWidth > 0 ? root.pendingWidth : root.targetWidth;
+        root.pendingWidth = 0;
+        if (Math.abs(target - root.stableWidth) > 0.5 && target < root.stableWidth)
+            root.animateWidthTo(target);
+    }
+
+    // Frame-synced width easing. Retargeting restarts from the currently painted
+    // width so successive line changes never jump; clamp keeps pill edges steady on
+    // expressive curves that overshoot (overshoot on a clipping pill looks like jitter).
+    FrameAnimation {
+        id: widthAnim
+
+        running: root.widthAnimRunning
+        onTriggered: {
+            if (!root.widthAnimRunning)
+                return;
+            if (!root.cfg.resizeAnimation || root.reduced || root.widthDurationMs <= 0) {
+                root.displayWidth = root.widthTo;
+                root.widthAnimRunning = false;
+                return;
+            }
+            root.widthElapsed += Math.min(0.05, Math.max(0, frameTime)) * 1000;
+            const t = Math.min(1, root.widthElapsed / root.widthDurationMs);
+            let eased = Number(root.curve(root.cfg.resizeEasing).valueForProgress(t));
+            if (!isFinite(eased))
+                eased = t;
+            eased = Math.max(0, Math.min(1, eased));
+            // Keep progress monotonic even when an expressive curve dips after its peak.
+            eased = Math.max(root.widthEased, eased);
+            root.widthEased = eased;
+            root.displayWidth = root.widthFrom + (root.widthTo - root.widthFrom) * eased;
+            if (t >= 1) {
+                root.displayWidth = root.widthTo;
+                root.widthAnimRunning = false;
+            }
+        }
+    }
 
     // Width *settings* bypass the deadband so a change applies immediately.
     readonly property string widthKey: `${root.cfg.autoWidth}|${root.cfg.widthMode}|${root.cfg.fixedWidth}|${root.cfg.minWidth}|${root.cfg.maxWidth}|${root.cfg.horizontalPadding}|${root.cfg.fontFamily}|${root.cfg.fontSize}|${root.cfg.fontWeight}`
-    onWidthKeyChanged: root.stableWidth = root.targetWidth
-    onTargetWidthChanged: if (root.stableWidth === 0 || Math.abs(root.targetWidth - root.stableWidth) > root.widthDeadband)
-        root.stableWidth = root.targetWidth
+    onWidthKeyChanged: {
+        root.widthShrinkHeld = false;
+        root.pendingWidth = 0;
+        root.animateWidthTo(root.targetWidth);
+    }
+    onTargetWidthChanged: {
+        if (root.stableWidth === 0) {
+            root.animateWidthTo(root.targetWidth);
+            return;
+        }
+        if (root.widthShrinkHeld) {
+            if (root.targetWidth >= root.stableWidth || Math.abs(root.targetWidth - root.stableWidth) <= root.widthDeadband) {
+                root.widthShrinkHeld = false;
+                root.pendingWidth = 0;
+                if (root.targetWidth > root.stableWidth)
+                    root.animateWidthTo(root.targetWidth);
+                return;
+            }
+            if (lyricView.transitioning && root.targetWidth < root.stableWidth) {
+                root.pendingWidth = root.targetWidth;
+                return;
+            }
+            root.widthShrinkHeld = false;
+            root.pendingWidth = 0;
+            root.animateWidthTo(root.targetWidth);
+            return;
+        }
+        if (Math.abs(root.targetWidth - root.stableWidth) <= root.widthDeadband)
+            return;
+        // While the old line is sliding/fading out, do not shrink the pill under it:
+        // clipping a still-visible line reads as a hitch. Shrink once the line leaves.
+        if (root.shown && root.cfg.resizeAnimation && root.cfg.lyricsAnimationEnabled && !root.reduced
+            && root.targetWidth < root.stableWidth && lyricView.transitioning) {
+            root.pendingWidth = root.targetWidth;
+            root.widthShrinkHeld = true;
+            return;
+        }
+        root.widthAnimRunning = false;
+        root.animateWidthTo(root.targetWidth);
+    }
 
     // ── Panel / content reveal ───────────────────────────────────────────────
     // Top edge stays pinned at y = 0; the height animates from the collapsed
@@ -630,20 +745,11 @@ Item {
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.horizontalCenterOffset: root.alignmentOffset() + root.cfg.horizontalOffset
     // y is bound by Panels.qml to follow the dashboard's top edge.
-    width: root.seeking ? root.seekWidth : (root.offsetting ? root.offsetWidth : root.stableWidth)
+    width: root.seeking ? root.seekWidth : (root.offsetting ? root.offsetWidth : root.displayWidth)
     height: root.collapsedHeight + (root.cfg.expandedHeight - root.collapsedHeight) * (1 - offsetScale)
     visible: height > 0.5
     clip: true
     z: 1000
-
-    Behavior on width {
-        enabled: root.cfg.resizeAnimation && !root.reduced
-
-        NumberAnimation {
-            duration: root.cfg.resizeDuration
-            easing: root.curve(root.cfg.resizeEasing)
-        }
-    }
 
     // ── Content ──────────────────────────────────────────────────────────────
     Item {
@@ -796,6 +902,11 @@ Item {
                     }
                 }
 
+                function finishTransition(): void {
+                    transitioning = false;
+                    root.applyHeldWidth();
+                }
+
                 function reset(): void {
                     slideAnim.stop();
                     transitioning = false;
@@ -810,6 +921,7 @@ Item {
                     place(slotB, 0);
                     slotA.opacity = 1;
                     slotB.opacity = 0;
+                    root.applyHeldWidth();
                 }
 
                 function transitionAllowed(): bool {
@@ -828,7 +940,6 @@ Item {
                         primed = true;
                         if (!animate || !root.cfg.animateFirstLyric) {
                             slideAnim.stop();
-                            transitioning = false;
                             slotA.text = line;
                             slotA.isCurrent = true;
                             slotB.text = "";
@@ -838,13 +949,13 @@ Item {
                             place(slotB, 0);
                             slotA.opacity = 1;
                             slotB.opacity = 0;
+                            finishTransition();
                             return;
                         }
                     }
 
                     if (!animate) {
                         slideAnim.stop();
-                        transitioning = false;
                         const cur = usingA ? slotA : slotB;
                         const other = usingA ? slotB : slotA;
                         cur.text = line;
@@ -854,11 +965,13 @@ Item {
                         other.text = "";
                         other.isCurrent = false;
                         other.opacity = 0;
+                        finishTransition();
                         return;
                     }
 
-                    if (slideAnim.running)
-                        slideAnim.complete();
+                    const wasRunning = slideAnim.running;
+                    if (wasRunning)
+                        slideAnim.stop();
 
                     const out = usingA ? slotA : slotB;
                     const inc = usingA ? slotB : slotA;
@@ -871,19 +984,26 @@ Item {
                     out.isCurrent = false;
                     inc.text = line;
                     inc.isCurrent = true;
-                    place(out, 0);
+                    if (wasRunning) {
+                        // Interrupted mid-transition: continue the outgoing line from its
+                        // current in-flight position/opacity instead of snapping to an edge.
+                        outSlide.from = lyricView.axis === "x" ? out.x : out.y;
+                        outFade.from = out.opacity;
+                    } else {
+                        place(out, 0);
+                        out.opacity = 1;
+                        outSlide.from = 0;
+                        outFade.from = out.opacity;
+                    }
                     place(inc, sliding ? lyricView.sign * d : 0);
-                    out.opacity = 1;
                     inc.opacity = fading ? 0 : 1;
 
                     outSlide.property = lyricView.axis;
                     inSlide.property = lyricView.axis;
 
                     outSlide.target = out;
-                    outSlide.from = 0;
                     outSlide.to = sliding ? -lyricView.sign * d : 0;
                     outFade.target = out;
-                    outFade.from = out.opacity;
                     outFade.to = fading ? 0 : 1;
 
                     inSlide.target = inc;
@@ -895,7 +1015,7 @@ Item {
 
                     usingA = !usingA;
                     transitioning = true;
-                    transDelay.duration = root.cfg.transitionDelay;
+                    transDelay.duration = wasRunning ? 0 : root.cfg.transitionDelay;
                     slideAnim.restart();
                 }
 
@@ -935,7 +1055,7 @@ Item {
                             easing: root.curve(root.cfg.lyricEasing)
                         }
                     }
-                    onFinished: lyricView.transitioning = false
+                    onFinished: lyricView.finishTransition()
                 }
 
                 Item {
@@ -1462,6 +1582,10 @@ Item {
 
     Component.onCompleted: {
         root.stableWidth = root.targetWidth;
+        root.widthFrom = root.targetWidth;
+        root.widthTo = root.targetWidth;
+        root.displayWidth = root.targetWidth;
+        root.widthAnimRunning = false;
         root.offsetScale = root.shown ? 0 : 1;
         root.contentProgress = root.shown ? 1 : 0;
     }
