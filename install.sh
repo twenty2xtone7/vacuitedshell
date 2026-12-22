@@ -1142,6 +1142,10 @@ deploy_qml_shell() {
         log "Deploying the QML shell to $QS_DEST..."
         sync_qml_tree "$QS_DEST"
     fi
+
+    if [ -n "$dest_real" ] && [[ "$dest_real" == "$TAPES_ROOT"/*/quickshell/caelestia ]]; then
+        migrate_tape_manifest "${dest_real%/quickshell/caelestia}/tape.toml"
+    fi
 }
 
 ensure_tapes_bin() {
@@ -1191,6 +1195,26 @@ eject = [
 EOF
 }
 
+migrate_tape_manifest() {
+    local manifest="$1"
+    [ -f "$manifest" ] || return 0
+    if grep -qE 'caelestia[[:space:]]+shell[[:space:]]+-(d|k)([[:space:]'\''";|&]|$)' "$manifest" 2>/dev/null; then
+        if [ "$DRY_RUN" -eq 1 ]; then
+            info "[dry-run] migrate legacy v1 CLI hooks in $manifest (shell -d/-k -> shell start -d/stop)"
+        else
+            local tmp_m
+            tmp_m="$(mktemp)"
+            CLEANUP_PATHS+=("$tmp_m")
+            sed -E \
+                -e 's/(caelestia[[:space:]]+shell)[[:space:]]+-d([[:space:]'\''";|&]|$)/\1 start -d\2/g' \
+                -e 's/(caelestia[[:space:]]+shell)[[:space:]]+-k([[:space:]'\''";|&]|$)/\1 stop\2/g' \
+                "$manifest" > "$tmp_m"
+            mv -f "$tmp_m" "$manifest"
+            info "Migrated legacy v1 CLI hooks in $manifest (shell -d/-k -> shell start -d/stop)."
+        fi
+    fi
+}
+
 deploy_tapes_shell() {
     ensure_tapes_bin
 
@@ -1232,6 +1256,8 @@ deploy_tapes_shell() {
                 mkdir -p "$tape_dir"
                 write_tape_manifest "$tape_dir/tape.toml" "$TAPE_NAME"
             fi
+        else
+            migrate_tape_manifest "$tape_dir/tape.toml"
         fi
     else
         local tmp_tape

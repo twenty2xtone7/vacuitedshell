@@ -1199,6 +1199,42 @@ def detect_active_tape_name() -> str:
     return ""
 
 
+def migrate_active_tape_manifest() -> None:
+    tape_name = detect_active_tape_name()
+    if not tape_name:
+        return
+    manifest = _HOME / ".tapes" / tape_name / "tape.toml"
+    if not manifest.is_file():
+        return
+    try:
+        text = manifest.read_text(encoding="utf-8")
+    except OSError:
+        return
+    updated = re.sub(r"(caelestia\s+shell)\s+-d(?=[\s'\";|&]|$)", r"\1 start -d", text)
+    updated = re.sub(r"(caelestia\s+shell)\s+-k(?=[\s'\";|&]|$)", r"\1 stop", updated)
+    if updated == text:
+        return
+    try:
+        fd, tmp_name = tempfile.mkstemp(prefix=".tape.toml.", dir=str(manifest.parent))
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(updated)
+            os.replace(tmp_name, manifest)
+        except Exception:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
+            raise
+        emit_log(
+            f"Migrated legacy v1 CLI hooks in {manifest} (shell -d/-k -> shell start -d/stop).",
+            "info",
+            "shell",
+        )
+    except OSError as e:
+        emit_log(f"Could not migrate {manifest}: {e}", "warn", "shell")
+
+
 def verify_plugin_install(qt_qml_dir: str) -> None:
     for sub in ("", "Config", "Services", "Multimedia", "Shaders", "Scheme", "State", "I18n"):
         qmldir = Path(qt_qml_dir) / "Caelestia" / sub / "qmldir"
@@ -1439,6 +1475,7 @@ def cmd_update(args: argparse.Namespace) -> int:
                 )
                 return 1
             ensure_user_login_path()
+            migrate_active_tape_manifest()
 
             _, tag_cli_ver = read_repo_meta(CLI_CACHE)
             cli_ver = tag_cli_ver or detect_installed_cli_version()
@@ -1636,6 +1673,7 @@ def cmd_update(args: argparse.Namespace) -> int:
             finally:
                 _deploying_critical = False
             ensure_user_login_path()
+            migrate_active_tape_manifest()
 
             stamp = now_iso()
 
