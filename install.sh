@@ -546,7 +546,7 @@ install_deps_arch() {
 
     if [ ! -f /usr/lib/cmake/caelestia/caelestiaConfig.cmake ] && [ ! -f /usr/local/lib/cmake/caelestia/caelestiaConfig.cmake ]; then
         if [ -n "$(pac_missing caelestia-lib)" ]; then
-            aur_need+=(caelestia-lib-git)
+            aur_need+=(caelestia-lib)
         fi
     fi
 
@@ -853,8 +853,13 @@ if [ "$QML_ONLY" -eq 0 ]; then
         info "Updating vacuited CLI (--update-cli)..."
         install_cli
     elif command -v caelestia >/dev/null 2>&1; then
-        if caelestia hardware -h >/dev/null 2>&1; then
-            log "vacuited CLI found: $(command -v caelestia)"
+        if caelestia hardware -h >/dev/null 2>&1 && caelestia wallpaper set -h >/dev/null 2>&1; then
+            log "vacuited CLI v2 found: $(command -v caelestia)"
+        elif caelestia hardware -h >/dev/null 2>&1; then
+            warn "Found legacy Python v1 vacuited-cli ($(command -v caelestia)). Shell v2 requires the C++ v2 CLI."
+            if confirm "Upgrade to C++ vacuited-cli v2 now?" y; then
+                install_cli
+            fi
         elif caelestia -h >/dev/null 2>&1; then
             warn "Found upstream 'caelestia' ($(command -v caelestia)), not vacuited-cli."
             if confirm "Install vacuited-cli to ~/.local/bin/caelestia now?" y; then

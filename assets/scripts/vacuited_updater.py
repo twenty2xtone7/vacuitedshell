@@ -1358,6 +1358,39 @@ def cmd_update(args: argparse.Namespace) -> int:
             elif os.environ.get("VACUITED_SHELL_CACHE_SYNCED") == "1" and (SHELL_CACHE / ".git").is_dir():
                 prefetched_shell_head, _ = read_repo_meta(SHELL_CACHE)
 
+        if do_cli or do_shell:
+            missing_v2_deps: list[str] = []
+            if not (
+                Path("/usr/lib/cmake/caelestia/caelestiaConfig.cmake").is_file()
+                or Path("/usr/local/lib/cmake/caelestia/caelestiaConfig.cmake").is_file()
+            ):
+                missing_v2_deps.append("caelestia-lib")
+            if do_cli and not (
+                Path("/usr/lib/cmake/ftxui/ftxui-config.cmake").is_file()
+                or Path("/usr/local/lib/cmake/ftxui/ftxui-config.cmake").is_file()
+                or Path("/usr/include/ftxui").is_dir()
+            ):
+                missing_v2_deps.append("ftxui")
+            if missing_v2_deps:
+                tape_name = detect_active_tape_name()
+                dep_str = ", ".join(missing_v2_deps)
+                if (SHELL_CACHE / "install.sh").is_file():
+                    upgrade_cmd = f"cd {shlex.quote(str(SHELL_CACHE))} && ./install.sh --update-cli"
+                else:
+                    upgrade_cmd = "git clone https://github.com/vacuited/shell.git /tmp/vacuited-shell && cd /tmp/vacuited-shell && ./install.sh --update-cli"
+                if tape_name:
+                    upgrade_cmd += f" --tapes --tape-name {shlex.quote(tape_name)}"
+                emit(
+                    {
+                        "type": "error",
+                        "ok": False,
+                        "message": f"Vacuited v2 requires new system packages ({dep_str}). Run the terminal installer once to upgrade from v1 → v2; future updates will work in Nexus again.",
+                        "canTerminalFallback": True,
+                        "terminalCommand": upgrade_cmd,
+                    }
+                )
+                return 1
+
         if do_cli:
             _check_cancelled()
             emit_progress("Syncing CLI repository", 10 if do_shell else 20, "cli")
