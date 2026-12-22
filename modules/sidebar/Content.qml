@@ -169,7 +169,7 @@ Item {
                         implicitWidth: 34
                         implicitHeight: 34
                         radius: Tokens.rounding.full
-                        color: Colours.tPalette.m3surfaceContainer
+                        color: Colours.tPalette.surfaceContainer
                         opacity: shown ? 1 : 0
                         scale: shown ? 1 : 0.75
                         visible: opacity > 0.01
@@ -180,7 +180,7 @@ Item {
 
                         StateLayer {
                             radius: Tokens.rounding.full
-                            color: Colours.palette.m3onSurface
+                            color: Colours.palette.onSurface
                             onClicked: AiEngine.setExpanded(true)
                         }
 
@@ -188,7 +188,7 @@ Item {
                             anchors.centerIn: parent
                             text: "open_in_full"
                             fontStyle: Tokens.font.icon.small
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                         }
                     }
 

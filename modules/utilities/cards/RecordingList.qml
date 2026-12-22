@@ -161,7 +161,7 @@ ColumnLayout {
                 Layout.preferredHeight: 45
                 Layout.alignment: Qt.AlignVCenter
                 radius: Tokens.rounding.small
-                color: Colours.palette.m3surfaceContainerHighest
+                color: Colours.palette.surfaceContainerHighest
 
                 Image {
                     id: preview
@@ -178,7 +178,7 @@ ColumnLayout {
                     anchors.centerIn: parent
                     visible: preview.status !== Image.Ready
                     text: recording.thumbnailFailed || preview.status === Image.Error ? "videocam_off" : "movie"
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                 }
             }
 

@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Wayland
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.components.containers
 import qs.components.controls
@@ -311,12 +312,12 @@ Variants {
                 opacity: 1
 
                 radius: Tokens.rounding.full
-                color: Colours.palette.m3primary
+                color: Colours.palette.primary
 
                 MaterialIcon {
                     anchors.centerIn: parent
                     text: Radial.centerAction === "close" ? "close" : "auto_awesome"
-                    color: Colours.palette.m3onPrimary
+                    color: Colours.palette.onPrimary
                     fontStyle: Tokens.font.icon.large
                     rotation: Radial.open ? 0 : -180
 
@@ -331,7 +332,7 @@ Variants {
                 StateLayer {
                     radius: parent.radius
                     disabled: !Radial.open
-                    color: Colours.palette.m3onPrimary
+                    color: Colours.palette.onPrimary
                     onClicked: Radial.activateCenter()
                 }
             }

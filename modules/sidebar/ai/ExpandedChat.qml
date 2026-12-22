@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
 import qs.services
@@ -170,7 +171,7 @@ Item {
         id: scrim
 
         anchors.fill: parent
-        color: Colours.palette.m3scrim
+        color: Colours.palette.scrim
         opacity: 0
         visible: opacity > 0.001
 
@@ -203,7 +204,7 @@ Item {
         StyledRect {
             anchors.fill: parent
             radius: Tokens.rounding.extraLarge
-            color: Colours.tPalette.m3surfaceContainerLow
+            color: Colours.tPalette.surfaceContainerLow
         }
 
         // Clicks on empty surface area must stop here. Without this they fall
@@ -241,7 +242,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Horizon")
                 font: Tokens.font.title.small
-                color: Colours.palette.m3onSurface
+                color: Colours.palette.onSurface
             }
 
             StyledRect {
@@ -251,15 +252,15 @@ Item {
                 implicitHeight: 34
                 radius: Tokens.rounding.full
                 color: collapseState.containsMouse
-                    ? Colours.tPalette.m3surfaceContainerHighest
-                    : Colours.tPalette.m3surfaceContainerHigh
+                    ? Colours.tPalette.surfaceContainerHighest
+                    : Colours.tPalette.surfaceContainerHigh
 
                 Behavior on color { CAnim {} }
 
                 StateLayer {
                     id: collapseState
                     radius: Tokens.rounding.full
-                    color: Colours.palette.m3onSurface
+                    color: Colours.palette.onSurface
                     onClicked: AiEngine.setExpanded(false)
                 }
 
@@ -267,7 +268,7 @@ Item {
                     anchors.centerIn: parent
                     text: "close_fullscreen"
                     fontStyle: Tokens.font.icon.small
-                    color: Colours.tPalette.m3onSurfaceVariant
+                    color: Colours.tPalette.onSurfaceVariant
                 }
             }
         }

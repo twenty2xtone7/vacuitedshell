@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import Caelestia.Blobs
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
 import qs.services
@@ -106,7 +107,7 @@ Item {
     BlobGroup {
         id: blobGroup
 
-        color: Colours.palette.m3surfaceContainerHighest
+        color: Colours.palette.surfaceContainerHighest
         smoothing: root.Tokens.rounding.medium
         cornerFill: false
     }
@@ -131,14 +132,14 @@ Item {
 
             MaterialIcon {
                 text: "bedtime"
-                color: Colours.palette.m3primary
+                color: Colours.palette.primary
                 fontStyle: Tokens.font.icon.medium
             }
 
             StyledText {
                 Layout.fillWidth: true
                 text: qsTr("Night mode")
-                color: Colours.palette.m3onSurface
+                color: Colours.palette.onSurface
                 font: Tokens.font.body.medium
                 elide: Text.ElideRight
             }
@@ -155,7 +156,7 @@ Item {
         StyledText {
             Layout.fillWidth: true
             text: qsTr("Warm, low-blue light for late sessions.")
-            color: Colours.palette.m3onSurfaceVariant
+            color: Colours.palette.onSurfaceVariant
             font: Tokens.font.label.small
             wrapMode: Text.WordWrap
         }
@@ -167,7 +168,7 @@ Item {
             StyledText {
                 Layout.fillWidth: true
                 text: qsTr("Enabled")
-                color: Colours.palette.m3onSurface
+                color: Colours.palette.onSurface
                 font: Tokens.font.body.small
             }
 
@@ -190,13 +191,13 @@ Item {
             StyledText {
                 Layout.fillWidth: true
                 text: qsTr("Color temperature")
-                color: Colours.palette.m3onSurface
+                color: Colours.palette.onSurface
                 font: Tokens.font.body.small
             }
 
             StyledText {
                 text: HyprSunset.temperature + "K"
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
                 font: Tokens.font.label.small
             }
         }
@@ -242,7 +243,7 @@ Item {
             Layout.fillWidth: true
             visible: !HyprSunset.available
             text: qsTr("hyprsunset is not installed, so night mode is unavailable.")
-            color: Colours.palette.m3error
+            color: Colours.palette.error
             font: Tokens.font.label.small
             wrapMode: Text.WordWrap
         }

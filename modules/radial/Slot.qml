@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.components.effects
 import qs.services
@@ -65,7 +66,7 @@ Item {
         }
 
         radius: Tokens.rounding.full
-        color: root.selected ? Colours.palette.m3primaryContainer : Colours.layer(Colours.palette.m3surfaceContainerHighest, 2)
+        color: root.selected ? Colours.palette.primaryContainer : Colours.layer(Colours.palette.surfaceContainerHighest, 2)
 
         Behavior on color {
             CAnim {}
@@ -81,7 +82,7 @@ Item {
         MaterialIcon {
             anchors.centerIn: parent
             text: Radial.iconName(root.itemData)
-            color: root.selected ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurface
+            color: root.selected ? Colours.palette.onPrimaryContainer : Colours.palette.onSurface
             fontStyle: Tokens.font.icon.large
 
             Behavior on color {
@@ -112,7 +113,7 @@ Item {
 
             radius: parent.radius
             disabled: !Radial.open
-            color: root.selected ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurface
+            color: root.selected ? Colours.palette.onPrimaryContainer : Colours.palette.onSurface
             acceptedButtons: Qt.LeftButton | (root.hasContextMenu ? Qt.RightButton : Qt.NoButton)
 
             Accessible.role: Accessible.Button
@@ -146,7 +147,7 @@ Item {
         implicitHeight: keyLabel.implicitHeight + Tokens.padding.extraSmall * 2
         implicitWidth: Math.max(implicitHeight, keyLabel.implicitWidth + Tokens.padding.small * 2)
         radius: Tokens.rounding.full
-        color: root.selected ? Colours.palette.m3primary : Colours.palette.m3tertiaryContainer
+        color: root.selected ? Colours.palette.primary : Colours.palette.tertiaryContainer
 
         Behavior on color {
             CAnim {}
@@ -157,7 +158,7 @@ Item {
 
             anchors.centerIn: parent
             text: keyBadge.slotKey
-            color: root.selected ? Colours.palette.m3onPrimary : Colours.palette.m3onTertiaryContainer
+            color: root.selected ? Colours.palette.onPrimary : Colours.palette.onTertiaryContainer
             font: Tokens.font.label.small
 
             Behavior on color {
@@ -182,7 +183,7 @@ Item {
         width: root.selected || root.hovered ? targetWidth : 0
         visible: width > 0
         radius: Tokens.rounding.full
-        color: Colours.palette.m3primary
+        color: Colours.palette.primary
         clip: true
 
         StyledText {
@@ -190,7 +191,7 @@ Item {
 
             anchors.centerIn: parent
             text: root.itemData?.label ?? ""
-            color: Colours.palette.m3onPrimary
+            color: Colours.palette.onPrimary
             font: Tokens.font.body.small
         }
 

@@ -50,7 +50,7 @@ Item {
     // Markdown -> RichText renderer. Qt's MarkdownText has no GFM tables, task
     // lists, strikethrough or monospace inline code, so every message goes
     // through this converter instead.
-    readonly property string codeColor: Colours.palette.m3tertiary.toString()
+    readonly property string codeColor: Colours.palette.tertiary.toString()
 
     function escHtml(s) {
         return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -315,7 +315,7 @@ Item {
                     MaterialIcon {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "handyman"
-                        color: Colours.palette.m3primary
+                        color: Colours.palette.primary
                         fontStyle: Tokens.font.icon.small
                     }
 
@@ -324,14 +324,14 @@ Item {
                         text: delegateItem.toolCalls.length === 1
                             ? qsTr("1 tool call")
                             : qsTr("%1 tool calls").arg(delegateItem.toolCalls.length)
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         font: Tokens.font.label.small
                     }
 
                     MaterialIcon {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "expand_more"
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         fontStyle: Tokens.font.icon.small
                         rotation: delegateItem.toolsExpanded ? 180 : 0
                         Behavior on rotation { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
@@ -362,16 +362,16 @@ Item {
                                     ? "error"
                                     : (toolRow.modelData.status === "running" ? "autorenew" : "check_circle")
                                 color: toolRow.modelData.status === "error"
-                                    ? Colours.palette.m3error
+                                    ? Colours.palette.error
                                     : (toolRow.modelData.status === "running"
-                                        ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant)
+                                        ? Colours.palette.primary : Colours.palette.onSurfaceVariant)
                                 fontStyle: Tokens.font.icon.small
                             }
 
                             StyledText {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: toolRow.modelData.name || "tool"
-                                color: Colours.palette.m3onSurface
+                                color: Colours.palette.onSurface
                                 font: Tokens.font.label.small
                             }
 
@@ -379,7 +379,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: delegateItem.formatMs(toolRow.modelData.durationMs) !== ""
                                 text: delegateItem.formatMs(toolRow.modelData.durationMs)
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                                 font: Tokens.font.label.small
                             }
                         }
@@ -389,7 +389,7 @@ Item {
                             visible: text !== ""
                             text: delegateItem.toolMeta(toolRow.modelData)
                             color: toolRow.modelData.status === "error"
-                                ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
+                                ? Colours.palette.error : Colours.palette.onSurfaceVariant
                             font: Tokens.font.mono.small
                             wrapMode: Text.WrapAnywhere
                             maximumLineCount: toolRow.modelData.status === "error" ? 6 : 3

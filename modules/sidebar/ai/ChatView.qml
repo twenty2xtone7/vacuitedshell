@@ -265,7 +265,7 @@ Item {
                         StyledText {
                             visible: AiEngine.isTyping && AiEngine.turnElapsedSeconds > 0
                             text: AiEngine.turnElapsedSeconds + "s"
-                            color: Colours.palette.m3outline
+                            color: Colours.palette.outline
                             font: Tokens.font.label.small
                         }
 
@@ -350,8 +350,8 @@ Item {
         implicitHeight: 32
         radius: Tokens.rounding.full
         color: jumpState.containsMouse
-            ? Colours.tPalette.m3surfaceContainerHighest
-            : Colours.tPalette.m3surfaceContainerHigh
+            ? Colours.tPalette.surfaceContainerHighest
+            : Colours.tPalette.surfaceContainerHigh
         opacity: shown ? 1 : 0
         scale: shown ? 1 : 0.92
         visible: opacity > 0.01
@@ -365,7 +365,7 @@ Item {
             id: jumpState
 
             radius: Tokens.rounding.full
-            color: Colours.palette.m3onSurface
+            color: Colours.palette.onSurface
             onClicked: {
                 listView.cancelFlick();
                 root.atBottom = true;
@@ -386,14 +386,14 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Jump to latest")
                 font: Tokens.font.label.small
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
             }
 
             MaterialIcon {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "arrow_downward"
                 fontStyle: Tokens.font.icon.small
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
             }
         }
     }
@@ -411,7 +411,7 @@ Item {
         height: visible ? permissionColumn.implicitHeight + Tokens.padding.medium * 2 : 0
         visible: request !== null
         radius: Tokens.rounding.large
-        color: Colours.tPalette.m3surfaceContainerHigh
+        color: Colours.tPalette.surfaceContainerHigh
 
         Column {
             id: permissionColumn
@@ -426,7 +426,7 @@ Item {
                 MaterialIcon {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "terminal"
-                    color: Colours.palette.m3tertiary
+                    color: Colours.palette.tertiary
                     fontStyle: Tokens.font.icon.small
                 }
 
@@ -434,7 +434,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: shellPermissionCard.request && shellPermissionCard.request.title
                         ? shellPermissionCard.request.title : qsTr("Run this command?")
-                    color: Colours.palette.m3onSurface
+                    color: Colours.palette.onSurface
                     font: Tokens.font.label.medium
                 }
             }
@@ -443,7 +443,7 @@ Item {
                 width: parent.width
                 implicitHeight: commandText.implicitHeight + Tokens.padding.small * 2
                 radius: Tokens.rounding.small
-                color: Colours.tPalette.m3surfaceContainerLow
+                color: Colours.tPalette.surfaceContainerLow
 
                 StyledText {
                     id: commandText
@@ -451,7 +451,7 @@ Item {
                     anchors.fill: parent
                     anchors.margins: Tokens.padding.small
                     text: shellPermissionCard.request ? shellPermissionCard.request.command : ""
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     font: Tokens.font.mono.small
                     wrapMode: Text.WrapAnywhere
                 }
@@ -461,7 +461,7 @@ Item {
                 width: parent.width
                 visible: !!(shellPermissionCard.request && shellPermissionCard.request.description)
                 text: shellPermissionCard.request ? shellPermissionCard.request.description : ""
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
                 font: Tokens.font.body.small
                 wrapMode: Text.WordWrap
             }
@@ -474,7 +474,7 @@ Item {
                     implicitWidth: denyLabel.implicitWidth + Tokens.padding.large * 2
                     implicitHeight: 34
                     radius: Tokens.rounding.full
-                    color: Colours.tPalette.m3surfaceContainerHigh
+                    color: Colours.tPalette.surfaceContainerHigh
 
                     StateLayer {
                         radius: Tokens.rounding.full
@@ -486,7 +486,7 @@ Item {
 
                         anchors.centerIn: parent
                         text: qsTr("Deny")
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         font: Tokens.font.label.medium
                     }
                 }
@@ -495,7 +495,7 @@ Item {
                     implicitWidth: allowLabel.implicitWidth + Tokens.padding.large * 2
                     implicitHeight: 34
                     radius: Tokens.rounding.full
-                    color: Colours.palette.m3primary
+                    color: Colours.palette.primary
 
                     StateLayer {
                         radius: Tokens.rounding.full
@@ -507,7 +507,7 @@ Item {
 
                         anchors.centerIn: parent
                         text: qsTr("Allow")
-                        color: Colours.palette.m3onPrimary
+                        color: Colours.palette.onPrimary
                         font: Tokens.font.label.medium
                     }
                 }

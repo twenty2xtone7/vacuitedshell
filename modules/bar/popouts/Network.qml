@@ -155,7 +155,7 @@ ColumnLayout {
             StyledText {
                 Layout.rightMargin: Tokens.spacing.extraSmall
                 text: Strings.percent(Math.round(networkItem.animatedStrength))
-                color: networkItem.modelData.active ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                color: networkItem.modelData.active ? Colours.palette.primary : Colours.palette.onSurfaceVariant
                 font: Tokens.font.body.small
             }
 

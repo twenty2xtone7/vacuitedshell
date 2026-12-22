@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Shapes
 import QtQuick.Effects
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.services
 
@@ -18,7 +19,7 @@ Item {
     required property real radius
     required property bool selected
 
-    readonly property color accent: Colours.palette.m3primary
+    readonly property color accent: Colours.palette.primary
     readonly property real thickness: Radial.segmentThickness
     readonly property real outerRadius: root.radius + root.thickness / 2
     readonly property real innerRadius: Math.max(1, root.radius - root.thickness / 2)
@@ -38,7 +39,7 @@ Item {
     readonly property real sinA0: Math.sin(root.a0)
     readonly property real cosA1: Math.cos(root.a1)
     readonly property real sinA1: Math.sin(root.a1)
-    readonly property color fillColor: root.selected ? root.accent : Colours.tPalette.m3surfaceContainerHighest
+    readonly property color fillColor: root.selected ? root.accent : Colours.tPalette.surfaceContainerHighest
     readonly property string keyText: Radial.keyFor(root.itemData)
 
     width: root.outerRadius * 2 + 40
@@ -168,7 +169,7 @@ Item {
         MaterialIcon {
             anchors.centerIn: parent
             text: Radial.iconName(root.itemData)
-            color: root.selected ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+            color: root.selected ? Colours.palette.onPrimary : Colours.palette.onSurface
             fontStyle: Tokens.font.icon.large
 
             Behavior on color {
@@ -193,7 +194,7 @@ Item {
         text: root.keyText
         width: implicitWidth
         height: implicitHeight
-        color: root.selected ? Colours.palette.m3onPrimary : Colours.palette.m3onSurfaceVariant
+        color: root.selected ? Colours.palette.onPrimary : Colours.palette.onSurfaceVariant
         font: Tokens.font.label.builders.small.weight(Font.Medium).build()
         opacity: root.selected ? 0.9 : 0.65
         x: root.centerX + Math.cos(root.angleRad) * (root.outerRadius - 15) - width / 2

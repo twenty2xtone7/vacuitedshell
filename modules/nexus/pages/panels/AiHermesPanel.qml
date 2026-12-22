@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
 import qs.services
@@ -78,7 +79,7 @@ PageBase {
             Layout.fillWidth: true
             visible: root.notice !== ""
             text: root.notice
-            color: Colours.palette.m3error
+            color: Colours.palette.error
             font: Tokens.font.label.small
             wrapMode: Text.Wrap
         }
@@ -107,7 +108,7 @@ PageBase {
 
                     MaterialIcon {
                         text: "auto_awesome"
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         fontStyle: Tokens.font.icon.medium
                     }
 
@@ -127,7 +128,7 @@ PageBase {
                             text: [skillRow.modelData.category, skillRow.modelData.source]
                                 .filter(part => part !== "").join(" · ")
                             visible: text !== ""
-                            color: Colours.palette.m3outline
+                            color: Colours.palette.outline
                             font: Tokens.font.label.small
                         }
 
@@ -135,7 +136,7 @@ PageBase {
                             Layout.fillWidth: true
                             text: skillRow.modelData.description
                             visible: text !== ""
-                            color: Colours.palette.m3outline
+                            color: Colours.palette.outline
                             font: Tokens.font.label.small
                             maximumLineCount: 2
                             elide: Text.ElideRight
@@ -204,7 +205,7 @@ PageBase {
             Layout.fillWidth: true
             visible: AiEngine.hermesSkills.length === 0
             text: qsTr("No skills installed.")
-            color: Colours.palette.m3outline
+            color: Colours.palette.outline
             font: Tokens.font.label.small
             leftPadding: Tokens.padding.small
         }
@@ -330,7 +331,7 @@ PageBase {
                     Layout.fillWidth: true
                     Layout.leftMargin: Tokens.padding.small
                     text: memoryFile.modelData.file
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     font: Tokens.font.label.medium
                 }
 
@@ -451,7 +452,7 @@ PageBase {
                     MaterialIcon {
                         text: taskRow.modelData.running ? "autorenew" : "task_alt"
                         color: taskRow.modelData.running
-                            ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                            ? Colours.palette.primary : Colours.palette.onSurfaceVariant
                         fontStyle: Tokens.font.icon.medium
                     }
 
@@ -475,7 +476,7 @@ PageBase {
                                 : (taskRow.modelData.exitCode === -15
                                     ? qsTr("Stopped")
                                     : qsTr("Finished with exit code %1").arg(taskRow.modelData.exitCode === null ? "?" : taskRow.modelData.exitCode))
-                            color: Colours.palette.m3outline
+                            color: Colours.palette.outline
                             font: Tokens.font.label.small
                         }
                     }
@@ -507,7 +508,7 @@ PageBase {
             Layout.fillWidth: true
             visible: AiEngine.hermesTasks.length === 0
             text: qsTr("No background tasks yet.")
-            color: Colours.palette.m3outline
+            color: Colours.palette.outline
             font: Tokens.font.label.small
             leftPadding: Tokens.padding.small
         }

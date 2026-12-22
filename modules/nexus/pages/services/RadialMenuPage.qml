@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
 import qs.services
@@ -228,7 +229,7 @@ PageBase {
             Layout.leftMargin: Tokens.padding.largeIncreased
             Layout.rightMargin: Tokens.padding.largeIncreased
             text: Tr.tr("Drag to reorder, use the switch to hide an item, tap it to edit.")
-            color: Colours.palette.m3onSurfaceVariant
+            color: Colours.palette.onSurfaceVariant
             font: Tokens.font.body.small
             wrapMode: Text.WordWrap
         }
@@ -368,7 +369,7 @@ PageBase {
                                     return Tr.tr("Press a key, Backspace clears, Esc cancels");
                                 return Tr.tr("Number or letter to trigger this slot");
                             }
-                            color: Radial.duplicateKeys().length > 0 ? Colours.palette.m3error : Colours.palette.m3outline
+                            color: Radial.duplicateKeys().length > 0 ? Colours.palette.error : Colours.palette.outline
                             font: Tokens.font.label.small
                             elide: Text.ElideRight
                         }

@@ -7,6 +7,7 @@ import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
 import Caelestia.Services
+import Caelestia.Scheme
 import qs.components
 import qs.services
 import "../background/lyrics"
@@ -185,8 +186,8 @@ Item {
     readonly property real karaokeTime: root.smoothPosition + root.cfg.syncOffset / 1000 - Lyrics.offset + (Lyrics.isWordSynced ? 0.150 : 0.115)
     readonly property var dlOpts: Config.background.desktopLyrics.options || ({})
     readonly property string dlStyle: String(Config.background.desktopLyrics.style || "apple")
-    readonly property color kActiveColor: root.cfg.textColor ? root.cfg.textColor : ((root.dlStyle === "minimal" || root.dlStyle === "editorial") ? Colours.palette.m3onSurface : Colours.palette.m3primary)
-    readonly property color kInactiveColor: Qt.alpha(Colours.palette.m3secondary, root.dlStyle === "neon" ? 0.72 : 0.76)
+    readonly property color kActiveColor: root.cfg.textColor ? root.cfg.textColor : ((root.dlStyle === "minimal" || root.dlStyle === "editorial") ? Colours.palette.onSurface : Colours.palette.primary)
+    readonly property color kInactiveColor: Qt.alpha(Colours.palette.secondary, root.dlStyle === "neon" ? 0.72 : 0.76)
     readonly property real kGlowStrength: (root.dlOpts.glowStrength !== undefined && root.dlOpts.glowStrength !== null)
         ? Math.max(0, Math.min(1, Number(root.dlOpts.glowStrength)))
         : (root.dlStyle === "neon" ? 0.85 : root.dlStyle === "minimal" ? 0.15 : root.dlStyle === "editorial" ? 0.0 : 0.40)
@@ -269,7 +270,7 @@ Item {
     readonly property var lyricFont: root.buildFont(1)
     readonly property var metaFont: root.buildFont(0.78)
 
-    readonly property color lyricColour: root.cfg.textColor ? root.cfg.textColor : Colours.palette.m3onSurface
+    readonly property color lyricColour: root.cfg.textColor ? root.cfg.textColor : Colours.palette.onSurface
     readonly property int hAlign: root.cfg.textAlignment === "left" ? Text.AlignLeft : root.cfg.textAlignment === "right" ? Text.AlignRight : Text.AlignHCenter
 
     TextMetrics {
@@ -472,8 +473,8 @@ Item {
 
     readonly property var media: Players.active
     readonly property real trackLength: root.media?.length ?? 0
-    readonly property color rulerColour: Colours.palette.m3onSurface
-    readonly property color playColour: Colours.palette.m3primary
+    readonly property color rulerColour: Colours.palette.onSurface
+    readonly property color playColour: Colours.palette.primary
 
     function seekTo(pos: real, immediate: bool): void {
         const p = root.media;
@@ -1087,7 +1088,7 @@ Item {
                 anchors.bottom: parent.bottom
                 visible: root.cfg.debugMode
                 font: Tokens.font.label.builders.small.build()
-                color: Colours.palette.m3primary
+                color: Colours.palette.primary
                 opacity: 0.8
 
                 text: {

@@ -89,7 +89,7 @@ Item {
 
                 StateLayer {
                     radius: 19
-                    color: AiEngine.showArchived ? Colours.palette.m3onSecondaryContainer : Colours.palette.onSurface
+                    color: AiEngine.showArchived ? Colours.palette.onSecondaryContainer : Colours.palette.onSurface
                     onClicked: AiEngine.toggleShowArchived()
                 }
 
@@ -102,14 +102,14 @@ Item {
                         text: "archive"
                         fontStyle: Tokens.font.icon.small
                         color: AiEngine.showArchived
-                            ? Colours.palette.m3onSecondaryContainer : Colours.palette.onSurfaceVariant
+                            ? Colours.palette.onSecondaryContainer : Colours.palette.onSurfaceVariant
                     }
 
                     StyledText {
                         text: qsTr("Archived")
                         font: Tokens.font.label.small
                         color: AiEngine.showArchived
-                            ? Colours.palette.m3onSecondaryContainer : Colours.palette.onSurfaceVariant
+                            ? Colours.palette.onSecondaryContainer : Colours.palette.onSurfaceVariant
                     }
                 }
             }
@@ -368,7 +368,7 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: 40
                     radius: Tokens.rounding.small
-                    color: Colours.layer(Colours.palette.m3surfaceVariant, 2)
+                    color: Colours.layer(Colours.palette.surfaceVariant, 2)
 
                     TextFieldBase {
                         id: renameInput
