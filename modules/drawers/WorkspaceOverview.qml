@@ -370,7 +370,7 @@ Item {
                                             width: 64
                                             height: 64
                                             scale: 20 / 64
-                                            asynchronous: true
+                                            asynchronous: false
                                         }
                                     }
 

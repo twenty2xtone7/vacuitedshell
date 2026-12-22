@@ -111,7 +111,8 @@ ButtonRow {
 
                 anchors.centerIn: parent
                 implicitSize: Math.round(Tokens.font.icon.medium.pointSize * 1.3)
-                asynchronous: true
+                // QIcon/KIconLoader is not thread-safe off the GUI thread.
+                asynchronous: false
                 source: Quickshell.iconPath(button.modelData.identifier)
             }
         }

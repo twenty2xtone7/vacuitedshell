@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-SHELL_V2 = Path("/home/retro/retroistickx/projects/vacuited/shell-v2")
+SHELL_V2 = Path(__file__).resolve().parent.parent
 LINK_DIRS = ("assets", "components", "daemons", "modules", "services", "utils")
 
 

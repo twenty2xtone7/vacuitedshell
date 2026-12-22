@@ -312,7 +312,7 @@ Item {
                             }
                             return Quickshell.iconPath(modelData?.iconName, "image-missing");
                         }
-                        asynchronous: true
+                        asynchronous: false
                         visible: !(Config.bar.dock.recolourIcons ?? false)
                         
                         SequentialAnimation {
@@ -325,9 +325,9 @@ Item {
 
                     ColouredIcon {
                         anchors.fill: icon
-                        source: icon.source
+                        source: (Config.bar.dock.recolourIcons ?? false) ? icon.source : ""
                         colour: Colours.palette.secondary
-                        layer.enabled: true
+                        layer.enabled: visible
                         visible: Config.bar.dock.recolourIcons ?? false
                     }
 

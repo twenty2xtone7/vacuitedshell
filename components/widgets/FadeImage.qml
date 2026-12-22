@@ -19,7 +19,8 @@ Image {
         }
     }
 
-    asynchronous: true
+    // QIcon/KIconLoader is not thread-safe off the GUI thread (e.g. FadeIcon); keep photos/wallpapers async.
+    asynchronous: !String(source).startsWith("image://icon/")
     fillMode: Image.PreserveAspectCrop
 
     sourceSize: {

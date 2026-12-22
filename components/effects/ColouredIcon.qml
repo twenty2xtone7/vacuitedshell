@@ -9,7 +9,8 @@ IconImage {
 
     required property color colour
 
-    asynchronous: true
+    // QIcon/KIconLoader is not thread-safe off the GUI thread, especially alongside VisualAnalyser.
+    asynchronous: false
 
     layer.enabled: true
     layer.effect: Colouriser {

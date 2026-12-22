@@ -2651,7 +2651,7 @@ Item {
 
                                                     IconImage {
                                                         anchors.horizontalCenter: parent.horizontalCenter
-                                                        asynchronous: true
+                                                        asynchronous: false
                                                         implicitSize: 28
                                                         source: Icons.getAppIcon(col.appClass, "image-missing")
                                                     }

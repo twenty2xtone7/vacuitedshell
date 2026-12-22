@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtCore
 import Quickshell
+import Quickshell.Widgets
 import M3Shapes
 import Caelestia.Components
 import Caelestia.Config
@@ -285,6 +286,7 @@ Item {
         required property FileSystemEntry modelData
 
         readonly property bool isCurrentItem: modelData && root.dState.selectedPath === modelData
+        readonly property bool isMedia: !!modelData && !modelData.isDir && MediaUtils.isSupported(modelData.path)
         readonly property int radius: Tokens.rounding.largeIncreased
 
         implicitWidth: Tokens.sizes.fileDialog.itemWidth
@@ -315,7 +317,7 @@ Item {
             }
         }
 
-        Visual {
+        Item {
             id: icon
 
             anchors.horizontalCenter: parent.horizontalCenter
@@ -324,10 +326,41 @@ Item {
 
             implicitWidth: Tokens.sizes.fileDialog.itemWidth - Tokens.padding.extraLarge * 2
             implicitHeight: implicitWidth
-            fillMode: VisualSource.PreserveAspectFit
-            opacity: !ready ? 0 : item.modelData?.name.startsWith(".") ? 0.5 : 1
 
-            Component.onCompleted: source = root.getSource(item.modelData)
+            Loader {
+                anchors.fill: parent
+                sourceComponent: !item.modelData ? null : item.isMedia ? mediaIcon : fileIcon
+            }
+
+            Component {
+                id: mediaIcon
+
+                Visual {
+                    fillMode: VisualSource.PreserveAspectFit
+                    opacity: !ready ? 0 : item.modelData?.name.startsWith(".") ? 0.5 : 1
+
+                    Component.onCompleted: source = root.getSource(item.modelData)
+                }
+            }
+
+            Component {
+                id: fileIcon
+
+                IconImage {
+                    // QIcon/KIconLoader is not thread-safe off the GUI thread.
+                    asynchronous: false
+                    implicitSize: icon.implicitWidth
+                    opacity: status !== Image.Ready ? 0 : item.modelData?.name.startsWith(".") ? 0.5 : 1
+
+                    Component.onCompleted: source = root.getSource(item.modelData)
+
+                    Behavior on opacity {
+                        Anim {
+                            type: Anim.DefaultEffects
+                        }
+                    }
+                }
+            }
         }
 
         StyledText {
