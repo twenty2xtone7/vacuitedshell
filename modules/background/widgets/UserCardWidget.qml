@@ -478,6 +478,10 @@ Item {
             source: root.avatarPath ? ("file://" + root.avatarPath) : ""
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
+            sourceSize: Qt.size(
+                Math.max(1, Math.round(width * ((QsWindow.window as QsWindow)?.devicePixelRatio ?? 1))),
+                Math.max(1, Math.round(height * ((QsWindow.window as QsWindow)?.devicePixelRatio ?? 1)))
+            )
             layer.enabled: visible && av.activeMask && width > 0 && height > 0
             layer.smooth: true
             layer.effect: Mask {

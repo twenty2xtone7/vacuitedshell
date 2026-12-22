@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Caelestia.Components
 import Caelestia.Config
 import Caelestia.I18n
@@ -103,6 +104,11 @@ Item {
                 source: root.artUrl
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
+                cache: false
+                sourceSize: Qt.size(
+                    Math.max(1, Math.round(width * ((QsWindow.window as QsWindow)?.devicePixelRatio ?? 1))),
+                    Math.max(1, Math.round(height * ((QsWindow.window as QsWindow)?.devicePixelRatio ?? 1)))
+                )
                 opacity: 0.16
             }
         }

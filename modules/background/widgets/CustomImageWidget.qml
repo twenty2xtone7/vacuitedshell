@@ -232,6 +232,8 @@ Item {
                 source: root.isAnimatedGif ? root.imageSourceUrl : ""
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
+                sourceSize.width: Math.max(256, Math.round(root.boxWidth * 2))
+                sourceSize.height: Math.max(256, Math.round(root.boxHeight * 2))
                 playing: visible && root.visible && !GameMode.enabled
             }
         }

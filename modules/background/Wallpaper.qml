@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import Caelestia
 import Caelestia.Config
 import Caelestia.Scheme
@@ -396,6 +397,10 @@ Item {
                 playing: img.playbackAllowed
                 visible: img.isGif && !img.isVideo
                 asynchronous: true
+                sourceSize: Qt.size(
+                    Math.max(1, Math.round(width * ((QsWindow.window as QsWindow)?.devicePixelRatio ?? 1))),
+                    Math.max(1, Math.round(height * ((QsWindow.window as QsWindow)?.devicePixelRatio ?? 1)))
+                )
 
                 onStatusChanged: {
                     if (status === Image.Ready && img.isGif && img.verifiedPath === root.settledSource) {

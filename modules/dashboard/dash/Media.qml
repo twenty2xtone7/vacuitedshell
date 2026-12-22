@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import QtQuick.Effects
 import Caelestia.Components
 import Caelestia.Config
@@ -186,6 +187,10 @@ Item {
             source: Paths.absolutePath(Config.paths.mediaGif)
             asynchronous: true
             fillMode: AnimatedImage.PreserveAspectFit
+            sourceSize: Qt.size(
+                Math.max(1, Math.round(width * ((QsWindow.window as QsWindow)?.devicePixelRatio ?? 1))),
+                Math.max(1, Math.round(height * ((QsWindow.window as QsWindow)?.devicePixelRatio ?? 1)))
+            )
             visible: !Config.dashboard.useMediaShapes
         }
 

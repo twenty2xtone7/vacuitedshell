@@ -816,6 +816,10 @@ Item {
                             asynchronous: true
                             cache: true
                             source: card.thumbLarge || card.thumbSmall || ""
+                            sourceSize: Qt.size(
+                                Math.max(1, Math.round(width * ((QsWindow.window as QsWindow)?.devicePixelRatio ?? 1))),
+                                Math.max(1, Math.round(height * ((QsWindow.window as QsWindow)?.devicePixelRatio ?? 1)))
+                            )
                             opacity: status === Image.Ready ? 1 : 0
 
                             Behavior on opacity {
@@ -1033,6 +1037,10 @@ Item {
                         asynchronous: true
                         visible: fullPreview.status !== Image.Ready && fullPreview.status !== Image.Error
                         source: root.selectedWallpaper?.thumbs?.large || ""
+                        sourceSize: Qt.size(
+                            Math.max(1, Math.round(width * ((QsWindow.window as QsWindow)?.devicePixelRatio ?? 1))),
+                            Math.max(1, Math.round(height * ((QsWindow.window as QsWindow)?.devicePixelRatio ?? 1)))
+                        )
                     }
 
                     Image {
@@ -1042,8 +1050,12 @@ Item {
                         anchors.margins: Tokens.padding.small
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
-                        cache: true
+                        cache: false
                         source: root.selectedWallpaper?.path || ""
+                        sourceSize: Qt.size(
+                            Math.max(1, Math.round(width * ((QsWindow.window as QsWindow)?.devicePixelRatio ?? 1))),
+                            Math.max(1, Math.round(height * ((QsWindow.window as QsWindow)?.devicePixelRatio ?? 1)))
+                        )
                         opacity: status === Image.Ready ? 1 : 0
 
                         Behavior on opacity {
