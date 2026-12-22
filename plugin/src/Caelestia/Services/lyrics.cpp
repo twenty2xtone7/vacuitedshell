@@ -730,7 +730,10 @@ void Lyrics::setTrack(const QString& artist, const QString& title, const QString
     // on every metadata tick).
     const bool sameTrack = a == m_artist && t == m_title;
     if (sameTrack) {
-        if (!qFuzzyCompare(duration + 1.0, m_duration + 1.0)) {
+        // MPRIS players republish mpris:length as it settles; only a real duration
+        // change (more than a second) should warrant another lookup. Comparing the
+        // raw values refetched lyrics on every metadata tick.
+        if (std::abs(duration - m_duration) > 1.0) {
             m_duration = duration;
             if (!m_hasLyrics && !m_loading && !m_title.isEmpty()) {
                 scheduleLoad();

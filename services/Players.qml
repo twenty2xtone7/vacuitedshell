@@ -91,8 +91,17 @@ Singleton {
         Lyrics.setTrack(String(p.trackArtist ?? ""), String(p.trackTitle ?? ""), String(p.trackAlbum ?? ""), Number(p.length ?? 0), root.getVideoId(p));
     }
 
-    onLyricsTrackKeyChanged: root.syncLyricsTrack()
+    onLyricsTrackKeyChanged: lyricsSyncTimer.restart()
     Component.onCompleted: root.syncLyricsTrack()
+
+    // Firefox/YouTube publishes metadata in stages (title, then artist, then length),
+    // so an undebounced sync restarted the lyric load several times per track and made
+    // the dashboard loading state flash. Settle first.
+    Timer {
+        id: lyricsSyncTimer
+        interval: 350
+        onTriggered: root.syncLyricsTrack()
+    }
 
     // Quickshell only emits postTrackChanged when trackid/url/title change, so late
     // artist updates (common with mpv-mpris + yt-dlp player) never retrigger it. Watch
@@ -120,19 +129,27 @@ Singleton {
         Toaster.toast(Tr.tr("Now playing"), Tr.trCtx("%1 - %2", "track artist and title").arg(artist).arg(title), "music_note");
     }
 
+    // Also debounce the "now playing" edge: a metadata tick mid-load must not make the
+    // notch grab the top slot (which hides the dyn-lyrics pill for a second) repeatedly.
+    Timer {
+        id: nowPlayingTimer
+        interval: 300
+        onTriggered: root.maybeToastNowPlaying()
+    }
+
     onActiveChanged: lastNowPlayingKey = ""
 
     Connections {
         function onPostTrackChanged(): void {
-            root.maybeToastNowPlaying();
+            nowPlayingTimer.restart();
         }
 
         function onTrackTitleChanged(): void {
-            root.maybeToastNowPlaying();
+            nowPlayingTimer.restart();
         }
 
         function onTrackArtistChanged(): void {
-            root.maybeToastNowPlaying();
+            nowPlayingTimer.restart();
         }
 
         function onIsPlayingChanged(): void {

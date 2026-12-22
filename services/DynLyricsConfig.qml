@@ -17,7 +17,9 @@ Singleton {
     id: root
 
     // ── Visibility ───────────────────────────────────────────────────────────
-    property bool enabled: true
+    // Session-scoped: the pill starts closed every boot and only the dashboard
+    // cover toggles it open (not persisted, so it never auto-opens on shell start).
+    property bool enabled: false
     property bool backgroundEnabled: true
     property real backgroundOpacity: 0.92
 
@@ -102,7 +104,6 @@ Singleton {
     property bool loaded: false
 
     readonly property var defaults: ({
-        enabled: true,
         backgroundEnabled: true,
         backgroundOpacity: 0.92,
         anchorPosition: "top-center",
@@ -161,7 +162,7 @@ Singleton {
     })
 
     readonly property var stringKeys: ["anchorPosition", "widthMode", "resizeEasing", "easing", "animationType", "direction", "lyricEasing", "fontFamily", "textColor", "textAlignment", "fallbackText"]
-    readonly property var boolKeys: ["enabled", "backgroundEnabled", "autoWidth", "resizeAnimation", "panelAnimationEnabled", "contentFade", "lyricsAnimationEnabled", "animateFirstLyric", "resetAnimationOnTrackChange", "textShadow", "showArtist", "showTrackTitle", "showAlbum", "showPreviousAndNext", "hidePanelWhenLyricsUnavailable", "debugMode", "showLyricIndex", "showPlaybackPosition", "showEffectiveSyncOffset", "pauseAnimationsWhenHidden", "reduceAnimations"]
+    readonly property var boolKeys: ["backgroundEnabled", "autoWidth", "resizeAnimation", "panelAnimationEnabled", "contentFade", "lyricsAnimationEnabled", "animateFirstLyric", "resetAnimationOnTrackChange", "textShadow", "showArtist", "showTrackTitle", "showAlbum", "showPreviousAndNext", "hidePanelWhenLyricsUnavailable", "debugMode", "showLyricIndex", "showPlaybackPosition", "showEffectiveSyncOffset", "pauseAnimationsWhenHidden", "reduceAnimations"]
     readonly property var numberKeys: ["minWidth", "maxWidth", "fixedWidth", "expandedHeight", "collapsedHeight", "horizontalPadding", "cornerRadius", "horizontalOffset", "resizeDuration", "expansionDuration", "collapseDuration", "animationDelay", "contentRevealDelay", "contentSlideDistance", "transitionDuration", "transitionDelay", "slideDistance", "fontSize", "fontWeight", "textOpacity", "lineSpacing", "syncOffset", "seekStep"]
 
     // Ranges double as validation: everything is clamped on load and on set.
