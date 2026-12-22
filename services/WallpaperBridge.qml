@@ -54,6 +54,15 @@ Singleton {
 
     readonly property string current: previewWeDir ? (previewWeDir + "/project.json") : (committedWeDir ? (committedWeDir + "/project.json") : Wallpapers.current)
 
+    function trimCache(cache: var, limit: int): void {
+        const keys = Object.keys(cache);
+        if (keys.length <= limit)
+            return;
+        const evict = keys.length - limit;
+        for (let i = 0; i < evict; i++)
+            delete cache[keys[i]];
+    }
+
     function cleanPath(raw: string): string {
         if (!raw)
             return "";
@@ -123,6 +132,7 @@ Singleton {
         }
         const res = (h >>> 0).toString(10);
         _hashCache[s] = res;
+        trimCache(_hashCache, 256);
         return res;
     }
 
@@ -178,6 +188,7 @@ Singleton {
 
         if (target) {
             _thumbCache[clean] = target;
+            trimCache(_thumbCache, 256);
             return target;
         }
 
@@ -207,6 +218,7 @@ Singleton {
         if (!title)
             title = (entry.parentDir || "").split("/").pop() || "";
         _weTitleCache[p] = title;
+        trimCache(_weTitleCache, 256);
         return title;
     }
 
