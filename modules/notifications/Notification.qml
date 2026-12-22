@@ -19,7 +19,13 @@ StyledRect {
     readonly property bool hasImage: modelData.image.length > 0
     readonly property bool hasAppIcon: modelData.appIcon.length > 0
     readonly property int bodyTextFormat: /[<*_`#\[\]]/.test(modelData.body) ? Text.MarkdownText : Text.PlainText
-    readonly property int nonAnimHeight: summary.implicitHeight + (root.expanded ? Tokens.spacing.extraSmall * 2 + appName.height + body.height + actions.height + actions.anchors.topMargin : bodyPreview.height) + inner.anchors.margins * 2
+    readonly property real textHeight: root.expanded
+        ? appName.height + Tokens.spacing.extraSmall * 2 + summary.height + body.height + actions.anchors.topMargin + actions.height
+        : summary.height + bodyPreview.height
+    // The avatar/app icon is taller than a title-only notification's text. Height the
+    // card to the tallest piece of content instead of the text column alone, or short
+    // notifications clip the icon and the expanded action row gets cut off.
+    readonly property int nonAnimHeight: Math.ceil(Math.max(TokenConfig.sizes.notifs.image, root.textHeight) + inner.anchors.margins * 2)
     property bool expanded: modelData.forceExpand || Config.notifs.openExpanded
 
     color: root.modelData.urgency === NotificationUrgency.Critical ? Colours.palette.m3secondaryContainer : Colours.tPalette.m3surfaceContainer
