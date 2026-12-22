@@ -231,6 +231,7 @@ Item {
         font.family: root.fontFamily
         font.pointSize: root.activePointSize
         font.weight: root.fontWeight
+        font.variableAxes: ({})
     }
 
     FontMetrics {
@@ -240,6 +241,7 @@ Item {
         font.pointSize: root.bgPointSize
         font.weight: root.fontWeight
         font.italic: true
+        font.variableAxes: ({})
     }
 
     Text {
@@ -251,6 +253,7 @@ Item {
         font.family: root.fontFamily
         font.pointSize: root.activePointSize
         font.weight: root.fontWeight
+        font.variableAxes: ({})
     }
 
     Item {
@@ -447,6 +450,7 @@ Item {
                     font.family: root.fontFamily
                     font.pointSize: root.activePointSize
                     font.weight: root.fontWeight
+                    font.variableAxes: ({})
                     color: {
                         if (root.lineShaderActive)
                             return "white";
@@ -560,6 +564,7 @@ Item {
                 font.pointSize: root.bgPointSize
                 font.weight: root.fontWeight
                 font.italic: true
+                font.variableAxes: ({})
                 color: contentLayer.blendedActiveColor
 
                 Behavior on color {
@@ -580,6 +585,7 @@ Item {
                 font.family: root.fontFamily
                 font.pointSize: root.subPointSize
                 font.weight: Font.Normal
+                font.variableAxes: ({})
                 color: Qt.alpha(root.inactiveColor, 0.68 + 0.24 * contentLayer.focusProgress)
 
                 Behavior on color {

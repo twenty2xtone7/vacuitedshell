@@ -234,6 +234,7 @@ Item {
         font.family: root.fontFamily
         font.pointSize: root.fontPointSize
         font.weight: root.fontWeight
+        font.variableAxes: ({})
     }
 
     StyledText {
@@ -245,6 +246,7 @@ Item {
         font.pointSize: root.fontPointSize
         font.weight: root.fontWeight
         font.italic: root.isBackground
+        font.variableAxes: ({})
         leftPadding: 1
         rightPadding: root.isBackground ? 3 : 1
         topPadding: 1
@@ -306,6 +308,7 @@ Item {
                 font.pointSize: root.fontPointSize
                 font.weight: root.fontWeight
                 font.italic: root.isBackground
+                font.variableAxes: ({})
                 topPadding: 1
                 bottomPadding: 1
                 color: root.currentColor
@@ -357,6 +360,7 @@ Item {
             font.pointSize: root.fontPointSize
             font.weight: root.fontWeight
             font.italic: root.isBackground
+            font.variableAxes: ({})
             leftPadding: 1
             rightPadding: root.isBackground ? 3 : 1
             topPadding: 1
