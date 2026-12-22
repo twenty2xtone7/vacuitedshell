@@ -730,12 +730,14 @@ void Lyrics::setTrack(const QString& artist, const QString& title, const QString
     // on every metadata tick).
     const bool sameTrack = a == m_artist && t == m_title;
     if (sameTrack) {
-        // MPRIS players republish mpris:length as it settles; only a real duration
-        // change (more than a second) should warrant another lookup. Comparing the
-        // raw values refetched lyrics on every metadata tick.
-        if (std::abs(duration - m_duration) > 1.0) {
+        // MPRIS live streams (e.g. Firefox/YouTube) republish wildly oscillating
+        // mpris:length indefinitely; use a usable length only to settle a missing
+        // or non-positive one. Never let that metadata jitter retrigger a lyric load
+        // once a usable duration is known.
+        if (duration >= 1.0 && std::abs(duration - m_duration) > 1.0) {
+            const bool hadUsable = m_duration >= 1.0;
             m_duration = duration;
-            if (!m_hasLyrics && !m_loading && !m_title.isEmpty()) {
+            if (!hadUsable && !m_hasLyrics && !m_loading && !m_title.isEmpty()) {
                 scheduleLoad();
             }
         }

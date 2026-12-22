@@ -67,7 +67,7 @@ Item {
     readonly property string trackTitle: Players.active?.trackTitle ?? ""
     readonly property string trackAlbum: Players.active?.trackAlbum ?? ""
 
-    readonly property bool lyricsUnavailable: !Lyrics.hasLyrics && !Lyrics.loading
+    readonly property bool lyricsUnavailable: !Lyrics.hasLyrics
     readonly property bool shown: root.active && !(root.cfg.hidePanelWhenLyricsUnavailable && root.lyricsUnavailable)
 
     // The sync offset only shifts which line counts as active. The backend's

@@ -74,11 +74,14 @@ Singleton {
     // The lyric backend is fed from here, not from the desktop-lyric overlay or the
     // Media dashboard: those components are conditionally created/hidden, which made
     // lyric fetching depend on opening the dashboard or on a restart.
+    // Keep duration out of the key: live MPRIS streams (Firefox/YouTube) republish an
+    // oscillating mpris:length indefinitely, which would restart the sync timer and
+    // retrigger lyric loads forever. Length changes update the duration separately.
     readonly property string lyricsTrackKey: {
         const p = root.active;
         if (!p)
             return "";
-        return [String(p.trackArtist ?? ""), String(p.trackTitle ?? ""), String(p.trackAlbum ?? ""), String(p.length ?? 0), root.getVideoId(p)].join("\u0000");
+        return [String(p.trackArtist ?? ""), String(p.trackTitle ?? ""), String(p.trackAlbum ?? ""), root.getVideoId(p)].join("\u0000");
     }
 
     function syncLyricsTrack(): void {
@@ -87,6 +90,15 @@ Singleton {
             Lyrics.clearTrack();
             return;
         }
+        Lyrics.setTrack(String(p.trackArtist ?? ""), String(p.trackTitle ?? ""), String(p.trackAlbum ?? ""), Number(p.length ?? 0), root.getVideoId(p));
+    }
+
+    function syncLyricsLength(): void {
+        const p = root.active;
+        if (!p)
+            return;
+        if (String(p.trackTitle ?? "").trim() === "" && String(p.trackArtist ?? "").trim() === "")
+            return;
         Lyrics.setTrack(String(p.trackArtist ?? ""), String(p.trackTitle ?? ""), String(p.trackAlbum ?? ""), Number(p.length ?? 0), root.getVideoId(p));
     }
 
@@ -149,6 +161,10 @@ Singleton {
 
         function onTrackArtistChanged(): void {
             nowPlayingTimer.restart();
+        }
+
+        function onLengthChanged(): void {
+            root.syncLyricsLength();
         }
 
         function onIsPlayingChanged(): void {
