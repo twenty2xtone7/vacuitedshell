@@ -14,6 +14,8 @@
 #include <qtimer.h>
 #include <qvariant.h>
 
+#include <optional>
+
 #include "lyriccandidate.hpp"
 #include "lyricscache.hpp"
 #include "lyricsmodel.hpp"
@@ -64,6 +66,7 @@ class Lyrics : public QObject {
 
 public:
     explicit Lyrics(QObject* parent = nullptr);
+    ~Lyrics() override;
 
     [[nodiscard]] QStringList lyrics() const;
     [[nodiscard]] QVariantList richLines() const;
@@ -171,6 +174,13 @@ private:
     void migrateLegacyMap();
     [[nodiscard]] QString trackKey() const;
     [[nodiscard]] QString resolveVideoId() const;
+    void rememberResolved(const QString& id) const;
+    void forgetResolved() const;
+    // A pin (and a per-song offset) is stored under whichever key was current when it
+    // was set: the video id once one resolved, the title key otherwise. Look both up so
+    // a track does not lose its pinned provider or its offset when the id lags.
+    [[nodiscard]] std::optional<LyricProvider> pinnedProvider() const;
+    [[nodiscard]] qreal offsetFor(LyricProvider provider, bool wordSynced) const;
     [[nodiscard]] QString cachedTitleFor(const QString& videoId) const;
     [[nodiscard]] QString bestKey() const;
 
@@ -229,8 +239,9 @@ private:
     QString m_loadedKey;
     mutable QHash<QString, QString> m_idTitleCache;
     // Resolving the id reads and parses ytm-rs's whole session; it only changes with the
-    // title, so keep the answer instead of doing that on every lookup.
+    // title/artist, so keep the answer instead of doing that on every lookup.
     mutable QString m_resolvedTitle;
+    mutable QString m_resolvedArtist;
     mutable QString m_resolvedId;
 
     QVector<LyricSource> m_sources;
@@ -249,6 +260,7 @@ private:
     bool m_graceDone = false;
     bool m_wroteCache = false;
     bool m_cachedWord = false;
+    qsizetype m_writtenSources = 0;
 };
 
 } // namespace caelestia::shell::services

@@ -299,6 +299,16 @@ Lyrics::Lyrics(QObject* parent)
     connect(paths, &config::UserPaths::lyricsDirChanged, this, &Lyrics::onLyricsDirChanged);
 }
 
+Lyrics::~Lyrics() {
+    cancelInFlight();
+    if (m_authProc) {
+        m_authProc->kill();
+        m_authProc->waitForFinished(500);
+        delete m_authProc;
+        m_authProc = nullptr;
+    }
+}
+
 QStringList Lyrics::lyrics() const {
     return m_lyrics;
 }
@@ -606,6 +616,7 @@ void Lyrics::selectProvider(int backendEnum) {
     const auto family = static_cast<LyricsBackend>(backendEnum);
     if (family == LyricsBackend::Auto) {
         m_prefs.pins.remove(bestKey());
+        m_prefs.pins.remove(trackKey());
         savePrefs();
         setManualSource(false);
         evaluate();
@@ -732,6 +743,10 @@ void Lyrics::setTrack(const QString& artist, const QString& title, const QString
             const QString cached = cachedTitleFor(v);
             if (cached.isEmpty() || normaliseTitle(cached) == normaliseTitle(m_title)) {
                 m_videoId = v;
+                m_resolvedTitle.clear();
+                m_resolvedArtist.clear();
+                m_resolvedId.clear();
+                m_lastStreamVideoId.clear();
                 scheduleLoad();
             }
         }
@@ -743,6 +758,11 @@ void Lyrics::setTrack(const QString& artist, const QString& title, const QString
     m_album = album;
     m_duration = duration;
     m_videoId = v;
+
+    m_resolvedTitle.clear();
+    m_resolvedArtist.clear();
+    m_resolvedId.clear();
+    m_lastStreamVideoId.clear();
 
     if (!sameTrack) {
         // A new track must not inherit the previous one's state or accept its late
@@ -757,6 +777,7 @@ void Lyrics::setTrack(const QString& artist, const QString& title, const QString
         }
         m_graceDone = false;
         m_wroteCache = false;
+        m_writtenSources = 0;
         m_cachedWord = false;
         cancelInFlight();
         m_sources.clear();
@@ -783,6 +804,12 @@ void Lyrics::clearTrack() {
     m_album.clear();
     m_duration = 0.0;
     m_videoId.clear();
+    m_resolvedTitle.clear();
+    m_resolvedArtist.clear();
+    m_resolvedId.clear();
+    m_lastStreamVideoId.clear();
+    m_offset = 0.0;
+    emit offsetChanged();
     emit trackChanged();
 
     cancelInFlight();
@@ -939,11 +966,11 @@ void Lyrics::evaluate() {
         return;
     }
 
-    const QString id = bestKey();
     LyricProvider chosen = avail.first();
-    const bool pinned = m_prefs.pins.contains(id) && avail.contains(m_prefs.pins.value(id));
+    const auto pin = pinnedProvider();
+    const bool pinned = pin && avail.contains(*pin);
     if (pinned) {
-        chosen = m_prefs.pins.value(id);
+        chosen = *pin;
     } else {
         // Provider priority breaks ties; a finer sync format always beats a coarser
         // one, so an early line-synced answer is never treated as final while a
@@ -974,7 +1001,7 @@ void Lyrics::evaluate() {
 
     // Preferred order first, but never trade word timing for line timing: a source that
     // is timed more finely still takes over, and a coarser one waits (pins excepted).
-    if (chosen != m_active && !m_manualSource && m_hasLyrics && !m_prefs.pins.contains(id)) {
+    if (chosen != m_active && !m_manualSource && m_hasLyrics && !pin) {
         const auto current = std::ranges::find_if(
             m_sources, [this](const LyricSource& s) { return s.provider == m_active; });
         const auto next = std::ranges::find_if(
@@ -1026,10 +1053,10 @@ void Lyrics::applySource(LyricProvider provider, bool manual) {
     m_hasTranslation = anyTrans;
     m_hasRomanization = anyRoma;
 
-    m_offset = m_prefs.offset(bestKey(), provider, anyWord);
+    m_offset = offsetFor(provider, anyWord);
     emit offsetChanged();
 
-    m_manualSource = manual || m_prefs.pins.contains(bestKey());
+    m_manualSource = manual || pinnedProvider().has_value();
     emit sourceStateChanged();
     setLoading(false);
     emit lyricsChanged();
@@ -1049,11 +1076,13 @@ void Lyrics::applySource(LyricProvider provider, bool manual) {
         savePrefs();
     }
 
-    if (!m_wroteCache || (anyWord && !m_cachedWord)) {
-        m_disk.store(bestKey(), m_title, m_artist, m_duration, QString(), m_sources);
-        m_idTitleCache.insert(bestKey(), m_title);
+    if (!m_wroteCache || (anyWord && !m_cachedWord) || m_writtenSources != m_sources.size()) {
+        const QString key = bestKey();
+        m_disk.store(key, m_title, m_artist, m_duration, QString(), m_sources);
+        m_idTitleCache.insert(key, m_title);
         m_wroteCache = true;
         m_cachedWord = anyWord;
+        m_writtenSources = m_sources.size();
     }
 
     // Candidates: one per source, so the picker can offer everything that was found.
@@ -1149,6 +1178,7 @@ void Lyrics::doLoad() {
     cancelInFlight();
     m_graceDone = false;
     m_wroteCache = false;
+    m_writtenSources = 0;
     m_cachedWord = false;
 
     // A different song must not keep the last one's lyrics while this one loads.
@@ -1165,7 +1195,7 @@ void Lyrics::doLoad() {
     m_detail.clear();
     m_candidates.clear();
     m_selected = LyricCandidate();
-    m_manualSource = m_prefs.pins.contains(bestKey());
+    m_manualSource = pinnedProvider().has_value();
 
     setLoading(true);
     emit lyricCandidatesChanged();
@@ -1175,14 +1205,30 @@ void Lyrics::doLoad() {
     QVector<LyricSource> cached;
     bool negative = false;
     QString cachedTitle;
-    if (m_disk.load(bestKey(), &cached, &negative, &cachedTitle, nullptr)) {
-        if (!cachedTitle.isEmpty() && !m_title.isEmpty()
-            && normaliseTitle(cachedTitle) != normaliseTitle(m_title)) {
-            qCInfo(lcLyrics) << "cache entry" << bestKey() << "belongs to" << cachedTitle;
-            m_idTitleCache.insert(bestKey(), cachedTitle);
-        } else {
-            addSources(cached);
+    const QString bKey = bestKey();
+    bool loaded = m_disk.load(bKey, &cached, &negative, &cachedTitle, nullptr);
+    if (loaded && !cachedTitle.isEmpty() && !m_title.isEmpty()
+        && normaliseTitle(cachedTitle) != normaliseTitle(m_title)) {
+        qCInfo(lcLyrics) << "cache entry" << bKey << "belongs to" << cachedTitle;
+        m_idTitleCache.insert(bKey, cachedTitle);
+        loaded = false;
+        cached.clear();
+    }
+    if (!loaded || cached.isEmpty()) {
+        const QString tKey = trackKey();
+        if (!tKey.isEmpty() && tKey != bKey) {
+            QVector<LyricSource> fallbackCached;
+            QString fallbackTitle;
+            if (m_disk.load(tKey, &fallbackCached, nullptr, &fallbackTitle, nullptr)) {
+                if (fallbackTitle.isEmpty() || normaliseTitle(fallbackTitle) == normaliseTitle(m_title)) {
+                    cached = std::move(fallbackCached);
+                    loaded = true;
+                }
+            }
         }
+    }
+    if (loaded && !cached.isEmpty()) {
+        addSources(cached);
     }
 
     fetchLocal();
@@ -1292,6 +1338,9 @@ void Lyrics::onYtmSessionChanged() {
     if (m_title.isEmpty() && m_artist.isEmpty()) {
         return;
     }
+    // The session just moved: whatever id was resolved before belongs to the previous
+    // entry, so drop it and resolve again from the new session.
+    forgetResolved();
     // Only matters while the selected result is missing or coarser than word timing.
     if (m_hasLyrics) {
         const auto active = std::ranges::find_if(
@@ -1300,26 +1349,40 @@ void Lyrics::onYtmSessionChanged() {
             return;
         }
     }
-    if (std::ranges::none_of(m_prefs.order, [](const auto& p) {
+    const QString id = resolveVideoId();
+    if (id.isEmpty()) {
+        return;
+    }
+    if (id == m_lastStreamVideoId) {
+        // The stream was already asked for this id; still worth retrying Unison, which
+        // is keyed on the id it received at load time.
+        if (std::ranges::any_of(m_prefs.order, [](const auto& p) {
+                return providerIsUnison(p.first) && p.second;
+            })) {
+            fetchUnison();
+        }
+        return;
+    }
+    qCInfo(lcLyrics) << "ytm session resolved video id" << id << "- retrying providers for" << m_title;
+    if (std::ranges::any_of(m_prefs.order, [](const auto& p) {
             return p.first == LyricProvider::BLyricsRich && p.second;
         })) {
-        return;
+        fetchStream(false);
     }
-    const QString id = resolveVideoId();
-    if (id.isEmpty() || id == m_lastStreamVideoId) {
-        return;
+    if (std::ranges::any_of(m_prefs.order, [](const auto& p) {
+            return providerIsUnison(p.first) && p.second;
+        })) {
+        fetchUnison();
     }
-    qCInfo(lcLyrics) << "ytm session resolved video id" << id << "- retrying Better Lyrics for" << m_title;
-    fetchStream(true);
 }
 
 void Lyrics::fetchStream(bool retried) {
     const QString videoId = resolveVideoId();
-    m_lastStreamVideoId = videoId;
     if (videoId.isEmpty()) {
         setStatus(LyricProvider::BLyricsRich, u"not_found"_s, u"no video id"_s);
         return;
     }
+    m_lastStreamVideoId = videoId;
 
     QString token;
     {
@@ -1410,7 +1473,9 @@ void Lyrics::fetchStream(bool retried) {
                 setStatus(p, u"not_found"_s);
             }
         }
-        m_graceDone = true;
+        if (!anyLoading()) {
+            m_graceDone = true;
+        }
         evaluate();
     });
 }
@@ -1503,6 +1568,15 @@ void Lyrics::mintBetterLyricsToken() {
     QDir().mkpath(profile);
     qCInfo(lcLyrics) << "better lyrics token expired, minting with better-lyrics-token";
     m_authProc = new QProcess(this);
+    auto* timer = new QTimer(m_authProc);
+    timer->setSingleShot(true);
+    timer->setInterval(30000);
+    connect(timer, &QTimer::timeout, this, [this] {
+        if (m_authProc && m_authProc->state() != QProcess::NotRunning) {
+            qCWarning(lcLyrics) << "better-lyrics-token timed out, killing";
+            m_authProc->kill();
+        }
+    });
     connect(m_authProc, &QProcess::finished, this, [this, minter](int code, QProcess::ExitStatus) {
         const QString out = QString::fromUtf8(m_authProc->readAllStandardOutput());
         const QString err = QString::fromUtf8(m_authProc->readAllStandardError());
@@ -1537,6 +1611,7 @@ void Lyrics::mintBetterLyricsToken() {
             fetchStream(true);
         }
     });
+    timer->start();
     m_authProc->start(tool, {profile});
 }
 
@@ -1556,6 +1631,15 @@ void Lyrics::mintWithYtmRs() {
     QDir().mkpath(profile);
     qCInfo(lcLyrics) << "minting with ytm-rs --turnstile";
     m_authProc = new QProcess(this);
+    auto* timer = new QTimer(m_authProc);
+    timer->setSingleShot(true);
+    timer->setInterval(30000);
+    connect(timer, &QTimer::timeout, this, [this] {
+        if (m_authProc && m_authProc->state() != QProcess::NotRunning) {
+            qCWarning(lcLyrics) << "ytm-rs --turnstile timed out, killing";
+            m_authProc->kill();
+        }
+    });
     connect(m_authProc, &QProcess::finished, this, [this](int code, QProcess::ExitStatus) {
         const QString out = QString::fromUtf8(m_authProc->readAllStandardOutput());
         const QString err = QString::fromUtf8(m_authProc->readAllStandardError());
@@ -1595,6 +1679,7 @@ void Lyrics::mintWithYtmRs() {
             }
         });
     });
+    timer->start();
     m_authProc->start(exe, {QStringLiteral("--turnstile"), profile});
 }
 
@@ -1649,7 +1734,9 @@ void Lyrics::fetchUnison() {
             setStatus(s.provider, u"ready"_s, providerLabel(s.provider), syncTypeString(s.sync));
         }
         emit lyricCandidatesChanged();
-        m_graceDone = true;
+        if (!anyLoading()) {
+            m_graceDone = true;
+        }
         evaluate();
     });
 }
@@ -1697,13 +1784,17 @@ void Lyrics::fetchLrclibSearch() {
                     addSource(s);
                     setStatus(s.provider, u"ready"_s, u"retimed from the original"_s);
                 }
-                m_graceDone = true;
+                if (!anyLoading()) {
+                    m_graceDone = true;
+                }
                 evaluate();
             }
         }
         if (!sources.isEmpty()) {
             emit lyricCandidatesChanged();
-            m_graceDone = true;
+            if (!anyLoading()) {
+                m_graceDone = true;
+            }
             evaluate();
         }
     });
@@ -1745,7 +1836,9 @@ void Lyrics::fetchBoiduDirect() {
         addSource(s);
         setStatus(s.provider, u"ready"_s, providerLabel(s.provider), syncTypeString(s.sync));
         emit lyricCandidatesChanged();
-        m_graceDone = true;
+        if (!anyLoading()) {
+            m_graceDone = true;
+        }
         evaluate();
     });
 }
@@ -1804,7 +1897,9 @@ void Lyrics::fetchPortatoDirect() {
         addSource(s);
         setStatus(s.provider, u"ready"_s, providerLabel(s.provider), syncTypeString(s.sync));
         emit lyricCandidatesChanged();
-        m_graceDone = true;
+        if (!anyLoading()) {
+            m_graceDone = true;
+        }
         evaluate();
     });
 }
@@ -1886,7 +1981,9 @@ void Lyrics::fetchLyricsPlus(int mirror) {
             source.isEmpty() ? providerLabel(s.provider) : source,
             syncType.isEmpty() ? syncTypeString(sync) : syncType);
         emit lyricCandidatesChanged();
-        m_graceDone = true;
+        if (!anyLoading()) {
+            m_graceDone = true;
+        }
         evaluate();
     });
 }
@@ -1958,7 +2055,9 @@ void Lyrics::fetchNeteaseLyrics(qint64 id) {
             setStatus(s.provider, u"ready"_s, providerLabel(s.provider), syncTypeString(s.sync));
         }
         emit lyricCandidatesChanged();
-        m_graceDone = true;
+        if (!anyLoading()) {
+            m_graceDone = true;
+        }
         evaluate();
     });
 }
@@ -2071,7 +2170,9 @@ void Lyrics::fetchYoutube() {
             addSource(s);
             setStatus(s.provider, u"ready"_s, providerLabel(s.provider), u"none"_s);
             emit lyricCandidatesChanged();
-            m_graceDone = true;
+            if (!anyLoading()) {
+                m_graceDone = true;
+            }
             evaluate();
         });
     });
@@ -2168,13 +2269,16 @@ QString Lyrics::resolveVideoId() const {
     if (m_title.isEmpty()) {
         return m_videoId;
     }
-    if (m_resolvedTitle == m_title && !m_resolvedTitle.isEmpty()) {
+    // The cache is keyed on title+artist and only ever holds a real id: an empty
+    // answer is never remembered, because the metadata that produces one (the
+    // player's art URL, or ytm-rs's session) usually arrives after the title and
+    // must still be able to resolve later.
+    if (!m_resolvedId.isEmpty() && m_resolvedTitle == m_title && m_resolvedArtist == m_artist) {
         return m_resolvedId;
     }
 
     // Optional ytm-rs enrichment: its session can identify the live track when the
     // player's metadata lags. Without ytm-rs the adapter simply yields nothing.
-    const QString json = m_ytm ? m_ytm->sessionJson() : QString();
     const QVector<QPair<QString, QString>> queue = m_ytm ? m_ytm->queue()
                                                          : QVector<QPair<QString, QString>>();
     const QString want = normaliseTitle(m_title);
@@ -2182,8 +2286,7 @@ QString Lyrics::resolveVideoId() const {
     if (!want.isEmpty()) {
         for (const auto& [id, title] : queue) {
             if (normaliseTitle(title) == want) {
-                m_resolvedTitle = m_title;
-                m_resolvedId = id;
+                rememberResolved(id);
                 return id;
             }
         }
@@ -2232,30 +2335,73 @@ QString Lyrics::resolveVideoId() const {
                 const QString qcached = cachedTitleFor(qid);
                 if (normaliseTitle(qat) == want || qcached.isEmpty() || normaliseTitle(qcached) == want) {
                     qCInfo(lcLyrics) << "using ytm queue id" << qid << "for" << m_title;
-                    m_resolvedTitle = m_title;
-                    m_resolvedId = qid;
+                    rememberResolved(qid);
                     return qid;
                 }
             }
             // Do not cache the empty answer: the session may still update (or already
             // has), and a later refresh/resolve must be able to find the id.
-            m_resolvedTitle.clear();
-            m_resolvedId.clear();
+            forgetResolved();
             return {};
         }
     }
     // Prefer the queue's current entry when the player gave us nothing usable, but only
     // if the queue's own title does not contradict the playing track.
-    if (candidate.isEmpty() || (normaliseTitle(candidate) != want && normaliseTitle(queueTitleFor(candidate)) != want)) {
+    if (candidate.isEmpty() || normaliseTitle(queueTitleFor(candidate)) != want) {
         const QString qid = queueIndexId();
         const QString qat = queueTitleFor(qid);
         if (!qid.isEmpty() && (qat.isEmpty() || normaliseTitle(qat) == want)) {
             candidate = qid;
         }
     }
-    m_resolvedTitle = m_title;
-    m_resolvedId = candidate;
+    if (candidate.isEmpty()) {
+        forgetResolved();
+        return {};
+    }
+    rememberResolved(candidate);
     return candidate;
+}
+
+void Lyrics::rememberResolved(const QString& id) const {
+    m_resolvedTitle = m_title;
+    m_resolvedArtist = m_artist;
+    m_resolvedId = id;
+}
+
+void Lyrics::forgetResolved() const {
+    m_resolvedTitle.clear();
+    m_resolvedArtist.clear();
+    m_resolvedId.clear();
+}
+
+std::optional<LyricProvider> Lyrics::pinnedProvider() const {
+    const QString videoId = resolveVideoId();
+    if (!videoId.isEmpty()) {
+        const auto at = m_prefs.pins.constFind(videoId);
+        if (at != m_prefs.pins.constEnd()) {
+            return at.value();
+        }
+    }
+    const QString key = trackKey();
+    if (!key.isEmpty()) {
+        const auto at = m_prefs.pins.constFind(key);
+        if (at != m_prefs.pins.constEnd()) {
+            return at.value();
+        }
+    }
+    return std::nullopt;
+}
+
+qreal Lyrics::offsetFor(LyricProvider provider, bool wordSynced) const {
+    const QString videoId = resolveVideoId();
+    qreal song = videoId.isEmpty() ? 0.0 : m_prefs.songOffset(videoId, provider);
+    if (qFuzzyIsNull(song)) {
+        const QString key = trackKey();
+        if (!key.isEmpty() && key != videoId) {
+            song = m_prefs.songOffset(key, provider);
+        }
+    }
+    return m_prefs.globalOffset + song + (wordSynced ? m_prefs.wordTrim : m_prefs.lineTrim);
 }
 
 QString Lyrics::cachedTitleFor(const QString& videoId) const {
