@@ -13,6 +13,7 @@ import Caelestia.Scheme
 import qs.components
 import qs.components.containers
 import qs.components.controls
+import qs.utils
 
 ColumnLayout {
     id: root
