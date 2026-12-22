@@ -13,6 +13,8 @@ Singleton {
     readonly property alias paused: props.paused
     readonly property alias elapsed: props.elapsed
     property bool available: false
+    property bool availChecked: false
+    property bool pendingStart: false
     property int refCount: 0
     property bool needsStart
     property list<string> startArgs
@@ -21,6 +23,15 @@ Singleton {
 
     function start(extraArgs = []): void {
         if (!root.available) {
+            // The Recorder singleton is created lazily by the first radial action, so
+            // its availability probe is still running on that click. Queue the start
+            // and decide when the probe exits instead of telling the user to install
+            // a tool that is already there.
+            if (!root.availChecked) {
+                root.pendingStart = true;
+                root.startArgs = extraArgs;
+                return;
+            }
             Toaster.toast(qsTr("Screen recorder unavailable"), qsTr("Install gpu-screen-recorder to record the screen"), "videocam_off");
             return;
         }
@@ -54,7 +65,17 @@ Singleton {
 
         running: true
         command: ["sh", "-c", "command -v gpu-screen-recorder >/dev/null 2>&1"]
-        onExited: code => root.available = (code === 0)
+        onExited: code => {
+            root.available = (code === 0);
+            root.availChecked = true;
+            if (root.pendingStart) {
+                root.pendingStart = false;
+                if (root.available)
+                    root.start(root.startArgs);
+                else
+                    Toaster.toast(qsTr("Screen recorder unavailable"), qsTr("Install gpu-screen-recorder to record the screen"), "videocam_off");
+            }
+        }
     }
 
     Process {
