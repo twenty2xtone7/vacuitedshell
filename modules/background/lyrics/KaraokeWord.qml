@@ -12,6 +12,7 @@ Item {
     property real currentTime: 0
     property bool isLineActive: false
     property bool isLinePast: false
+    property real lineExitTime: 0
     property string fontFamily: "Sans Serif"
     property real fontPointSize: 16
     property int fontWeight: Font.Bold
@@ -29,71 +30,125 @@ Item {
     readonly property real endTime: Number(groupData?.end ?? startTime)
     readonly property bool trailingSpace: Boolean(groupData?.trailingSpace ?? false)
     readonly property var syllables: groupData?.syllables ?? []
+    readonly property bool lineSynced: Boolean(groupData?.lineSynced ?? false)
 
-    readonly property real progress: {
-        if (isLinePast)
-            return 1.0;
-        if (!isLineActive)
-            return 0.0;
-        if (currentTime <= startTime)
-            return 0.0;
-        if (currentTime >= endTime)
-            return 1.0;
-
-        if (syllables && syllables.length > 1) {
-            let totalWeight = 0;
-            let doneWeight = 0;
-            for (let i = 0; i < syllables.length; i++) {
-                const syl = syllables[i];
-                const w = Math.max(1, String(syl?.text ?? "").length);
-                const sStart = Number(syl?.start ?? startTime);
-                const sEnd = Number(syl?.end ?? sStart);
-                totalWeight += w;
-                if (currentTime >= sEnd) {
-                    doneWeight += w;
-                } else if (currentTime > sStart) {
-                    const sDur = sEnd - sStart;
-                    const frac = sDur > 0.001 ? Math.max(0.0, Math.min(1.0, (currentTime - sStart) / sDur)) : 1.0;
-                    doneWeight += w * frac;
-                }
-            }
-            return totalWeight > 0 ? Math.max(0.0, Math.min(1.0, doneWeight / totalWeight)) : 0.0;
-        }
-
-        const dur = endTime - startTime;
-        if (dur <= 0.001)
-            return currentTime >= startTime ? 1.0 : 0.0;
-        return Math.max(0.0, Math.min(1.0, (currentTime - startTime) / dur));
+    // CSS cubic-bezier evaluators, same solver as the reference viewer
+    // (karaoke.rs Bezier::at: 8 Newton steps then bisection). Needed so the
+    // letter wave, wobble and a dozen timings match the viewer's curves exactly.
+    function bezierCurve(t: real, a: real, b: real): real {
+        const u = 1.0 - t;
+        return 3.0 * u * u * t * a + 3.0 * u * t * t * b + t * t * t;
     }
+    function bezierSlope(t: real, a: real, b: real): real {
+        const u = 1.0 - t;
+        return 3.0 * u * u * a + 6.0 * u * t * (b - a) + 3.0 * t * t * (1.0 - b);
+    }
+    function bezier(x: real, x1: real, y1: real, x2: real, y2: real): real {
+        if (x <= 0.0)
+            return 0.0;
+        if (x >= 1.0)
+            return 1.0;
+        let t = x;
+        for (let i = 0; i < 8; i++) {
+            const e = root.bezierCurve(t, x1, x2) - x;
+            if (Math.abs(e) < 1e-6)
+                return root.bezierCurve(t, y1, y2);
+            const d = root.bezierSlope(t, x1, x2);
+            if (Math.abs(d) < 1e-6)
+                break;
+            t = Math.max(0.0, Math.min(1.0, t - e / d));
+        }
+        let lo = 0.0;
+        let hi = 1.0;
+        t = x;
+        for (let i = 0; i < 40; i++) {
+            const v = root.bezierCurve(t, x1, x2);
+            if (Math.abs(v - x) < 1e-6)
+                break;
+            if (v < x)
+                lo = t;
+            else
+                hi = t;
+            t = (lo + hi) * 0.5;
+        }
+        return root.bezierCurve(t, y1, y2);
+    }
+    function ease(x: real): real { return root.bezier(x, 0.25, 0.1, 0.25, 1.0) }
+    function easeInOut(x: real): real { return root.bezier(x, 0.42, 0.0, 0.58, 1.0) }
+    function easeOut(x: real): real { return root.bezier(x, 0.0, 0.0, 0.58, 1.0) }
 
-    readonly property bool isSweeping: isLineActive && !GameMode.enabled && progress > 0.002 && progress < 0.998
+    readonly property real wordDur: Math.max(endTime - startTime, 0.0)
+    readonly property real elapsed: currentTime - startTime
+    readonly property real sweepP: {
+        if (wordDur <= 0.0)
+            return 1.0;
+        return Math.max(0.0, Math.min(1.0, (elapsed + wordDur * 0.1) / (wordDur * 1.6)));
+    }
+    // The viewer's swipe ramp: gradient edges run -0.2..-0.1 → 1.4..1.5 in
+    // word-width fractions over 1.6× the word's duration, 10 % ahead of it.
+    readonly property real sweepStart: -0.2 + 1.6 * sweepP
+    readonly property real sweepEnd: -0.1 + 1.6 * sweepP
+    // Line-synced words carry no duration: the viewer fades the lit copy in over
+    // `line_fade_secs` (0.33 s) with `ease` instead of sweeping. Mixing the ink
+    // stands in for its dim+lit layers.
+    readonly property real lineSyncedFade: {
+        if (!lineSynced)
+            return 1.0;
+        if (elapsed <= 0.0)
+            return 0.0;
+        return root.ease(Math.min(1.0, elapsed / 0.33));
+    }
+    readonly property real litMix: lineSynced ? lineSyncedFade : 1.0
+    readonly property bool isSweeping: isLineActive && !isLinePast && !GameMode.enabled && !lineSynced && elapsed >= 0.0 && sweepP < 1.0
+
+    function mixColor(c1: color, c2: color, t: real): color {
+        const k = Math.max(0.0, Math.min(1.0, t));
+        return Qt.rgba(c1.r + (c2.r - c1.r) * k, c1.g + (c2.g - c1.g) * k, c1.b + (c2.b - c1.b) * k, c1.a + (c2.a - c1.a) * k);
+    }
+    // Line exit: sung words fade back to dim over 0.5 s with `ease` (viewer
+    // `word_look` exit branch); words never reached stay dim.
+    readonly property real exitLit: {
+        if (!isLinePast || lineExitTime <= 0.0 || startTime > lineExitTime)
+            return 0.0;
+        const since = currentTime - lineExitTime;
+        if (since <= 0.0)
+            return 1.0;
+        return 1.0 - root.ease(Math.min(1.0, since / 0.5));
+    }
+    readonly property color currentColor: {
+        if (isLineActive && elapsed >= 0.0) {
+            if (lineSynced)
+                return mixColor(unsungColor, activeColor, litMix);
+            return activeColor;
+        }
+        if (isLinePast && exitLit > 0.0)
+            return mixColor(unsungColor, activeColor, exitLit);
+        return unsungColor;
+    }
 
     // ---- wobble: the reference viewer's group pop (`wobble` in lyrics-viewer's
-    // karaoke.rs, peak (0.05 em, 1.025), wobble_secs 1.0). At the word's stamp it kicks
-    // sideways and widens, ramping in over the first 12.5 % and easing back by 75 %.
+    // karaoke.rs, peak (0.05 em, 1.025), wobble_secs 1.0). Inline groups longer
+    // than 20 characters don't wobble; timing runs through cubic-bezier(). 
     readonly property real wobbleSecs: 1.0
-    readonly property real wobbleP: {
-        if (!isLineActive || isLinePast || GameMode.enabled)
-            return 1.0;
-        const e = currentTime - startTime;
-        if (e <= 0.0)
-            return 0.0;
-        return Math.min(1.0, e / wobbleSecs);
-    }
-    // The reference eases with cubic-bezier(0.42, 0, 0.58, 1); smoothstep is the same
-    // shape to the eye and needs no solver here.
-    readonly property real wobbleK: {
-        const p = wobbleP;
-        if (p <= 0.0 || p >= 0.75)
-            return 0.0;
-        if (p < 0.125)
-            return p / 0.125;
-        const q = (p - 0.125) / 0.625;
-        return 1.0 - q * q * (3.0 - 2.0 * q);
+    readonly property bool wobbles: Array.from(wordStr).length <= 20
+    readonly property var wobble: {
+        const e = root.elapsed;
+        if (!wobbles || !isLineActive || isLinePast || GameMode.enabled || e < 0.0 || e >= wobbleSecs)
+            return { tx: 0.0, sx: 1.0 };
+        const p = root.ease(e / wobbleSecs);
+        if (p < 0.125) {
+            const k = p / 0.125;
+            return { tx: 0.05 * k, sx: 1.0 + 0.025 * k };
+        }
+        if (p < 0.75) {
+            const k = root.easeInOut((p - 0.125) / 0.625);
+            return { tx: 0.05 - 0.05 * k, sx: 1.025 - 0.025 * k };
+        }
+        return { tx: 0.0, sx: 1.0 };
     }
     readonly property real em: fontPointSize * 1.333
-    readonly property real wobbleX: 0.05 * em * wobbleK
-    readonly property real wobbleScaleX: 1.0 + 0.025 * wobbleK
+    readonly property real wobbleX: wobble.tx * em
+    readonly property real wobbleScaleX: wobble.sx
 
     // ---- letter wave: each letter crests as the sweep reaches it and settles after
     // (`letter_waves` / `letter_float`, wave.secs 0.9, crest 0.05 em, settle 0.02 em,
@@ -107,16 +162,15 @@ Item {
         const s = wordStr;
         if (!s)
             return [];
-        if (/[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(s))
+        if (/[\u0590-\u08FF\u1800-\u18AF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(s))
             return [];
-        const a = Array.from(s);
-        return a.length > 1 ? a : [];
+        return Array.from(s);
     }
     readonly property bool splitLetters: chars.length > 0
 
     function letterWave(i: int): var {
         const n = chars.length;
-        const d = Math.max(endTime - startTime, 0.0);
+        const d = wordDur;
         const sd = d * 1.6;
         const lead = d * 0.1;
         const rise = waveSecs * 0.4;
@@ -135,21 +189,20 @@ Item {
     function letterLook(i: int): var {
         if (!isLineActive || isLinePast || GameMode.enabled)
             return { lift: 0.0, scale: 1.0 };
-        const e = currentTime - startTime;
+        const e = root.elapsed;
         if (e < 0.0)
             return { lift: 0.0, scale: 1.0 };
         const w = letterWave(i);
-        const p = Math.min(1.0, (e - w[0]) / Math.max(w[1], 0.001));
-        if (p <= 0.0)
+        const pp = (e - w[0]) / Math.max(w[1], 0.001);
+        if (pp < 0.0)
             return { lift: 0.0, scale: 1.0 };
+        const p = Math.min(pp, 1.0);
         const peak = longWord ? waveEmphasis : 1.0;
         if (p < 0.4) {
-            const t = p / 0.4;
-            const k = t * t * (3.0 - 2.0 * t);
+            const k = root.easeInOut(p / 0.4);
             return { lift: waveCrest * k, scale: 1.0 + (peak - 1.0) * k };
         }
-        const t = (p - 0.4) / 0.6;
-        const k = 1.0 - (1.0 - t) * (1.0 - t);
+        const k = root.easeOut((p - 0.4) / 0.6);
         return {
             lift: waveCrest + (waveSettle - waveCrest) * k,
             scale: peak + (1.0 - peak) * k
@@ -168,36 +221,8 @@ Item {
         return out;
     }
 
-    readonly property real wordLiftY: {
-        if (!wordLiftEnabled || !isLineActive || isLinePast || GameMode.enabled)
-            return 0;
-        if (currentTime <= startTime)
-            return 0;
-        // Analytic per-frame curve (as the viewer does for its rise): ease up while the
-        // word is being sung, then settle over 0.18 s once it ends. No property
-        // animation, so there is no stepped or springy jump at the end of a word.
-        const dur = Math.max(0.001, endTime - startTime);
-        const p = Math.min(1.0, (currentTime - startTime) / dur);
-        const up = p * p * (3.0 - 2.0 * p);
-        const over = Math.max(0.0, currentTime - endTime);
-        const settle = Math.min(1.0, over / 0.18);
-        const settleE = 1.0 - (1.0 - settle) * (1.0 - settle);
-        const amp = 2.8 + (1.0 - 2.8) * settleE;
-        return -amp * up * lyricsScale;
-    }
-    readonly property real sweepScale: {
-        if (!wordLiftEnabled || !isLineActive || isLinePast || GameMode.enabled)
-            return 1.0;
-        if (currentTime <= startTime)
-            return 1.0;
-        const dur = Math.max(0.001, endTime - startTime);
-        const p = Math.min(1.0, (currentTime - startTime) / dur);
-        // Smooth in/out swell across the sung word instead of a hard 1.032 step.
-        const swell = Math.sin(Math.PI * p);
-        return 1.0 + 0.032 * swell * swell;
-    }
-
-    implicitWidth: wordMetrics.advanceWidth(wordStr) + 2 + (trailingSpace ? Math.max(0, trailingGapPx - 1) : 0)
+    readonly property real glyphWidth: wordMetrics.advanceWidth(wordStr)
+    implicitWidth: glyphWidth + 2 + (trailingSpace ? Math.max(0, trailingGapPx - 1) : 0)
     implicitHeight: measureWord.implicitHeight
     width: implicitWidth
     height: implicitHeight
@@ -228,11 +253,8 @@ Item {
     Item {
         id: wordBox
 
-        y: root.wordLiftY
         width: root.implicitWidth
         height: root.implicitHeight
-        scale: root.sweepScale
-        transformOrigin: Item.Center
         transform: [
             Translate {
                 x: root.wobbleX
@@ -243,6 +265,27 @@ Item {
                 xScale: root.wobbleScaleX
             }
         ]
+
+        // Whole-word fallback for bidi/joining scripts: one gradient across the word.
+        layer.enabled: root.isSweeping && !root.splitLetters && width > 0 && height > 0
+        layer.smooth: true
+        layer.effect: ShaderEffect {
+            property var source: null
+            property real progress: root.sweepP
+            property real feather: 0.08
+            // Map the gradient's word-width fractions into this painted box's
+            // coordinate space (painted box adds 1 px padding on each side).
+            property real xs: (1.0 + root.sweepStart * root.glyphWidth) / Math.max(1.0, wordBox.width)
+            property real xe: (1.0 + root.sweepEnd * root.glyphWidth) / Math.max(1.0, wordBox.width)
+            property real cuts: 1.0
+            property real glowBoost: 0.0
+            property color activeColor: root.activeColor
+            property color unsungColor: root.unsungColor
+            property color glowColor: root.glowColor
+
+            blending: true
+            fragmentShader: Qt.resolvedUrl("../../../assets/shaders/karaokeword.frag.qsb")
+        }
 
         // Per-letter row: lets each letter bob and swell on its own wave.
         Repeater {
@@ -264,7 +307,26 @@ Item {
                 font.italic: root.isBackground
                 topPadding: 1
                 bottomPadding: 1
-                color: (root.isLineActive && (root.isSweeping || root.progress >= 0.998)) ? root.activeColor : root.unsungColor
+                color: root.currentColor
+                layer.enabled: root.isSweeping && width > 0 && height > 0
+                layer.smooth: true
+                layer.effect: ShaderEffect {
+                    property var source: null
+                    property real progress: root.sweepP
+                    property real feather: 0.08
+                    // Viewer gradient in letter-index space: X = letter + x/width,
+                    // thresholds at sweepStart×letters .. sweepEnd×letters.
+                    property real xs: root.sweepStart * root.chars.length - index
+                    property real xe: root.sweepEnd * root.chars.length - index
+                    property real cuts: 1.0
+                    property real glowBoost: 0.0
+                    property color activeColor: root.activeColor
+                    property color unsungColor: root.unsungColor
+                    property color glowColor: root.glowColor
+
+                    blending: true
+                    fragmentShader: Qt.resolvedUrl("../../../assets/shaders/karaokeword.frag.qsb")
+                }
                 transform: [
                     Translate {
                         y: -(letterText.look.lift ?? 0) * root.em
@@ -302,31 +364,11 @@ Item {
             // painted opaque activeColor while the band crosses it and stays lit for the
             // rest of its active line, then falls back to the plain unsung tone once the
             // line is past (a translucent source would be multiplied twice by the shader).
-            color: (root.isLineActive && (root.isSweeping || root.progress >= 0.998)) ? root.activeColor : root.unsungColor
+            color: root.currentColor
 
             Behavior on color {
                 enabled: false
             }
-        }
-
-        layer.enabled: root.isSweeping && wordBox.width > 0 && wordBox.height > 0
-        layer.smooth: true
-        layer.effect: ShaderEffect {
-            property var source: null
-            property real progress: root.progress
-            property real feather: Math.max(0.06, Math.min(0.24, 14.0 / Math.max(24.0, wordBox.width)))
-            // The shader also declares an explicit cut band for callers that pass ramp
-            // fractions; this renderer drives the sweep by progress, so keep cuts off.
-            property real xs: 0.0
-            property real xe: 1.0
-            property real cuts: 0.0
-            property real glowBoost: root.isBackground ? root.glowBoost * 0.5 : root.glowBoost
-            property color activeColor: root.activeColor
-            property color unsungColor: root.unsungColor
-            property color glowColor: root.glowColor
-
-            blending: true
-            fragmentShader: Qt.resolvedUrl("../../../assets/shaders/karaokeword.frag.qsb")
         }
     }
 }

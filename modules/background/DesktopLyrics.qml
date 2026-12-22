@@ -175,6 +175,66 @@ Item {
     property real previewPosition: 0
     property int _lastScrolledIndex: 0
     property bool _needsSnapScroll: true
+    // Viewer scroll model: contentY jumps to the target and each line eases from
+    // where it was with its own duration (scroll_duration) and SCROLL_EASE.
+    property bool _scrollActive: false
+    property real _scrollFrom: 0
+    property real _scrollTo: 0
+    property real _scrollDelta: 0
+    property int _scrollIndex: -1
+    property real _scrollStartMs: 0
+    property real scrollClockMs: 0
+
+    function bezierScroll(x: real): real {
+        if (x <= 0.0)
+            return 0.0;
+        if (x >= 1.0)
+            return 1.0;
+        function curve(t: real, a: real, b: real): real {
+            const u = 1.0 - t;
+            return 3.0 * u * u * t * a + 3.0 * u * t * t * b + t * t * t;
+        }
+        let t = x;
+        for (let i = 0; i < 8; i++) {
+            const e = curve(t, 0.86, 0.2) - x;
+            if (Math.abs(e) < 1e-6)
+                return curve(t, 0.0, 1.0);
+            const u = 1.0 - t;
+            const d = 3.0 * u * u * 0.86 + 6.0 * u * t * (0.2 - 0.86) + 3.0 * t * t * (1.0 - 0.2);
+            if (Math.abs(d) < 1e-6)
+                break;
+            t = Math.max(0.0, Math.min(1.0, t - e / d));
+        }
+        let lo = 0.0;
+        let hi = 1.0;
+        t = x;
+        for (let i = 0; i < 40; i++) {
+            const v = curve(t, 0.86, 0.2);
+            if (Math.abs(v - x) < 1e-6)
+                break;
+            if (v < x)
+                lo = t;
+            else
+                hi = t;
+            t = (lo + hi) * 0.5;
+        }
+        return curve(t, 0.0, 1.0);
+    }
+    function scrollDurationMs(rel: int): real {
+        const i = Math.abs(rel);
+        const above = (rel < 0 && root._scrollDelta >= 0) || (rel > 0 && root._scrollDelta < 0);
+        if (above)
+            return 750.0 + Math.min(i, 6) * 20.0;
+        return 750.0 + Math.log(i + 2.0) * 80.0 + (i + 1) * 20.0;
+    }
+    function scrollOffsetFor(index: int): real {
+        if (!root._scrollActive || root._scrollDelta === 0)
+            return 0;
+        const rel = index - root._scrollIndex;
+        const d = root.scrollDurationMs(rel);
+        const p = Math.max(0.0, Math.min(1.0, (root.scrollClockMs - root._scrollStartMs) / d));
+        return root._scrollDelta * (1.0 - root.bezierScroll(p));
+    }
     property real _lastRawMprisPos: -1
     // Consecutive position reports behind the clock (a slow seek back, not a late reading).
     property int _behindCount: 0
@@ -184,7 +244,7 @@ Item {
     readonly property real playbackRate: (typeof Players.active?.rate === "number" && isFinite(Players.active.rate)) ? Players.active.rate : 1.0
     readonly property bool showingPreview: popoverOpen && !Lyrics.hasLyrics && !Lyrics.loading
     readonly property bool showingEditPlaceholder: editUnlocked && !popoverOpen && !Lyrics.hasLyrics && !Lyrics.loading
-    readonly property bool shouldDisplay: (hasDisplayContent || Lyrics.loading || showingEditPlaceholder) && !shouldHide
+    readonly property bool shouldDisplay: (hasDisplayContent || showingEditPlaceholder) && !shouldHide
     // Word-timed lyrics are shown 150 ms ahead of the clock and line-timed ones 115 ms
     // (ytm-rs RICHSYNC_OFFSET / LINE_OFFSET): the voice lands on the lit word instead of
     // a frame after it.
@@ -364,17 +424,18 @@ Item {
             let lineGroups = groups;
             if (!isWord && curText !== "") {
                 // Line-synced lyrics carry no word stamps: light the words in turn, 50 ms
-                // apart from the line's stamp, so the line reads word by word instead of
-                // sweeping as one block.
+                // apart from the line's stamp (`blyrics-line-synced-animation-delay`), with
+                // zero duration so each fades its lit copy in instead of sweeping.
                 const pieces = String(curText).split(/\s+/).filter(w => w !== "");
-                if (pieces.length > 1) {
+                if (pieces.length > 0) {
                     const synth = [];
                     for (let k = 0; k < pieces.length; k++) {
                         const at = curTime + k * 0.05;
                         synth.push({
                             text: pieces[k],
                             start: at,
-                            end: at + 0.12,
+                            end: at,
+                            lineSynced: true,
                             trailingSpace: k + 1 < pieces.length,
                             syllables: []
                         });
@@ -531,19 +592,22 @@ Item {
         const snapNow = GameMode.enabled || root._needsSnapScroll || Math.abs(targetIdx - root._lastScrolledIndex) > 4;
 
         if (snapNow) {
-            if (scrollAnim.running)
-                scrollAnim.stop();
+            root._scrollActive = false;
             lyricsFlick.contentY = desiredY;
             root._needsSnapScroll = false;
         } else if (Math.abs(lyricsFlick.contentY - desiredY) <= 0.5) {
-            if (scrollAnim.running)
-                scrollAnim.stop();
+            if (!root._scrollActive)
+                lyricsFlick.contentY = desiredY;
+        } else if (!root._scrollActive || Math.abs(root._scrollTo - desiredY) > 0.5) {
+            const fromY = lyricsFlick.contentY;
+            root._scrollActive = true;
+            root._scrollFrom = fromY;
+            root._scrollTo = desiredY;
+            root._scrollDelta = desiredY - fromY;
+            root._scrollIndex = targetIdx;
+            root._scrollStartMs = Date.now();
+            root.scrollClockMs = root._scrollStartMs;
             lyricsFlick.contentY = desiredY;
-        } else if (!scrollAnim.running || Math.abs(scrollAnim.to - desiredY) > 0.5) {
-            scrollAnim.stop();
-            scrollAnim.from = lyricsFlick.contentY;
-            scrollAnim.to = desiredY;
-            scrollAnim.start();
         }
         root._lastScrolledIndex = targetIdx;
     }
@@ -629,13 +693,11 @@ Item {
         }
     }
 
-    NumberAnimation {
-        id: scrollAnim
-
-        target: lyricsFlick
-        property: "contentY"
-        duration: Tokens.anim.durations.expressiveDefaultSpatial
-        easing: Tokens.anim.emphasizedDecel
+    Timer {
+        interval: 16
+        repeat: true
+        running: root._scrollActive
+        onTriggered: root.scrollClockMs = Date.now()
     }
 
     FrameAnimation {
@@ -645,6 +707,7 @@ Item {
             && (root.showingPreview || ((Players.active?.isPlaying ?? false) && Lyrics.hasLyrics))
 
         onTriggered: {
+            root.scrollClockMs = Date.now();
             const dt = Math.min(0.1, Math.max(0, frameTime));
             if (root.showingPreview) {
                 root.previewPosition = (root.previewPosition + dt) % 10.0;
@@ -953,6 +1016,9 @@ Item {
                             width: linesCol.width
                             implicitHeight: Math.max(1, isInst ? dotsLoader.implicitHeight : lineLoader.implicitHeight)
                             height: implicitHeight
+                            transform: Translate {
+                                y: root.scrollOffsetFor(index)
+                            }
                             opacity: visibleInSlot
                                 ? (root.effectiveLineCount === 1 && root.activeDisplayIndex < 0 ? 0.60 : 1.0)
                                 : 0.0

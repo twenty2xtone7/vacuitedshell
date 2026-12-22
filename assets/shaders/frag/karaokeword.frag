@@ -31,31 +31,22 @@ void main() {
     }
 
     float fill;
-    float edge;
-    float f;
     if (ubuf.cuts > 0.5) {
-        // The band is the sweep's own width (1/10 of a word), so a short and a long
-        // word keep the same soft edge and only the travel differs.
+        // The viewer's lit gradient: linear ramp between the ramp edges, alpha 1
+        // left of `xs` and 0 right of `xe` (band width 1/10 of the word).
         float lo = ubuf.xs;
         float hi = ubuf.xe;
         if (hi - lo < 1e-3)
             hi = lo + 1e-3;
-        f = clamp((hi - lo) * 0.5, 0.004, 0.5);
-        edge = lo;
-        fill = 1.0 - smoothstep(lo, hi, qt_TexCoord0.x);
+        fill = clamp((hi - qt_TexCoord0.x) / (hi - lo), 0.0, 1.0);
     } else {
-        f = clamp(ubuf.feather, 0.02, 0.35);
-        edge = mix(-f, 1.0 + f, ubuf.progress);
-        fill = 1.0 - smoothstep(edge - f, edge + f, qt_TexCoord0.x);
+        float f = clamp(ubuf.feather, 0.02, 0.35);
+        float edge = mix(-f, 1.0 + f, ubuf.progress);
+        fill = clamp((edge + f - qt_TexCoord0.x) / (2.0 * f), 0.0, 1.0);
     }
 
-    // Subtle leading-edge shimmer right across the active sweep frontier
-    float distToEdge = abs(qt_TexCoord0.x - edge);
-    float leadGlow = exp(-pow(distToEdge / max(f * 1.15, 0.04), 2.0)) * ubuf.glowBoost;
-
     vec4 baseCol = mix(ubuf.unsungColor, ubuf.activeColor, fill);
-    vec3 rgb = clamp(baseCol.rgb + ubuf.glowColor.rgb * leadGlow * 0.45, 0.0, 1.0);
     float outAlpha = clamp(a * baseCol.a * ubuf.qt_Opacity, 0.0, 1.0);
 
-    fragColor = vec4(rgb * outAlpha, outAlpha);
+    fragColor = vec4(baseCol.rgb * outAlpha, outAlpha);
 }

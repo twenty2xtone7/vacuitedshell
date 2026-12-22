@@ -128,6 +128,62 @@ Item {
         );
     }
 
+    // Reference glow: `drop-shadow(0 0 0.8rem)` on each lit word, radius decaying
+    // from 12.8 to 0 over max(1.2× word duration, 1.2 s) through cubic-bezier(0.25,0.1,0.25,1).
+    // The line's MultiEffect uses the strongest live word glow.
+    function easeBezier(x: real, x1: real, y1: real, x2: real, y2: real): real {
+        if (x <= 0.0)
+            return 0.0;
+        if (x >= 1.0)
+            return 1.0;
+        function curve(t: real, a: real, b: real): real {
+            const u = 1.0 - t;
+            return 3.0 * u * u * t * a + 3.0 * u * t * t * b + t * t * t;
+        }
+        let t = x;
+        for (let i = 0; i < 8; i++) {
+            const e = curve(t, x1, x2) - x;
+            if (Math.abs(e) < 1e-6)
+                return curve(t, y1, y2);
+            const u = 1.0 - t;
+            const d = 3.0 * u * u * x1 + 6.0 * u * t * (x2 - x1) + 3.0 * t * t * (1.0 - x2);
+            if (Math.abs(d) < 1e-6)
+                break;
+            t = Math.max(0.0, Math.min(1.0, t - e / d));
+        }
+        let lo = 0.0;
+        let hi = 1.0;
+        t = x;
+        for (let i = 0; i < 40; i++) {
+            const v = curve(t, x1, x2);
+            if (Math.abs(v - x) < 1e-6)
+                break;
+            if (v < x)
+                lo = t;
+            else
+                hi = t;
+            t = (lo + hi) * 0.5;
+        }
+        return curve(t, y1, y2);
+    }
+    function ease(x: real): real { return easeBezier(x, 0.25, 0.1, 0.25, 1.0) }
+    readonly property real activeGlowRadius: {
+        if (!isActive || GameMode.enabled)
+            return 0.0;
+        let best = 0.0;
+        for (let i = 0; i < groups.length; i++) {
+            const g = groups[i];
+            const s = Number(g?.start ?? 0);
+            const d = Math.max(0.0, Number(g?.end ?? s) - s);
+            const dur = Math.max(1.2, d * 1.2);
+            const e = currentTime - s;
+            if (e < 0.0 || e >= dur)
+                continue;
+            best = Math.max(best, 12.8 * (1.0 - ease(e / dur)));
+        }
+        return best;
+    }
+
     function computeWrappedRows(groupList: var, metrics: FontMetrics, gapPx: real, availWidth: real, fam: string, pt: real, wt: int): var {
         // Reference font parameters explicitly so QML re-evaluates wrapping on font changes.
         if (!groupList || groupList.length === 0 || !fam || pt <= 0 || wt < 0 || availWidth <= 0)
@@ -204,22 +260,25 @@ Item {
             ? Math.min(0.42, 0.14 * Math.abs(root.distance))
             : 0.0
 
-        readonly property real inactiveScale1: Math.max(0.74, Math.min(0.92, root.inactivePointSize / Math.max(1, root.activePointSize)))
-        readonly property real targetScale: root.isActive ? 1.0 : (Math.abs(root.distance) === 1 ? inactiveScale1 : Math.max(0.68, inactiveScale1 - 0.05))
+        readonly property real inactiveScale1: 0.95
+        readonly property real targetScale: root.isActive ? 1.0 : 0.95
         readonly property bool hasGlowMode: root.glowStrength > 0.05
         readonly property real targetGlowOpacity: hasGlowMode ? Math.min(0.95, root.glowStrength * (root.stylePreset === "neon" ? 0.90 : 0.65)) : 0.0
         readonly property real targetGlowBlur: hasGlowMode ? Math.min(0.92, 0.34 + root.glowStrength * 0.50) : 0.0
+        readonly property real glowDecay: root.activeGlowRadius > 0.0 ? Math.min(1.0, root.activeGlowRadius / 12.8) : 0.0
         readonly property real idleShadowOpacity: root.textShadowEnabled ? Math.min(0.65, root.textShadowOpacity * (root.weActive ? 0.25 : 0.65)) : 0.0
         readonly property real idleShadowBlur: root.textShadowEnabled ? Math.max(0.15, Math.min(0.75, root.textShadowBlur * 0.65)) : 0.0
         readonly property real glowBlend: hasGlowMode ? focusProgress : 0.0
-        readonly property real effShadowOpacity: idleShadowOpacity * (1.0 - glowBlend) + targetGlowOpacity * glowBlend
-        readonly property real effShadowBlur: idleShadowBlur * (1.0 - glowBlend) + targetGlowBlur * glowBlend
+        readonly property real effShadowOpacity: idleShadowOpacity * (1.0 - glowBlend) + targetGlowOpacity * glowBlend * Math.min(1.0, glowDecay * 8.0)
+        readonly property real effShadowBlur: idleShadowBlur * (1.0 - glowBlend) + targetGlowBlur * glowBlend * glowDecay
         readonly property color effShadowColor: root.mixColor(Colours.palette.m3shadow, root.glowColor, glowBlend)
         readonly property real effShadowOffsetY: Math.round(2 * root.lyricsScale) * (1.0 - glowBlend)
         readonly property color blendedActiveColor: root.mixColor(root.inactiveColor, root.activeColor, focusProgress)
         readonly property color blendedUnsungColor: root.mixColor(root.inactiveColor, root.unsungColor, focusProgress)
 
-        y: GameMode.enabled ? 0 : (root.isActive ? 0 : (root.isPast ? -3 : 4) * root.lyricsScale)
+        // Reference viewer: no per-line vertical shift, rest scale 0.95 → 1 over
+        // 166 ms through cubic-bezier(0.25, 0.1, 0.25, 1).
+        y: 0
         width: parent.width
         implicitHeight: lineCol.implicitHeight
         height: implicitHeight
@@ -265,8 +324,9 @@ Item {
             enabled: !GameMode.enabled
 
             NumberAnimation {
-                duration: Tokens.anim.durations.expressiveDefaultSpatial
-                easing: Tokens.anim.emphasizedDecel
+                duration: 166
+                easing.type: Easing.Bezier
+                easing.bezierCurve: [0.25, 0.1, 0.25, 1.0]
             }
         }
 
@@ -340,6 +400,7 @@ Item {
                                     currentTime: root.currentTime
                                     isLineActive: root.isActive
                                     isLinePast: root.isPast
+                                    lineExitTime: root.lineEndTime
                                     fontFamily: root.fontFamily
                                     fontPointSize: root.activePointSize
                                     fontWeight: root.fontWeight
@@ -463,6 +524,7 @@ Item {
                                     currentTime: root.currentTime
                                     isLineActive: root.isActive
                                     isLinePast: root.isPast
+                                    lineExitTime: root.lineEndTime
                                     fontFamily: root.fontFamily
                                     fontPointSize: root.bgPointSize
                                     fontWeight: root.fontWeight
