@@ -11,12 +11,28 @@ import qs.modules.nexus
 Singleton {
     id: root
 
+    property var activeWindow: null
+
     function create(parent: Item, props: var): void {
-        nexusComp.createObject(parent ?? dummy, props);
+        if (root.activeWindow)
+            return;
+        const win = nexusComp.createObject(parent ?? dummy, props ?? {});
+        if (win)
+            root.activeWindow = win;
+    }
+
+    function toggle(): void {
+        if (root.activeWindow) {
+            const win = root.activeWindow;
+            root.activeWindow = null;
+            win.destroy();
+        } else {
+            root.create();
+        }
     }
 
     function openPage(pageIdx: int, subPageIdx: int): void {
-        nexusComp.createObject(dummy, {
+        root.activeWindow = nexusComp.createObject(dummy, {
             initialPageIdx: pageIdx,
             initialSubPageIdx: subPageIdx
         });
@@ -48,6 +64,8 @@ Singleton {
 
             onVisibleChanged: {
                 if (!visible) {
+                    if (root.activeWindow === win)
+                        root.activeWindow = null;
                     destroy();
                     gcTimer.restart();
                 }
@@ -73,6 +91,8 @@ Singleton {
                 nState.currentPageIdx: win.initialPageIdx
                 nState.pendingSubPageIdx: win.initialSubPageIdx
                 onClose: {
+                    if (root.activeWindow === win)
+                        root.activeWindow = null;
                     win.destroy();
                     gcTimer.restart();
                 }

@@ -18,8 +18,8 @@ Scope {
     CustomShortcut {
         // qmllint enable unresolved-type
         name: "nexus"
-        description: "Open nexus"
-        onPressed: WindowFactory.create()
+        description: "Toggle Nexus"
+        onPressed: WindowFactory.toggle()
     }
 
     // qmllint disable unresolved-type
