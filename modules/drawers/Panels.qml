@@ -248,9 +248,7 @@ Item {
         // The notch owns the top-centre slot for its initial second (and while it
         // shows persistent clock/media state); the pill takes over afterwards
         // and only when the dashboard cover opened it this session.
-        // Only show the pill for real lyrics: loading churn for a non-music video
-        // must not pop it open and slam it shut on every metadata tick.
-        active: DynLyricsConfig.enabled && Lyrics.hasLyrics && !root.notch.mediaHold && !root.notch.shouldBeActive
+        active: DynLyricsConfig.enabled && !root.notch.mediaHold && !root.notch.shouldBeActive
         // Ride on the dashboard's bottom edge so the pill is pushed down as the
         // dashboard expands, then sits at the top border when it is closed.
         y: Math.max(0, dashboard.y + dashboard.height + Tokens.spacing.small * (1 - dashboard.offsetScale))
