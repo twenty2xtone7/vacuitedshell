@@ -48,5 +48,5 @@ void main() {
     vec4 baseCol = mix(ubuf.unsungColor, ubuf.activeColor, fill);
     float outAlpha = clamp(a * baseCol.a * ubuf.qt_Opacity, 0.0, 1.0);
 
-    fragColor = vec4(baseCol.rgb * outAlpha, outAlpha);
+    fragColor = vec4(baseCol.rgb * a * ubuf.qt_Opacity, outAlpha);
 }
