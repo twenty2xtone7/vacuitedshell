@@ -552,6 +552,8 @@ Item {
                                 if (cmd.trim() !== "") {
                                     if (commandHistory.length === 0 || commandHistory[commandHistory.length - 1] !== cmd) {
                                         commandHistory.push(cmd);
+                                        if (commandHistory.length > 200)
+                                            commandHistory.shift();
                                         commandHistory = commandHistory; // Notify QML bindings
                                     }
                                 }
