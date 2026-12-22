@@ -760,8 +760,8 @@ verify_prereqs() {
 
     local qtver
     qtver="$(pkg-config --modversion Qt6Core 2>/dev/null || echo 0)"
-    if [ "$(printf '%s\n6.9\n' "$qtver" | sort -V | head -n1)" != "6.9" ]; then
-        die "Qt $qtver found, but Qt >= 6.9 is required."
+    if [ "$(printf '%s\n6.10\n' "$qtver" | sort -V | head -n1)" != "6.10" ]; then
+        die "Qt $qtver found, but Qt >= 6.10 is required."
     fi
 
     find_qsb >/dev/null 2>&1 || warn "Qt 'qsb' tool not found; stale standalone .frag shaders cannot be recompiled."
@@ -822,12 +822,16 @@ install_cli() {
     [ "$WITH_OPTIONAL" -eq 1 ] && args+=(--with-optional)
     [ "$DRY_RUN" -eq 1 ] && args+=(--dry-run)
 
-    if [ -f "$SCRIPT_DIR/../cli/install.sh" ]; then
+    if [ -f "$SCRIPT_DIR/../cli/install.sh" ] && [ -f "$SCRIPT_DIR/../cli/CMakeLists.txt" ] && [ -f "$SCRIPT_DIR/../cli/src/main.cpp" ]; then
         cli_dir="$(cd -P "$SCRIPT_DIR/../cli" && pwd -P)"
     else
         info "Fetching the vacuited CLI into $CLI_CLONE_DIR..."
         if [ -d "$CLI_CLONE_DIR/.git" ]; then
-            run git -C "$CLI_CLONE_DIR" pull --ff-only || warn "Could not update cached CLI clone; using existing checkout."
+            if ! run git -C "$CLI_CLONE_DIR" pull --ff-only; then
+                warn "Could not fast-forward cached CLI clone; re-cloning fresh copy..."
+                run rm -rf "$CLI_CLONE_DIR"
+                run git clone "$CLI_REPO_URL" "$CLI_CLONE_DIR"
+            fi
         else
             run mkdir -p "$(dirname "$CLI_CLONE_DIR")"
             run git clone "$CLI_REPO_URL" "$CLI_CLONE_DIR"
@@ -853,7 +857,11 @@ if [ "$QML_ONLY" -eq 0 ]; then
         info "Updating vacuited CLI (--update-cli)..."
         install_cli
     elif command -v caelestia >/dev/null 2>&1; then
-        if caelestia hardware -h >/dev/null 2>&1 && caelestia wallpaper set -h >/dev/null 2>&1; then
+        _cli_ver="$(caelestia -v 2>/dev/null || true)"
+        _cli_wp_help="$(caelestia wallpaper -h 2>/dev/null || true)"
+        if caelestia hardware -h >/dev/null 2>&1 \
+            && grep -q '^caelestia-lib ' <<<"$_cli_ver" \
+            && grep -qE '^[[:space:]]+set[[:space:]]' <<<"$_cli_wp_help"; then
             log "vacuited CLI v2 found: $(command -v caelestia)"
         elif caelestia hardware -h >/dev/null 2>&1; then
             warn "Found legacy Python v1 vacuited-cli ($(command -v caelestia)). Shell v2 requires the C++ v2 CLI."
