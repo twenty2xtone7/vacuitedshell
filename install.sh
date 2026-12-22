@@ -981,6 +981,7 @@ detect_git_meta() {
 
 if [ "$QML_ONLY" -eq 0 ]; then
     detect_git_meta
+    VERSION="2.6.0"
 
     # Obsolete per-module libraries from older layouts
     LEGACY_LIBS=(
