@@ -21,28 +21,44 @@ Singleton {
     property bool available: true
 
     property int _pending: -1  // queued temperature for when ipcProc is busy
+    property bool _wantDaemon: false
+    readonly property string _socketPath: `${Quickshell.env("XDG_RUNTIME_DIR") || ""}/hypr/${Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || ""}/.hyprsunset.sock`
+
+    function _launchDaemon(): void {
+        daemonProc.command = ["hyprsunset", "-t", sunsetAdapter.temperature.toString()];
+        daemonProc.running = true;
+    }
+
+    function _ensureDaemon(): void {
+        if (!root.available || !sunsetAdapter.active)
+            return;
+        if (daemonProc.running) {
+            _sendIpc(sunsetAdapter.temperature);
+            return;
+        }
+        root._wantDaemon = true;
+        if (cleanupProc.running)
+            return;
+        cleanupProc.running = true;
+    }
 
     function start(temp): void {
         if (temp !== undefined && temp !== null)
             sunsetAdapter.temperature = temp;
         sunsetAdapter.active = true;
         _save();
-        if (daemonProc.running) {
-            // Daemon already up — just update temperature via IPC (no flicker)
-            _sendIpc(sunsetAdapter.temperature);
-        } else {
-            // Start daemon with correct temperature baked in
-            daemonProc.command = ["hyprsunset", "-t", sunsetAdapter.temperature.toString()];
-            daemonProc.running = true;
-        }
+        _ensureDaemon();
     }
 
     function stop(): void {
         sunsetAdapter.active = false;
         sunsetStore.writeAdapter();
         _pending = -1;
+        root._wantDaemon = false;
         ipcProc.running = false;
         daemonProc.running = false;  // killing daemon resets gamma to identity automatically
+        if (!cleanupProc.running)
+            cleanupProc.running = true; // also clear an orphaned/unmanaged hyprsunset
     }
 
     function toggle(temp): void {
@@ -81,12 +97,7 @@ Singleton {
     function _syncDaemon(): void {
         if (!root.available || !sunsetAdapter.active)
             return;
-        if (daemonProc.running) {
-            _sendIpc(sunsetAdapter.temperature);
-        } else {
-            daemonProc.command = ["hyprsunset", "-t", sunsetAdapter.temperature.toString()];
-            daemonProc.running = true;
-        }
+        _ensureDaemon();
     }
 
     function _save(): void {
@@ -135,15 +146,33 @@ Singleton {
         }
     }
 
+    // A stale/orphaned hyprsunset (or one started outside the shell) keeps the
+    // IPC socket bound and makes a fresh daemon exit immediately. Clear both
+    // before launching the managed daemon.
+    Process {
+        id: cleanupProc
+        command: ["sh", "-c", 'pkill -x hyprsunset 2>/dev/null || true; i=0; while pgrep -x hyprsunset >/dev/null 2>&1 && [ "$i" -lt 60 ]; do sleep 0.05; i=$((i + 1)); done; pkill -9 -x hyprsunset 2>/dev/null || true; rm -f -- "$1"', "sh", root._socketPath]
+
+        onExited: code => { // qmllint disable signal-handler-parameters
+            if (root._wantDaemon && root.available && sunsetAdapter.active) {
+                root._wantDaemon = false;
+                root._launchDaemon();
+            } else {
+                root._wantDaemon = false;
+            }
+        }
+    }
+
     // Long-running daemon — holds gamma control for the session
     Process {
         id: daemonProc
-        stdout: StdioCollector {}
+        stdout: StdioCollector { id: daemonOut }
         stderr: StdioCollector { id: daemonErr }
 
         onExited: code => { // qmllint disable signal-handler-parameters
             if (code !== 0 && sunsetAdapter.active) {
-                console.error("[HyprSunset] daemon crashed: " + daemonErr.text);
+                const detail = (daemonErr.text || daemonOut.text || "").trim();
+                console.error("[HyprSunset] daemon crashed: " + detail);
                 sunsetAdapter.active = false;
                 sunsetStore.writeAdapter();
             }
