@@ -45,6 +45,7 @@ CHECK_CACHE_PATH = CACHE_DIR / "check-cache.json"
 UPDATE_LOCK_PATH = CACHE_DIR / "update.lock"
 UPDATE_PID_PATH = CACHE_DIR / "update.pid"
 BUILD_DIR = CACHE_HOME / "vacuited" / "shell-build"
+CLI_BUILD_DIR = CACHE_HOME / "vacuited" / "cli-build"
 
 SHELL_REPO_SLUG = "vacuited/shell"
 CLI_REPO_SLUG = "vacuited/cli"
@@ -845,6 +846,7 @@ def _check_cancelled() -> None:
 
 def detect_installed_cli_version() -> str:
     caelestia_bin = shutil.which("caelestia")
+    out = ""
     if caelestia_bin:
         try:
             out = subprocess.check_output(
@@ -858,18 +860,44 @@ def detect_installed_cli_version() -> str:
                 return m.group(1)
         except (OSError, subprocess.SubprocessError):
             pass
+    if "caelestia-lib " in out:
+        return ""
     try:
-        out = subprocess.check_output(
+        py_out = subprocess.check_output(
             [sys.executable, "-c", 'import importlib.metadata; print(importlib.metadata.version("caelestia"))'],
             stderr=subprocess.DEVNULL,
             text=True,
             timeout=5,
         ).strip()
-        if out and out != "0.0.0":
-            return out
+        if py_out and py_out != "0.0.0":
+            return py_out
     except (OSError, subprocess.SubprocessError):
         pass
     return ""
+
+
+def reset_cmake_build_if_mismatched(build_dir: Path, source_dir: Path, component: str) -> None:
+    cmake_cache = build_dir / "CMakeCache.txt"
+    if not cmake_cache.is_file():
+        return
+    try:
+        cache_lines = cmake_cache.read_text(encoding="utf-8", errors="ignore").splitlines()
+        expected_lines = {
+            f"CMAKE_HOME_DIRECTORY:INTERNAL={source_dir.resolve()}",
+            f"CMAKE_HOME_DIRECTORY:INTERNAL={source_dir}",
+        }
+        if not any(line in cache_lines for line in expected_lines):
+            emit_log(
+                f"Resetting CMake build directory ({build_dir.name}) for managed updater source...",
+                "info",
+                component,
+            )
+            if build_dir.is_symlink():
+                build_dir.unlink()
+            else:
+                shutil.rmtree(build_dir)
+    except OSError:
+        pass
 
 
 def run_streamed(
@@ -1410,10 +1438,21 @@ def cmd_update(args: argparse.Namespace) -> int:
             if missing_v2_deps:
                 tape_name = detect_active_tape_name()
                 dep_str = ", ".join(missing_v2_deps)
-                if (SHELL_CACHE / "install.sh").is_file():
+                shell_cache_inst = SHELL_CACHE / "install.sh"
+                shell_cache_is_v2 = False
+                if shell_cache_inst.is_file():
+                    try:
+                        inst_txt = shell_cache_inst.read_text(encoding="utf-8", errors="ignore")
+                        shell_cache_is_v2 = "caelestia-lib" in inst_txt and "--update-cli" in inst_txt
+                    except OSError:
+                        pass
+                if shell_cache_is_v2:
                     upgrade_cmd = f"cd {shlex.quote(str(SHELL_CACHE))} && ./install.sh --update-cli"
                 else:
-                    upgrade_cmd = "git clone https://github.com/vacuited/shell.git /tmp/vacuited-shell && cd /tmp/vacuited-shell && ./install.sh --update-cli"
+                    upgrade_cmd = (
+                        f"rm -rf /tmp/vacuited-shell && git clone {shlex.quote(SHELL_REPO_URL)} /tmp/vacuited-shell "
+                        "&& cd /tmp/vacuited-shell && ./install.sh --update-cli"
+                    )
                 if tape_name:
                     upgrade_cmd += f" --tapes --tape-name {shlex.quote(tape_name)}"
                 emit(
@@ -1454,6 +1493,7 @@ def cmd_update(args: argparse.Namespace) -> int:
                         return
                     cli_err_lines.append(stripped)
 
+            reset_cmake_build_if_mismatched(CLI_BUILD_DIR, CLI_CACHE, component="cli")
             rc = run_streamed(
                 ["bash", str(CLI_CACHE / "install.sh"), "--yes", "--skip-deps", "--no-path"],
                 cwd=CLI_CACHE,
@@ -1500,7 +1540,10 @@ def cmd_update(args: argparse.Namespace) -> int:
                 emit_progress("Syncing Shell repository", 25 if do_cli else 12, "shell")
                 shell_head = sync_git_cache(SHELL_REPO_URL, SHELL_CACHE, depth=50, component="shell")
             _, tag_ver = read_repo_meta(SHELL_CACHE)
-            shell_ver = tag_ver or meta.get("shell", {}).get("version") or "1.0.0"
+            meta_ver = str(meta.get("shell", {}).get("version") or "").lstrip("v")
+            if not re.fullmatch(r"\d+(?:\.\d+){1,3}", meta_ver):
+                meta_ver = ""
+            shell_ver = tag_ver or meta_ver or "1.0.0"
 
             do_plugin = decide_plugin_rebuild(args.plugin_rebuild, args.force_rebuild, meta, check_cache)
             emit_log(
@@ -1514,16 +1557,7 @@ def cmd_update(args: argparse.Namespace) -> int:
             if do_plugin:
                 _check_cancelled()
                 qt_qml_dir = detect_qt_qml_dir()
-                cmake_cache = BUILD_DIR / "CMakeCache.txt"
-                if cmake_cache.is_file():
-                    try:
-                        cache_text = cmake_cache.read_text(encoding="utf-8", errors="ignore")
-                        expected_line = f"CMAKE_HOME_DIRECTORY:INTERNAL={SHELL_CACHE}"
-                        if expected_line not in cache_text:
-                            emit_log("Resetting CMake build directory for managed updater source...", "info", "shell")
-                            shutil.rmtree(BUILD_DIR)
-                    except OSError:
-                        pass
+                reset_cmake_build_if_mismatched(BUILD_DIR, SHELL_CACHE, component="shell")
 
                 BUILD_DIR.mkdir(parents=True, exist_ok=True)
                 emit_progress("Configuring C++ plugin (CMake)", 34, "shell")
@@ -1809,7 +1843,7 @@ def cmd_sync_system(_args: argparse.Namespace) -> int:
             term_cmd = f"cd {shlex.quote(str(SHELL_CACHE))} && ./install.sh --skip-deps --skip-cli{tape_args}"
         else:
             term_cmd = (
-                f"git clone --depth 1 {shlex.quote(SHELL_REPO_URL)} /tmp/vacuited-shell "
+                f"rm -rf /tmp/vacuited-shell && git clone --depth 1 {shlex.quote(SHELL_REPO_URL)} /tmp/vacuited-shell "
                 f"&& cd /tmp/vacuited-shell && ./install.sh --skip-deps --skip-cli{tape_args}"
             )
 

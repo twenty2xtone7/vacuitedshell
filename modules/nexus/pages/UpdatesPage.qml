@@ -713,7 +713,7 @@ PageBase {
                                     : Colours.palette.onSecondaryContainer
                                 text: {
                                     if (!card.isShell)
-                                        return qsTr("Rootless wheel");
+                                        return qsTr("C++ binary");
                                     if (card.info?.needsPluginRebuild)
                                         return qsTr("Plugin rebuild · auth");
                                     return qsTr("Fast QML");

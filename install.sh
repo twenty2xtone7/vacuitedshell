@@ -278,7 +278,9 @@ detect_hp_victus() {
 
 is_tape_active() {
     command -v tapes >/dev/null 2>&1 || return 1
-    tapes status 2>/dev/null | grep -qiFx "Tape name: $TAPE_NAME"
+    local _tapes_out=""
+    _tapes_out="$(tapes status 2>/dev/null || true)"
+    grep -qiFx "Tape name: $TAPE_NAME" <<<"$_tapes_out"
 }
 
 run_interactive_menu() {
@@ -827,16 +829,30 @@ install_cli() {
     else
         info "Fetching the vacuited CLI into $CLI_CLONE_DIR..."
         if [ -d "$CLI_CLONE_DIR/.git" ]; then
-            if ! run git -C "$CLI_CLONE_DIR" pull --ff-only; then
-                warn "Could not fast-forward cached CLI clone; re-cloning fresh copy..."
+            local _cli_origin="" _cli_branch="" _norm_origin="" _norm_repo=""
+            _cli_origin="$(git -C "$CLI_CLONE_DIR" remote get-url origin 2>/dev/null || true)"
+            _cli_branch="$(git -C "$CLI_CLONE_DIR" symbolic-ref --short -q HEAD 2>/dev/null || true)"
+            _norm_origin="${_cli_origin%/}"; _norm_origin="${_norm_origin%.git}"
+            _norm_repo="${CLI_REPO_URL%/}"; _norm_repo="${_norm_repo%.git}"
+            if [ "$_norm_origin" != "$_norm_repo" ] || [ "$_cli_branch" != "main" ] || ! run git -C "$CLI_CLONE_DIR" pull --ff-only; then
+                warn "Cached CLI clone is stale, detached, on another branch/remote, or diverged; re-cloning fresh copy..."
                 run rm -rf "$CLI_CLONE_DIR"
                 run git clone "$CLI_REPO_URL" "$CLI_CLONE_DIR"
             fi
         else
+            if [ -e "$CLI_CLONE_DIR" ] || [ -L "$CLI_CLONE_DIR" ]; then
+                warn "Removing incomplete cached CLI directory $CLI_CLONE_DIR before cloning..."
+                run rm -rf "$CLI_CLONE_DIR"
+            fi
             run mkdir -p "$(dirname "$CLI_CLONE_DIR")"
             run git clone "$CLI_REPO_URL" "$CLI_CLONE_DIR"
         fi
         cli_dir="$CLI_CLONE_DIR"
+    fi
+    local cli_build_dir="${CACHE_HOME}/vacuited/cli-build"
+    if [ -f "$cli_build_dir/CMakeCache.txt" ] && ! grep -qxF "CMAKE_HOME_DIRECTORY:INTERNAL=$cli_dir" "$cli_build_dir/CMakeCache.txt"; then
+        info "Resetting CMake build directory ($cli_build_dir) for $cli_dir..."
+        run rm -rf "$cli_build_dir"
     fi
     if [ "$DRY_RUN" -eq 1 ] && [ ! -f "$cli_dir/install.sh" ]; then
         run env VACUITED_FROM_SHELL_INSTALLER=1 bash "$cli_dir/install.sh" "${args[@]+"${args[@]}"}"
@@ -982,7 +998,7 @@ if [ "$QML_ONLY" -eq 0 ]; then
     if [ "$CLEAN_BUILD" -eq 1 ] && [ -d "$BUILD_DIR" ]; then
         info "Cleaning build directory (--clean)..."
         run rm -rf "$BUILD_DIR"
-    elif [ -f "$BUILD_DIR/CMakeCache.txt" ] && ! grep -qx "CMAKE_HOME_DIRECTORY:INTERNAL=$SCRIPT_DIR" "$BUILD_DIR/CMakeCache.txt"; then
+    elif [ -f "$BUILD_DIR/CMakeCache.txt" ] && ! grep -qxF "CMAKE_HOME_DIRECTORY:INTERNAL=$SCRIPT_DIR" "$BUILD_DIR/CMakeCache.txt"; then
         run rm -rf "$BUILD_DIR"
     fi
     run mkdir -p "$BUILD_DIR"
@@ -1333,9 +1349,10 @@ if [ "$QML_ONLY" -eq 0 ]; then
         log "Installing the HP hardware helper and polkit rule (privileged)..."
         run_priv install -Dm755 "$SCRIPT_DIR/scripts/caelestia-hardware-helper" /usr/local/bin/caelestia-hardware-helper
         run_priv install -Dm644 "$SCRIPT_DIR/scripts/50-caelestia-hardware.rules" /etc/polkit-1/rules.d/50-caelestia-hardware.rules
-        if ! id -nG | tr ' ' '\n' | grep -qx 'wheel'; then
-            warn "User '$USER' is not in the 'wheel' group. Polkit rule 50-caelestia-hardware.rules requires 'wheel' membership."
-        fi
+        case " $(id -nG) " in
+            *" wheel "*) ;;
+            *) warn "User '$USER' is not in the 'wheel' group. Polkit rule 50-caelestia-hardware.rules requires 'wheel' membership." ;;
+        esac
         local_hw_missing=()
         command -v wlr-randr >/dev/null 2>&1 || local_hw_missing+=(wlr-randr)
         command -v jq >/dev/null 2>&1 || local_hw_missing+=(jq)
