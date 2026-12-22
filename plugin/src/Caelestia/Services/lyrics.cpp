@@ -1082,7 +1082,7 @@ void Lyrics::applySource(LyricProvider provider, bool manual) {
     if (!m_wroteCache || (anyWord && !m_cachedWord) || m_writtenSources != m_sources.size()) {
         const QString key = bestKey();
         m_disk.store(key, m_title, m_artist, m_duration, QString(), m_sources);
-        m_idTitleCache.insert(key, m_title);
+        rememberTitle(key, m_title);
         m_wroteCache = true;
         m_cachedWord = anyWord;
         m_writtenSources = m_sources.size();
@@ -1213,7 +1213,7 @@ void Lyrics::doLoad() {
     if (loaded && !cachedTitle.isEmpty() && !m_title.isEmpty()
         && normaliseTitle(cachedTitle) != normaliseTitle(m_title)) {
         qCInfo(lcLyrics) << "cache entry" << bKey << "belongs to" << cachedTitle;
-        m_idTitleCache.insert(bKey, cachedTitle);
+        rememberTitle(bKey, cachedTitle);
         loaded = false;
         cached.clear();
     }
@@ -2407,6 +2407,16 @@ qreal Lyrics::offsetFor(LyricProvider provider, bool wordSynced) const {
     return m_prefs.globalOffset + song + (wordSynced ? m_prefs.wordTrim : m_prefs.lineTrim);
 }
 
+void Lyrics::rememberTitle(const QString& videoId, const QString& title) const {
+    if (videoId.isEmpty())
+        return;
+    // The id-title map only exists to avoid repeated disk lookups for the current
+    // session; keep it bounded so long-running sessions do not grow forever.
+    if (m_idTitleCache.size() >= 512)
+        m_idTitleCache.clear();
+    m_idTitleCache.insert(videoId, title);
+}
+
 QString Lyrics::cachedTitleFor(const QString& videoId) const {
     const auto at = m_idTitleCache.constFind(videoId);
     if (at != m_idTitleCache.constEnd()) {
@@ -2414,7 +2424,7 @@ QString Lyrics::cachedTitleFor(const QString& videoId) const {
     }
     QString title;
     m_disk.load(videoId, nullptr, nullptr, &title, nullptr);
-    m_idTitleCache.insert(videoId, title);
+    rememberTitle(videoId, title);
     return title;
 }
 

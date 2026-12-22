@@ -158,8 +158,16 @@ Singleton {
         return mapping[cityName] || cityName;
     }
 
+    function trimCityCache(): void {
+        while (cachedCities.size > 64)
+            cachedCities.delete(cachedCities.keys().next().value);
+    }
+
     function cacheCity(coords: string, cityName: string): void {
+        if (cachedCities.has(coords))
+            cachedCities.delete(coords);
         cachedCities.set(coords, cityName);
+        trimCityCache();
         citiesSaveTimer.restart();
     }
 
@@ -398,6 +406,7 @@ Singleton {
                 for (const [coords, cityName] of Object.entries(data))
                     if (!root.cachedCities.has(coords))
                         root.cachedCities.set(coords, cityName);
+                root.trimCityCache();
             } catch (error) {
                 console.warn(lc, `Unable to parse cached cities: ${error}`);
             }

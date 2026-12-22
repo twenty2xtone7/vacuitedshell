@@ -182,6 +182,7 @@ private:
     [[nodiscard]] std::optional<LyricProvider> pinnedProvider() const;
     [[nodiscard]] qreal offsetFor(LyricProvider provider, bool wordSynced) const;
     [[nodiscard]] QString cachedTitleFor(const QString& videoId) const;
+    void rememberTitle(const QString& videoId, const QString& title) const;
     [[nodiscard]] QString bestKey() const;
 
     [[nodiscard]] QNetworkReply* get(const QUrl& url,
