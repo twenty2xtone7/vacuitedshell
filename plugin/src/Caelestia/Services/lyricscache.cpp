@@ -18,7 +18,9 @@ using Qt::StringLiterals::operator""_s;
 
 namespace {
 
-constexpr int kVersion = 1;
+// Version 2: drop entries written before plain LRC stopped carrying stub whole-line
+// "word" parts. Loading one would reintroduce bogus word metadata.
+constexpr int kVersion = 2;
 constexpr int kSweepEvery = 25;
 
 [[nodiscard]] QJsonObject syllableToJson(const LyricSyllable& s) {

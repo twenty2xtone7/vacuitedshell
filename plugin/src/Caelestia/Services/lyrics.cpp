@@ -788,7 +788,7 @@ void Lyrics::setTrack(const QString& artist, const QString& title, const QString
         m_detail.clear();
         m_candidates.clear();
         m_selected = LyricCandidate();
-        m_manualSource = false;
+        setManualSource(false);
         clearLines();
         emit lyricCandidatesChanged();
         emit providerStatesChanged();
@@ -815,11 +815,26 @@ void Lyrics::clearTrack() {
     emit offsetChanged();
     emit trackChanged();
 
+    ++m_req;
+    if (m_loadDebounce) {
+        m_loadDebounce->stop();
+    }
+    if (m_autoGrace) {
+        m_autoGrace->stop();
+    }
+    m_graceDone = false;
+    m_wroteCache = false;
+    m_writtenSources = 0;
+    m_cachedWord = false;
+    m_loadedKey.clear();
     cancelInFlight();
     m_sources.clear();
     m_status.clear();
     m_detail.clear();
     m_candidates.clear();
+    m_selected = LyricCandidate();
+    setManualSource(false);
+    emit selectedCandidateChanged();
     emit lyricCandidatesChanged();
     emit providerStatesChanged();
     clearLines();
@@ -921,16 +936,7 @@ void Lyrics::setStatus(LyricProvider p, const QString& status, const QString& de
 }
 
 void Lyrics::addSource(LyricSource source) {
-    if (source.lines.isEmpty()) {
-        return;
-    }
-    const auto at = std::ranges::find_if(
-        m_sources, [&source](const LyricSource& s) { return s.provider == source.provider; });
-    if (at != m_sources.end()) {
-        *at = std::move(source);
-        return;
-    }
-    m_sources.append(std::move(source));
+    upsertSource(m_sources, std::move(source));
 }
 
 void Lyrics::addSources(const QVector<LyricSource>& sources) {
@@ -1004,13 +1010,18 @@ void Lyrics::evaluate() {
 
     // Preferred order first, but never trade word timing for line timing: a source that
     // is timed more finely still takes over, and a coarser one waits (pins excepted).
-    if (chosen != m_active && !m_manualSource && m_hasLyrics && !pin) {
+    // Same-provider replacements are handled in upsertSource, so a later line-only
+    // answer cannot overwrite a word-timed source even when it is already active.
+    if (chosen != m_active && !m_manualSource && m_hasLyrics && !pinned) {
         const auto current = std::ranges::find_if(
             m_sources, [this](const LyricSource& s) { return s.provider == m_active; });
         const auto next = std::ranges::find_if(
             m_sources, [&chosen](const LyricSource& s) { return s.provider == chosen; });
         if (current != m_sources.end() && next != m_sources.end()
             && static_cast<int>(next->sync) < static_cast<int>(current->sync)) {
+            if (!anyLoading()) {
+                setLoading(false);
+            }
             return;
         }
     }
@@ -1059,7 +1070,8 @@ void Lyrics::applySource(LyricProvider provider, bool manual) {
     m_offset = offsetFor(provider, anyWord);
     emit offsetChanged();
 
-    m_manualSource = manual || pinnedProvider().has_value();
+    const auto pin = pinnedProvider();
+    setManualSource(manual || (pin && *pin == provider));
     emit sourceStateChanged();
     setLoading(false);
     emit lyricsChanged();
@@ -1179,6 +1191,9 @@ void Lyrics::doLoad() {
 
     ++m_req;
     cancelInFlight();
+    if (m_autoGrace) {
+        m_autoGrace->stop();
+    }
     m_graceDone = false;
     m_wroteCache = false;
     m_writtenSources = 0;
@@ -1188,8 +1203,6 @@ void Lyrics::doLoad() {
     const QString key = bestKey();
     if (key != m_loadedKey) {
         m_loadedKey = key;
-        m_selected = LyricCandidate();
-        emit selectedCandidateChanged();
         clearLines();
     }
 
@@ -1198,7 +1211,8 @@ void Lyrics::doLoad() {
     m_detail.clear();
     m_candidates.clear();
     m_selected = LyricCandidate();
-    m_manualSource = pinnedProvider().has_value();
+    setManualSource(false);
+    emit selectedCandidateChanged();
 
     setLoading(true);
     emit lyricCandidatesChanged();

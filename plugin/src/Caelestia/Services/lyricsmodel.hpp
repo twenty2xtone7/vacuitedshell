@@ -114,6 +114,11 @@ struct LyricSource {
 /// every line starts at zero; else line.
 [[nodiscard]] LyricSync deriveSync(const QVector<LyricLine>& lines);
 
+/// Add or update a provider's source in a track's pool. A later answer for the same
+/// provider never downgrades a finer sync class (e.g. cached word timing replaced by
+/// a line-only response).
+void upsertSource(QVector<LyricSource>& sources, LyricSource source);
+
 /// Lyrics worth showing: some line is sung (the extension's `hideInstrumentalOnly`).
 [[nodiscard]] bool usable(const LyricSource& s);
 [[nodiscard]] bool usableLines(const QVector<LyricLine>& lines);

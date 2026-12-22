@@ -29,6 +29,7 @@ private slots:
     void creditLinesAreDetected();
     void writersAreCollected();
     void deriveSyncSeesWordTiming();
+    void sourceUpsertNeverDowngradesSync();
     void insertInstrumentalsMarksLongGaps();
     void toLrcWritesStampedLines();
 
@@ -154,6 +155,34 @@ void TestLyrics::deriveSyncSeesWordTiming() {
 
     QVector<LyricLine> quiet(2);
     QCOMPARE(deriveSync(quiet), LyricSync::Unsynced);
+}
+
+void TestLyrics::sourceUpsertNeverDowngradesSync() {
+    auto make = [](LyricProvider provider, LyricSync sync, const char* text) {
+        LyricSource s;
+        s.provider = provider;
+        s.sync = sync;
+        LyricLine l;
+        l.time = 1.0;
+        l.text = QString::fromUtf8(text);
+        s.lines.append(l);
+        return s;
+    };
+
+    QVector<LyricSource> pool;
+    upsertSource(pool, make(LyricProvider::LrclibSynced, LyricSync::Word, "word"));
+    // A later line-only response for the same provider must not replace word timing.
+    upsertSource(pool, make(LyricProvider::LrclibSynced, LyricSync::Line, "line"));
+    QCOMPARE(pool.size(), qsizetype(1));
+    QCOMPARE(pool.first().sync, LyricSync::Word);
+    QCOMPARE(pool.first().lines.first().text, u"word"_s);
+
+    // A finer answer replaces it; another provider still coexists.
+    upsertSource(pool, make(LyricProvider::LrclibSynced, LyricSync::Syllable, "syllable"));
+    upsertSource(pool, make(LyricProvider::BLyricsSynced, LyricSync::Line, "other"));
+    QCOMPARE(pool.size(), qsizetype(2));
+    QCOMPARE(pool.first().sync, LyricSync::Syllable);
+    QCOMPARE(pool.first().lines.first().text, u"syllable"_s);
 }
 
 void TestLyrics::insertInstrumentalsMarksLongGaps() {

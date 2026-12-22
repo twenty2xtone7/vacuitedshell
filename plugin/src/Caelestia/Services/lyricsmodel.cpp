@@ -165,6 +165,22 @@ LyricSync deriveSync(const QVector<LyricLine>& lines) {
     return allZero ? LyricSync::Unsynced : LyricSync::Line;
 }
 
+void upsertSource(QVector<LyricSource>& sources, LyricSource source) {
+    if (source.lines.isEmpty()) {
+        return;
+    }
+    const auto at = std::ranges::find_if(
+        sources, [&source](const LyricSource& s) { return s.provider == source.provider; });
+    if (at != sources.end()) {
+        if (static_cast<int>(source.sync) < static_cast<int>(at->sync)) {
+            return;
+        }
+        *at = std::move(source);
+        return;
+    }
+    sources.append(std::move(source));
+}
+
 bool usableLines(const QVector<LyricLine>& lines) {
     return std::ranges::any_of(lines, [](const LyricLine& l) {
         return !l.instrumental && !l.text.trimmed().isEmpty();
