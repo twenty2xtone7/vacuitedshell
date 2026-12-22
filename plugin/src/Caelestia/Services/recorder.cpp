@@ -9,6 +9,7 @@
 #include <qjsonobject.h>
 #include <qloggingcategory.h>
 #include <qpointer.h>
+#include <qurl.h>
 #include <QtConcurrent/QtConcurrentRun>
 
 #include <caelestia/config/config.hpp>
@@ -180,8 +181,13 @@ void Recorder::beginRecording(const QString& region, bool sound) {
         QFile::remove(opts.output);
     }
 
-    if (!record::start(opts)) {
+    if (record::start(opts)) {
+        notifyStart();
+    } else {
         qCWarning(lcRecorder) << "Unable to start gpu-screen-recorder";
+        utils::execDetached(u"notify-send"_s,
+            { u"-a"_s, u"caelestia-cli"_s, u"-u"_s, u"critical"_s, u"Recording failed"_s,
+                u"An error occurred attempting to start recorder"_s });
     }
     refresh();
 }
@@ -198,11 +204,84 @@ void Recorder::finishStop(const std::optional<QString>& output) {
         }
         if (!QFile::rename(*output, dest)) {
             qCWarning(lcRecorder) << "Unable to move recording to" << dest;
+        } else {
+            closeStartNotification();
+            notifyStopped(dest);
         }
     }
 
     setStopping(false);
     refresh();
+}
+
+void Recorder::notifyStart() {
+    QFile::remove(notificationIdPath());
+
+    auto* proc = new QProcess(this);
+    proc->setProgram(u"notify-send"_s);
+    proc->setArguments({ u"-a"_s, u"caelestia-cli"_s, u"-p"_s, u"Recording started"_s, u"Recording..."_s });
+    QObject::connect(proc, &QProcess::finished, this, [proc](int exitCode, QProcess::ExitStatus exitStatus) {
+        if (exitStatus == QProcess::NormalExit && exitCode == 0) {
+            const QString id = QString::fromUtf8(proc->readAllStandardOutput()).trimmed();
+            if (!id.isEmpty()) {
+                QFile f(notificationIdPath());
+                if (f.open(QIODevice::WriteOnly)) {
+                    f.write(id.toUtf8());
+                }
+            }
+        }
+        proc->deleteLater();
+    });
+    QObject::connect(proc, &QProcess::errorOccurred, this, [proc](QProcess::ProcessError) {
+        proc->deleteLater();
+    });
+    proc->start();
+}
+
+void Recorder::closeStartNotification() {
+    QFile f(notificationIdPath());
+    if (!f.open(QIODevice::ReadOnly)) {
+        return;
+    }
+    const QString id = QString::fromUtf8(f.readAll()).trimmed();
+    f.close();
+    QFile::remove(notificationIdPath());
+    if (id.isEmpty()) {
+        return;
+    }
+    utils::execDetached(u"gdbus"_s,
+        { u"call"_s, u"--session"_s, u"--dest=org.freedesktop.Notifications"_s,
+            u"--object-path=/org/freedesktop/Notifications"_s,
+            u"--method=org.freedesktop.Notifications.CloseNotification"_s, id });
+}
+
+void Recorder::notifyStopped(const QString& path) {
+    // Keep the action notification alive until the user interacts with it.
+    static const QString handler = uR"sh(
+path=$1
+uri=$2
+directory=$3
+
+action=$(notify-send -a caelestia-cli     --action=watch=Watch     --action=open=Open     --action=delete=Delete     "Recording stopped"     "Recording saved in $path") || exit 0
+
+case "$action" in
+    watch)
+        exec xdg-open "$path"
+        ;;
+    open)
+        if ! dbus-send --session             --dest=org.freedesktop.FileManager1             --type=method_call             /org/freedesktop/FileManager1             org.freedesktop.FileManager1.ShowItems             "array:string:$uri"             "string:"; then
+            exec xdg-open "$directory"
+        fi
+        ;;
+    delete)
+        rm -f -- "$path"
+        ;;
+esac
+)sh"_s;
+
+    const QString uri = QUrl::fromLocalFile(path).toString(QUrl::FullyEncoded);
+    const QString dir = QFileInfo(path).absolutePath();
+    utils::execDetached(u"sh"_s, { u"-c"_s, handler, u"sh"_s, path, uri, dir });
 }
 
 QStringList Recorder::extraArgs() {
@@ -221,6 +300,10 @@ QStringList Recorder::extraArgs() {
 
 QString Recorder::outputPath() {
     return config::ConfigPaths::stateDir() + u"/record/recording.mp4"_s;
+}
+
+QString Recorder::notificationIdPath() {
+    return config::ConfigPaths::stateDir() + u"/record/notifid.txt"_s;
 }
 
 } // namespace caelestia::shell::services

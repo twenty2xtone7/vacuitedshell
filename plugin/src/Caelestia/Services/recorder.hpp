@@ -52,8 +52,12 @@ private:
     void setStopping(bool value);
     void beginRecording(const QString& region, bool sound);
     void finishStop(const std::optional<QString>& output);
+    void notifyStart();
+    void closeStartNotification();
+    static void notifyStopped(const QString& path);
     [[nodiscard]] static QStringList extraArgs();
     [[nodiscard]] static QString outputPath();
+    [[nodiscard]] static QString notificationIdPath();
 
     utils::FileWatcher m_watcher;
     QProcess m_startProc;
