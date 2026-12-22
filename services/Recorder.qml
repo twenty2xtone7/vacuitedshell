@@ -18,8 +18,10 @@ Singleton {
     property int refCount: 0
     property bool needsStart
     property list<string> startArgs
-    property bool needsStop
     property bool needsPause
+    property bool stopping: false
+    property bool stopSent: false
+    property int stopTries: 0
 
     function start(extraArgs = []): void {
         if (!root.available) {
@@ -41,8 +43,16 @@ Singleton {
     }
 
     function stop(): void {
-        needsStop = true;
-        checkProc.running = true;
+        // Keep `running` true until the recorder process is actually gone, and ignore
+        // repeat clicks while that happens. The old path fired the CLI stop and flipped
+        // the shell state to stopped immediately, so the first stop click could be lost
+        // while the recorder still existed and the second click was needed.
+        if (root.stopping || !props.running)
+            return;
+        root.stopping = true;
+        root.stopSent = false;
+        root.stopTries = 0;
+        stopTimer.start();
     }
 
     function togglePause(): void {
@@ -90,12 +100,7 @@ Singleton {
             // shell's stdin pipe (which made slurp hang invisibly forever) and
             // `caelestia record` blocks on its toasts / region selection, which
             // would serialize every later command behind it.
-            if (running && root.needsStop) {
-                Quickshell.execDetached(["caelestia", "record"]);
-                props.running = false;
-                props.paused = false;
-                Audio.playVideoStop();
-            } else if (running && root.needsPause) {
+            if (running && root.needsPause) {
                 Quickshell.execDetached(["caelestia", "record", "-p"]);
                 props.paused = !props.paused;
             } else if (!running && root.needsStart) {
@@ -113,8 +118,50 @@ Singleton {
             }
 
             root.needsStart = false;
-            root.needsStop = false;
             root.needsPause = false;
+        }
+    }
+
+    Timer {
+        id: stopTimer
+
+        interval: 150
+        onTriggered: stopCheck.running = true
+    }
+
+    Process {
+        id: stopCheck
+
+        command: ["pidof", "gpu-screen-recorder"]
+        onExited: code => {
+            if (!root.stopping)
+                return;
+            if (code === 0) {
+                // Still alive: ask the CLI to stop once, then keep polling until the
+                // process is really gone (the CLI waits for the file to be finalized).
+                if (!root.stopSent) {
+                    root.stopSent = true;
+                    Quickshell.execDetached(["caelestia", "record"]);
+                }
+                if (++root.stopTries > 200) {
+                    root.stopping = false;
+                    return;
+                }
+                stopTimer.restart();
+                return;
+            }
+            // A pending start may not have spawned the recorder yet: give it a few
+            // ticks before declaring the stop complete.
+            if (!root.stopSent && ++root.stopTries <= 20) {
+                stopTimer.restart();
+                return;
+            }
+            root.stopping = false;
+            stopTimer.stop();
+            props.running = false;
+            props.paused = false;
+            props.elapsed = 0;
+            Audio.playVideoStop();
         }
     }
 
