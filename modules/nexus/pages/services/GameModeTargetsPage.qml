@@ -6,13 +6,13 @@ import Caelestia.Config
 import qs.components
 import qs.components.containers
 import qs.components.controls
-import qs.components.images
 import qs.modules.nexus.common
 import qs.services
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Widgets
 import Caelestia
+import Caelestia.Scheme
 
 PageBase {
     id: root
@@ -64,7 +64,7 @@ PageBase {
                     StyledText {
                         text: qsTr("Add a custom class or regex pattern")
                         font: Tokens.font.label.small
-                        color: Colours.palette.m3outline
+                        color: Colours.palette.outline
                         elide: Text.ElideRight
                     }
                 }
@@ -73,7 +73,7 @@ PageBase {
                     Layout.preferredWidth: 200
                     Layout.preferredHeight: 32
                     radius: Tokens.rounding.small
-                    color: Colours.layer(Colours.palette.m3surfaceVariant, 2)
+                    color: Colours.layer(Colours.palette.surfaceContainerHighest, 2)
                     
                     StyledTextField {
                         id: customInput
@@ -138,7 +138,7 @@ PageBase {
         StyledRect {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            color: Colours.layer(Colours.palette.m3surfaceContainer, 1)
+            color: Colours.layer(Colours.palette.surfaceContainer, 1)
             radius: Tokens.rounding.large
 
             ListView {
@@ -160,7 +160,7 @@ PageBase {
 
                     width: ListView.view.width
                     height: 40
-                    color: Colours.layer(Colours.palette.m3surfaceContainerHigh, 2)
+                    color: Colours.layer(Colours.palette.surfaceContainerHigh, 2)
                     radius: Tokens.rounding.medium
 
                     RowLayout {
@@ -294,14 +294,14 @@ PageBase {
                             }
 
                             RowLayout {
-                                id: itemLayout
+                                id: searchItemLayout
 
                                 anchors.fill: parent
                                 anchors.margins: Tokens.padding.medium
                                 spacing: Tokens.spacing.medium
 
                                 IconImage {
-                                    asynchronous: true
+                                    asynchronous: false
                                     implicitSize: Math.round(Tokens.font.icon.large.pointSize * 1.8)
                                     source: Quickshell.iconPath(windowItem.modelData.lastIpcObject?.class ?? "", "image-missing")
                                 }
@@ -321,7 +321,7 @@ PageBase {
                                         Layout.fillWidth: true
                                         visible: text !== ""
                                         text: windowItem.modelData.lastIpcObject?.class ?? ""
-                                        color: Colours.palette.m3outline
+                                        color: Colours.palette.outline
                                         font: Tokens.font.label.small
                                         elide: Text.ElideRight
                                     }

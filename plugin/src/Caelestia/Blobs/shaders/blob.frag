@@ -18,7 +18,7 @@ layout(std140, binding = 0) uniform buf {
     float invertedRadius;
     vec4 invertedOuter;
     vec4 invertedInner;
-    vec4 rectData[80];
+    vec4 rectData[120];
 };
 
 float sdRoundedBox(vec2 p, vec2 center, vec2 halfSize, float radius) {
@@ -69,7 +69,7 @@ void main() {
 
     // Phase 1: compute per-rect SDF, track owner. We can't smin yet because excluded
     // pairs need to skip the smooth blend, which requires pairwise pass below.
-    float dArr[16];
+    float dArr[24];
     int owner = -2;
     float minDist = 1e10;
 

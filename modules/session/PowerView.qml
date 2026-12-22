@@ -52,7 +52,7 @@ Item {
     property real dialExpansion: 1
     property real handleMorph: Math.max(0, Math.min(1, cornerReveal))
     property font normalPowerFont: Qt.font({ family: "Material Symbols Rounded", pixelSize: 22 })
-    property color normalPowerColour: colours.m3error
+    property color normalPowerColour: colours.error
     property matrix4x4 dialDeformMatrix: Qt.matrix4x4(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
     property bool acceptingInput: true
     property bool trackingPointer: acceptingInput
@@ -89,18 +89,18 @@ Item {
 
     readonly property var action: (selected >= 0 && selected < actions.length) ? actions[selected] : null
     readonly property bool isDanger: action?.dangerous === true
-    readonly property color accent: isDanger ? colours.m3error : colours.m3primary
-    readonly property color accentForeground: isDanger ? colours.m3onError : colours.m3onPrimary
+    readonly property color accent: isDanger ? colours.error : colours.primary
+    readonly property color accentForeground: isDanger ? colours.onError : colours.onPrimary
 
-    property color baseColour: colours.m3surfaceContainerLowest
-    property color panelColour: colours.m3surface
-    property color panelEdgeColour: colours.m3surfaceContainerHigh
-    property color optionColour: colours.m3surfaceContainerHigh
-    readonly property color outlineColour: colours.m3outlineVariant
+    property color baseColour: colours.surfaceContainerLowest
+    property color panelColour: colours.surface
+    property color panelEdgeColour: colours.surfaceContainerHigh
+    property color optionColour: colours.surfaceContainerHigh
+    readonly property color outlineColour: colours.outlineVariant
     property color glowColor: accent
     property color displayAccent: accent
     property color displayForeground: accentForeground
-    readonly property color foreground: colours.m3onSurface
+    readonly property color foreground: colours.onSurface
 
     readonly property string hoursText: root.timeHours !== "" ? root.timeHours : Qt.formatDateTime(root.now, root.twelveHourClock ? "hh ap" : "HH").split(" ")[0]
     readonly property string minutesText: root.timeMinutes !== "" ? root.timeMinutes : Qt.formatDateTime(root.now, "mm")
@@ -334,7 +334,7 @@ Item {
                     Text {
                         renderType: Text.CurveRendering
                         text: root.hoursText
-                        color: root.colours.m3primary
+                        color: root.colours.primary
                         font.family: root.fontFamily
                         font.pixelSize: 224
                         font.variableAxes: ({
@@ -351,7 +351,7 @@ Item {
                         Text {
                             renderType: Text.CurveRendering
                             text: root.minutesText
-                            color: root.colours.m3secondary
+                            color: root.colours.secondary
                             font.family: root.fontFamily
                             font.pixelSize: root.twelveHourClock ? 124 : 224
                             font.variableAxes: ({
@@ -366,7 +366,7 @@ Item {
                             width: parent.width
                             height: amPmTextItem.implicitHeight + 18
                             radius: 16
-                            color: root.colours.m3surfaceContainerHigh
+                            color: root.colours.surfaceContainerHigh
 
                             Text {
                                 id: amPmTextItem
@@ -374,7 +374,7 @@ Item {
                                 renderType: Text.CurveRendering
                                 anchors.centerIn: parent
                                 text: root.amPmText.toUpperCase()
-                                color: root.colours.m3onSurface
+                                color: root.colours.onSurface
                                 font.family: root.fontFamily
                                 font.pixelSize: 42
                                 font.variableAxes: ({
@@ -396,7 +396,7 @@ Item {
                 transformOrigin: Item.Center
                 renderType: Text.CurveRendering
                 text: (root.dateFormatted !== "" ? root.dateFormatted : (root.weekdayText + " • " + root.monthDayText)).toUpperCase()
-                color: root.colours.m3onSurface
+                color: root.colours.onSurface
                 font.family: root.fontFamily
                 font.pixelSize: 24
                 font.letterSpacing: 1.6
@@ -419,7 +419,7 @@ Item {
                     height: 30
                     width: recordingRow.implicitWidth + 24
                     radius: 15
-                    color: root.colours.m3errorContainer
+                    color: root.colours.errorContainer
 
                     Row {
                         id: recordingRow
@@ -431,7 +431,7 @@ Item {
                             renderType: Text.CurveRendering
                             anchors.verticalCenter: parent.verticalCenter
                             text: "fiber_manual_record"
-                            color: root.colours.m3onErrorContainer
+                            color: root.colours.onErrorContainer
                             font.family: root.iconFontFamily
                             font.pixelSize: 15
                             font.variableAxes: ({ "FILL": 1, "wght": 600, "GRAD": 0, "opsz": 20 })
@@ -441,7 +441,7 @@ Item {
                             renderType: Text.CurveRendering
                             anchors.verticalCenter: parent.verticalCenter
                             text: Tr.tr("Recording active")
-                            color: root.colours.m3onErrorContainer
+                            color: root.colours.onErrorContainer
                             font.family: root.fontFamily
                             font.pixelSize: 13
                             font.variableAxes: ({ "wght": 600, "ROND": 100 })
@@ -454,7 +454,7 @@ Item {
                     height: 30
                     width: keepAwakeRow.implicitWidth + 24
                     radius: 15
-                    color: root.colours.m3tertiaryContainer
+                    color: root.colours.tertiaryContainer
 
                     Row {
                         id: keepAwakeRow
@@ -466,7 +466,7 @@ Item {
                             renderType: Text.CurveRendering
                             anchors.verticalCenter: parent.verticalCenter
                             text: "coffee"
-                            color: root.colours.m3onTertiaryContainer
+                            color: root.colours.onTertiaryContainer
                             font.family: root.iconFontFamily
                             font.pixelSize: 15
                             font.variableAxes: ({ "FILL": 1, "wght": 600, "GRAD": 0, "opsz": 20 })
@@ -476,7 +476,7 @@ Item {
                             renderType: Text.CurveRendering
                             anchors.verticalCenter: parent.verticalCenter
                             text: Tr.tr("Keep awake on")
-                            color: root.colours.m3onTertiaryContainer
+                            color: root.colours.onTertiaryContainer
                             font.family: root.fontFamily
                             font.pixelSize: 13
                             font.variableAxes: ({ "wght": 600, "ROND": 100 })

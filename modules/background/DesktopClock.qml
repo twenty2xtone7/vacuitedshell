@@ -9,6 +9,7 @@ import qs.components
 import qs.services
 import "components"
 import "clocks"
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -34,10 +35,10 @@ Item {
     readonly property bool bgEnabled: cardBackground
     readonly property bool blurEnabled: cardBackground && Config.background.desktopClock.background.blur && !GameMode.enabled
     readonly property bool invertColors: Config.background.desktopClock.invertColors
-    readonly property bool useLightSet: Colours.light ? !invertColors : invertColors
-    readonly property color safePrimary: useLightSet ? Colours.palette.m3primaryContainer : Colours.palette.m3primary
-    readonly property color safeSecondary: useLightSet ? Colours.palette.m3secondaryContainer : Colours.palette.m3secondary
-    readonly property color safeTertiary: useLightSet ? Colours.palette.m3tertiaryContainer : Colours.palette.m3tertiary
+    readonly property bool useLightSet: (Colours.mode === Colours.Light) ? !invertColors : invertColors
+    readonly property color safePrimary: useLightSet ? Colours.palette.primaryContainer : Colours.palette.primary
+    readonly property color safeSecondary: useLightSet ? Colours.palette.secondaryContainer : Colours.palette.secondary
+    readonly property color safeTertiary: useLightSet ? Colours.palette.tertiaryContainer : Colours.palette.tertiary
     readonly property string clockFont: GlobalConfig.appearance.font.clock || "Sans Serif"
     readonly property string sansFont: GlobalConfig.appearance.font.body.family || "Sans Serif"
 
@@ -139,15 +140,15 @@ Item {
             readonly property color accentPrimary: {
                 switch (colorRoleOpt) {
                 case "primary":
-                    return Colours.palette.m3primary;
+                    return Colours.palette.primary;
                 case "secondary":
-                    return Colours.palette.m3secondary;
+                    return Colours.palette.secondary;
                 case "tertiary":
-                    return Colours.palette.m3tertiary;
+                    return Colours.palette.tertiary;
                 case "onSurface":
-                    return Colours.palette.m3onSurface;
+                    return Colours.palette.onSurface;
                 case "inverseSurface":
-                    return Colours.palette.m3inverseSurface;
+                    return Colours.palette.inverseSurface;
                 default:
                     return root.safePrimary;
                 }
@@ -180,7 +181,7 @@ Item {
                 layer.enabled: !root.cardBackground && Config.background.desktopClock.shadow.enabled && !GameMode.enabled && !root.weActive
                 layer.effect: MultiEffect {
                     shadowEnabled: true
-                    shadowColor: Colours.palette.m3shadow
+                    shadowColor: Qt.rgba(0, 0, 0, 1)
                     shadowOpacity: Config.background.desktopClock.shadow.opacity
                     shadowBlur: Config.background.desktopClock.shadow.blur
                 }

@@ -14,14 +14,6 @@ using util::i18n::mark;
 using util::i18n::markN;
 
 void loaded(ConfigKind kind, settings::RootNode* layer, const QString& screen) {
-    if (kind == ConfigKind::Shell) {
-        // Point the scaled size tokens at this layer's token root so per-monitor
-        // shell-tokens.json overrides keep applying (an empty screen name resolves to the global
-        // root, which is where they were bound at construction).
-        auto* const config = static_cast<ConfigRoot*>(layer);
-        config->appearance()->sizes()->bindTokens(TokensSingleton::instance()->forScreen(screen)->sizes());
-    }
-
     if (kind != ConfigKind::Shell || !screen.isEmpty())
         return;
 
@@ -64,7 +56,8 @@ void saveFailed(ConfigKind kind, const QString& error, const QString& screen) {
 
 ConfigRoot::ConfigRoot(const QString& path, ConfigRoot* fallback, QObject* parent)
     : RootNode(true, path, fallback, parent)
-    , m_fontTokens(new FontTokens(this)) {
+    , m_fontTokens(new FontTokens(this))
+    , m_sizeTokens(new ScaledSizeTokens(this)) {
     bindTokens();
 }
 
@@ -72,24 +65,31 @@ const FontTokens* ConfigRoot::fontTokens() const {
     return m_fontTokens;
 }
 
+const ScaledSizeTokens* ConfigRoot::sizeTokens() const {
+    return m_sizeTokens;
+}
+
 void ConfigRoot::bindTokens() {
     const auto* tokens = TokensSingleton::instance()->appearance();
     m_appearance->rounding()->bindTokens(tokens->rounding());
     m_appearance->spacing()->bindTokens(tokens->spacing());
     m_appearance->padding()->bindTokens(tokens->padding());
-    m_appearance->anim()->durations()->bindTokens(tokens->animDurations());
-    m_appearance->sizes()->bindTokens(TokensSingleton::instance()->sizes());
-
-    // appearance.scale multiplies every token family, so each wrapper must re-emit its values when
-    // the scale changes or the running shell would keep the old sizes.
-    connect(m_appearance, &AppearanceConfig::scaleChanged, m_appearance->rounding(),
-        &AppearanceRounding::valuesChanged);
-    connect(m_appearance, &AppearanceConfig::scaleChanged, m_appearance->spacing(),
-        &AppearanceSpacing::valuesChanged);
-    connect(m_appearance, &AppearanceConfig::scaleChanged, m_appearance->padding(),
-        &AppearancePadding::valuesChanged);
+    if (!fallbackNode())
+        m_appearance->anim()->durations()->bindTokens(tokens->animDurations());
 
     m_fontTokens->bindFont(m_appearance->font());
+    m_sizeTokens->bindTokens(TokensSingleton::instance()->sizes());
+
+    const auto applyScale = [this] {
+        const qreal s = m_appearance->scale();
+        m_appearance->rounding()->setParentScale(s);
+        m_appearance->spacing()->setParentScale(s);
+        m_appearance->padding()->setParentScale(s);
+        m_fontTokens->setParentScale(s);
+        m_sizeTokens->setScale(s);
+    };
+    connect(m_appearance, &AppearanceConfig::scaleChanged, this, applyScale);
+    applyScale();
 }
 
 TokensRoot::TokensRoot(const QString& path, TokensRoot* fallback, QObject* parent)

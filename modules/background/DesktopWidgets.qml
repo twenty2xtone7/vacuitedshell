@@ -15,6 +15,7 @@ Item {
     id: root
 
     required property Item wallpaper
+    property bool widgetsHidden: false
 
     readonly property bool isWidgetCanvas: true
     property bool dragging: false

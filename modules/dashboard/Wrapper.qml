@@ -5,6 +5,7 @@ import Quickshell
 import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Models
 import qs.components
 import qs.components.filedialog
 import qs.services
@@ -16,8 +17,7 @@ Item {
     required property ScreenState screenState
     readonly property FileDialog facePicker: FileDialog {
         title: Tr.tr("Select a profile picture")
-        filterLabel: Tr.tr("Image files")
-        filters: Images.validImageExtensions
+        filters: FileSystemModel.Images | FileSystemModel.Videos
         onAccepted: path => {
             if (CUtils.copyFile(Qt.resolvedUrl(path), Qt.resolvedUrl(`${Paths.home}/.face`))) {
                 Quickshell.execDetached(["chmod", "644", `${Paths.home}/.face`]);
@@ -38,6 +38,12 @@ Item {
     readonly property bool panelSettled: shouldBeActive && offsetScale < 0.15
     property bool keepAlive: false
     property real offsetScale: shouldBeActive ? 0 : 1
+    property real baseY: 0
+
+    Behavior on baseY {
+        enabled: root.initialized
+        Anim {}
+    }
 
     onShouldBeActiveChanged: {
         if (shouldBeActive) {
@@ -69,7 +75,7 @@ Item {
     }
 
     visible: offsetScale < 1
-    anchors.topMargin: (-implicitHeight - 5) * offsetScale
+    anchors.topMargin: baseY + (-implicitHeight - 5) * offsetScale
     implicitHeight: content.implicitHeight
     implicitWidth: content.implicitWidth || 854 // Hard coded fallback for first open
     opacity: 1 - offsetScale

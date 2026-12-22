@@ -41,7 +41,7 @@ Item {
         width: vis.imageRect.width
         height: vis.imageRect.height
 
-        active: vis.type === VisualSource.Live
+        active: vis.type === VisualSource.Live && (vis.playing || vis.videoReady)
         sourceComponent: VideoOutput {
             fillMode: vis.fillMode
             endOfStreamPolicy: VideoOutput.KeepLastFrame

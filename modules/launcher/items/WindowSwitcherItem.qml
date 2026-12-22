@@ -6,9 +6,9 @@ import Caelestia
 import Caelestia.Config
 import Caelestia.Models
 import qs.components
-import qs.components.images
 import qs.components.controls
 import qs.services
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -43,7 +43,7 @@ Item {
 
         anchors.fill: previewBox
         radius: previewBox.radius
-        color: Colours.layer(Colours.palette.m3surfaceContainerHighest, root.PathView.isCurrentItem ? 1 : 0)
+        color: Colours.layer(Colours.palette.surfaceContainerHighest, root.PathView.isCurrentItem ? 1 : 0)
         opacity: root.PathView.isCurrentItem ? 1 : 0
 
         Behavior on opacity {
@@ -56,7 +56,7 @@ Item {
 
         anchors.horizontalCenter: parent.horizontalCenter
         y: Tokens.padding.large
-        color: Colours.tPalette.m3surfaceContainer
+        color: Colours.tPalette.surfaceContainer
         radius: Tokens.rounding.medium
 
         implicitWidth: Tokens.sizes.launcher.windowSwitcherWidth

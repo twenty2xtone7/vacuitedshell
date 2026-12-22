@@ -4,6 +4,7 @@ import Caelestia
 import Caelestia.Config
 import qs.components
 import qs.services
+import Caelestia.Scheme
 
 ColumnLayout {
     id: root
@@ -15,7 +16,7 @@ ColumnLayout {
         visible: forecastRepeater.count > 0
         text: qsTr("7-Day Forecast")
         font: Tokens.font.body.builders.medium.weight(Font.DemiBold).build()
-        color: Colours.palette.m3onSurface
+        color: Colours.palette.onSurface
     }
 
     RowLayout {
@@ -37,7 +38,7 @@ ColumnLayout {
                 implicitHeight: forecastItemColumn.implicitHeight + Tokens.padding.medium * 2
 
                 radius: Tokens.rounding.large
-                color: Colours.layer(Colours.palette.m3surfaceContainerHigh, 2)
+                color: Colours.layer(Colours.palette.surfaceContainerHigh, 2)
 
                 ColumnLayout {
                     id: forecastItemColumn
@@ -49,7 +50,7 @@ ColumnLayout {
                         Layout.alignment: Qt.AlignHCenter
                         text: forecastItem.index === 0 ? qsTr("Today") : new Date(forecastItem.modelData.date).toLocaleDateString(Qt.locale(), "ddd")
                         font: Tokens.font.body.builders.medium.weight(Font.DemiBold).build()
-                        color: Colours.palette.m3primary
+                        color: Colours.palette.primary
                     }
 
                     StyledText {
@@ -58,14 +59,14 @@ ColumnLayout {
                         text: new Date(forecastItem.modelData.date).toLocaleDateString(Qt.locale(), "MMM d")
                         font: Tokens.font.body.small
                         opacity: 0.7
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                     }
 
                     MaterialIcon {
                         Layout.alignment: Qt.AlignHCenter
                         text: forecastItem.modelData.icon
                         fontStyle: Tokens.font.icon.extraLarge
-                        color: Colours.palette.m3secondary
+                        color: Colours.palette.secondary
                     }
 
                     StyledText {
@@ -76,7 +77,7 @@ ColumnLayout {
                             return `${min} / ${max}`;
                         }
                         font: Tokens.font.body.builders.small.weight(Font.DemiBold).build()
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                     }
                 }
             }

@@ -8,6 +8,7 @@ import qs.components
 import qs.components.controls
 import qs.components.effects
 import qs.services
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -132,7 +133,7 @@ Item {
             radius: Tokens.rounding.extraLarge
             color: WidgetMetrics.popoverSurface
             border.width: 1
-            border.color: Colours.palette.m3outlineVariant
+            border.color: Colours.palette.outlineVariant
 
             // Consume pointer events inside card so clicks do not dismiss or drag behind it.
             MouseArea {
@@ -170,21 +171,21 @@ Item {
                                     return s >= 0 ? s : MaterialShape.Circle;
                                 }
                                 visible: WidgetMetrics.resolveShapeEnum(root.activeOuterShape, "Rounded") >= 0
-                                color: Colours.palette.m3primaryContainer
+                                color: Colours.palette.primaryContainer
                             }
 
                             StyledRect {
                                 anchors.fill: parent
                                 visible: WidgetMetrics.resolveShapeEnum(root.activeOuterShape, "Rounded") < 0
                                 radius: Tokens.rounding.small
-                                color: Colours.palette.m3primaryContainer
+                                color: Colours.palette.primaryContainer
                             }
 
                             MaterialIcon {
                                 anchors.centerIn: parent
                                 text: root.meta.icon
                                 fontStyle: Tokens.font.icon.small
-                                color: Colours.palette.m3onPrimaryContainer
+                                color: Colours.palette.onPrimaryContainer
                             }
                         }
 
@@ -195,7 +196,7 @@ Item {
                             StyledText {
                                 text: root.meta.label
                                 font: Tokens.font.title.builders.small.weight(Font.DemiBold).build()
-                                color: Colours.palette.m3onSurface
+                                color: Colours.palette.onSurface
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
@@ -206,7 +207,7 @@ Item {
                                     + " · "
                                     + (root.surfaceStyle === "" ? qsTr("Default (%1)").arg(root.globalSurfaceStyle) : root.surfaceStyle)
                                 font: Tokens.font.label.small
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                                 Layout.fillWidth: true
                             }
                         }
@@ -227,7 +228,7 @@ Item {
                         StyledText {
                             text: qsTr("Size")
                             font: Tokens.font.label.builders.small.weight(Font.DemiBold).build()
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                         }
 
                         Flow {
@@ -246,9 +247,9 @@ Item {
                                     width: Math.round(sizeChipText.implicitWidth + Tokens.padding.medium * 2)
                                     height: 28
                                     radius: 14
-                                    color: active ? Colours.palette.m3primaryContainer : WidgetMetrics.innerSurfaceStrong
+                                    color: active ? Colours.palette.primaryContainer : WidgetMetrics.innerSurfaceStrong
                                     border.width: active ? 1 : 0
-                                    border.color: Colours.palette.m3primary
+                                    border.color: Colours.palette.primary
 
                                     StyledText {
                                         id: sizeChipText
@@ -256,7 +257,7 @@ Item {
                                         anchors.centerIn: parent
                                         text: WidgetMetrics.formatSizeLabel(sizeChip.modelData)
                                         font: Tokens.font.label.builders.small.weight(sizeChip.active ? Font.Bold : Font.Medium).build()
-                                        color: sizeChip.active ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurface
+                                        color: sizeChip.active ? Colours.palette.onPrimaryContainer : Colours.palette.onSurface
                                     }
 
                                     StateLayer {
@@ -274,7 +275,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: qsTr("Scale")
                                 font: Tokens.font.label.small
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                             }
 
                             IconButton {
@@ -292,9 +293,9 @@ Item {
                                 Layout.preferredWidth: Math.max(54, Math.round(scaleResetText.implicitWidth + Tokens.padding.medium * 2))
                                 height: 28
                                 radius: 14
-                                color: isCustomScale ? Colours.palette.m3primaryContainer : WidgetMetrics.innerSurfaceStrong
+                                color: isCustomScale ? Colours.palette.primaryContainer : WidgetMetrics.innerSurfaceStrong
                                 border.width: isCustomScale ? 1 : 0
-                                border.color: Colours.palette.m3primary
+                                border.color: Colours.palette.primary
 
                                 StyledText {
                                     id: scaleResetText
@@ -302,7 +303,7 @@ Item {
                                     anchors.centerIn: parent
                                     text: WidgetMetrics.formatScaleLabel(root.itemScale)
                                     font: Tokens.font.label.builders.small.weight(Font.DemiBold).build()
-                                    color: scaleResetPill.isCustomScale ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurface
+                                    color: scaleResetPill.isCustomScale ? Colours.palette.onPrimaryContainer : Colours.palette.onSurface
                                 }
 
                                 StateLayer {
@@ -333,7 +334,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: qsTr("Surface")
                                 font: Tokens.font.label.builders.small.weight(Font.DemiBold).build()
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                             }
 
                             StyledRect {
@@ -341,7 +342,7 @@ Item {
                                 width: Math.round(glassBlurBadge.implicitWidth + Tokens.padding.small * 2)
                                 height: 22
                                 radius: 11
-                                color: root.glassBlurEnabled ? WidgetMetrics.innerSurfaceStrong : Colours.palette.m3tertiaryContainer
+                                color: root.glassBlurEnabled ? WidgetMetrics.innerSurfaceStrong : Colours.palette.tertiaryContainer
 
                                 StyledText {
                                     id: glassBlurBadge
@@ -349,7 +350,7 @@ Item {
                                     anchors.centerIn: parent
                                     text: root.glassBlurEnabled ? qsTr("Glass blur: On") : qsTr("Glass blur: Off")
                                     font: Tokens.font.label.builders.small.weight(Font.Medium).build()
-                                    color: root.glassBlurEnabled ? Colours.palette.m3onSurface : Colours.palette.m3onTertiaryContainer
+                                    color: root.glassBlurEnabled ? Colours.palette.onSurface : Colours.palette.onTertiaryContainer
                                 }
 
                                 StateLayer {
@@ -380,9 +381,9 @@ Item {
                                     width: Math.round(surfText.implicitWidth + Tokens.padding.medium * 2)
                                     height: 28
                                     radius: 14
-                                    color: active ? Colours.palette.m3secondaryContainer : WidgetMetrics.innerSurfaceStrong
+                                    color: active ? Colours.palette.secondaryContainer : WidgetMetrics.innerSurfaceStrong
                                     border.width: active ? 1 : 0
-                                    border.color: Colours.palette.m3secondary
+                                    border.color: Colours.palette.secondary
 
                                     StyledText {
                                         id: surfText
@@ -390,7 +391,7 @@ Item {
                                         anchors.centerIn: parent
                                         text: surfChip.modelData.label
                                         font: Tokens.font.label.builders.small.weight(surfChip.active ? Font.Bold : Font.Medium).build()
-                                        color: surfChip.active ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
+                                        color: surfChip.active ? Colours.palette.onSecondaryContainer : Colours.palette.onSurface
                                     }
 
                                     StateLayer {
@@ -410,7 +411,7 @@ Item {
                         StyledText {
                             text: qsTr("Outer Shape")
                             font: Tokens.font.label.builders.small.weight(Font.DemiBold).build()
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                         }
 
                         Grid {
@@ -431,9 +432,9 @@ Item {
                                     width: 42
                                     height: 42
                                     radius: Tokens.rounding.medium
-                                    color: active ? Colours.palette.m3primaryContainer : WidgetMetrics.innerSurfaceStrong
+                                    color: active ? Colours.palette.primaryContainer : WidgetMetrics.innerSurfaceStrong
                                     border.width: active ? 1.5 : 0
-                                    border.color: Colours.palette.m3primary
+                                    border.color: Colours.palette.primary
 
                                     MaterialShape {
                                         visible: shapeTile.modelData.shape >= 0
@@ -441,7 +442,7 @@ Item {
                                         width: 24
                                         height: 24
                                         shape: shapeTile.modelData.shape >= 0 ? shapeTile.modelData.shape : MaterialShape.Circle
-                                        color: shapeTile.active ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                                        color: shapeTile.active ? Colours.palette.primary : Colours.palette.onSurfaceVariant
                                     }
 
                                     StyledRect {
@@ -450,7 +451,7 @@ Item {
                                         width: 22
                                         height: 22
                                         radius: 6
-                                        color: shapeTile.active ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                                        color: shapeTile.active ? Colours.palette.primary : Colours.palette.onSurfaceVariant
                                     }
 
                                     StateLayer {
@@ -480,7 +481,7 @@ Item {
                             Layout.fillWidth: true
                             height: 36
                             radius: Tokens.rounding.large
-                            color: Colours.palette.m3primaryContainer
+                            color: Colours.palette.primaryContainer
 
                             RowLayout {
                                 anchors.centerIn: parent
@@ -489,13 +490,13 @@ Item {
                                 MaterialIcon {
                                     text: "add_photo_alternate"
                                     fontStyle: Tokens.font.icon.small
-                                    color: Colours.palette.m3onPrimaryContainer
+                                    color: Colours.palette.onPrimaryContainer
                                 }
 
                                 StyledText {
                                     text: root.canonicalType === "sticker" ? qsTr("Choose sticker...") : qsTr("Choose image...")
                                     font: Tokens.font.label.builders.medium.weight(Font.DemiBold).build()
-                                    color: Colours.palette.m3onPrimaryContainer
+                                    color: Colours.palette.onPrimaryContainer
                                 }
                             }
 
@@ -512,7 +513,7 @@ Item {
                             StyledText {
                                 text: qsTr("Aspect")
                                 font: Tokens.font.label.small
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                                 Layout.fillWidth: true
                             }
 
@@ -531,7 +532,7 @@ Item {
                                     width: Math.round(fitTxt.implicitWidth + Tokens.padding.medium * 2)
                                     height: 26
                                     radius: 13
-                                    color: active ? Colours.palette.m3primaryContainer : WidgetMetrics.innerSurfaceStrong
+                                    color: active ? Colours.palette.primaryContainer : WidgetMetrics.innerSurfaceStrong
 
                                     StyledText {
                                         id: fitTxt
@@ -539,7 +540,7 @@ Item {
                                         anchors.centerIn: parent
                                         text: fitChip.modelData.label
                                         font: Tokens.font.label.small
-                                        color: fitChip.active ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurface
+                                        color: fitChip.active ? Colours.palette.onPrimaryContainer : Colours.palette.onSurface
                                     }
 
                                     StateLayer {
@@ -571,7 +572,7 @@ Item {
                             StyledText {
                                 text: qsTr("Backdrop")
                                 font: Tokens.font.label.small
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                                 Layout.fillWidth: true
                             }
 
@@ -592,7 +593,7 @@ Item {
                                     width: Math.round(bdTxt.implicitWidth + Tokens.padding.small * 2)
                                     height: 26
                                     radius: 13
-                                    color: active ? Colours.palette.m3primaryContainer : WidgetMetrics.innerSurfaceStrong
+                                    color: active ? Colours.palette.primaryContainer : WidgetMetrics.innerSurfaceStrong
 
                                     StyledText {
                                         id: bdTxt
@@ -600,7 +601,7 @@ Item {
                                         anchors.centerIn: parent
                                         text: bdChip.modelData.label
                                         font: Tokens.font.label.small
-                                        color: bdChip.active ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurface
+                                        color: bdChip.active ? Colours.palette.onPrimaryContainer : Colours.palette.onSurface
                                     }
 
                                     StateLayer {
@@ -617,7 +618,7 @@ Item {
                             StyledText {
                                 text: qsTr("Font Size: %1pt").arg(Math.round(root.widgetOptions?.fontSize ?? 28))
                                 font: Tokens.font.label.small
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                                 Layout.fillWidth: true
                             }
 
@@ -645,7 +646,7 @@ Item {
                             visible: (FocusLedger.countdowns || []).length > 0
                             text: qsTr("Shared Countdown")
                             font: Tokens.font.label.builders.small.weight(Font.DemiBold).build()
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                         }
 
                         Flow {
@@ -669,9 +670,9 @@ Item {
                                     width: Math.min(260, Math.round(cdChipTxt.implicitWidth + Tokens.padding.medium * 2))
                                     height: 26
                                     radius: 13
-                                    color: active ? Colours.palette.m3primaryContainer : WidgetMetrics.innerSurfaceStrong
+                                    color: active ? Colours.palette.primaryContainer : WidgetMetrics.innerSurfaceStrong
                                     border.width: active ? 1 : 0
-                                    border.color: Colours.palette.m3primary
+                                    border.color: Colours.palette.primary
 
                                     StyledText {
                                         id: cdChipTxt
@@ -679,7 +680,7 @@ Item {
                                         width: Math.min(implicitWidth, Math.max(20, parent.width - Tokens.padding.medium * 2))
                                         text: cdPickChip.modelData?.title ?? ""
                                         font: Tokens.font.label.small
-                                        color: cdPickChip.active ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurface
+                                        color: cdPickChip.active ? Colours.palette.onPrimaryContainer : Colours.palette.onSurface
                                         elide: Text.ElideRight
                                     }
 
@@ -702,7 +703,7 @@ Item {
                         StyledText {
                             text: qsTr("Or Custom Countdown")
                             font: Tokens.font.label.builders.small.weight(Font.DemiBold).build()
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                         }
 
                         StyledTextField {
@@ -753,7 +754,7 @@ Item {
                             StyledText {
                                 text: qsTr("Meter Style")
                                 font: Tokens.font.label.small
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                                 Layout.fillWidth: true
                             }
 
@@ -772,7 +773,7 @@ Item {
                                     width: Math.round(resTxt.implicitWidth + Tokens.padding.medium * 2)
                                     height: 26
                                     radius: 13
-                                    color: active ? Colours.palette.m3primaryContainer : WidgetMetrics.innerSurfaceStrong
+                                    color: active ? Colours.palette.primaryContainer : WidgetMetrics.innerSurfaceStrong
 
                                     StyledText {
                                         id: resTxt
@@ -780,7 +781,7 @@ Item {
                                         anchors.centerIn: parent
                                         text: resStyleChip.modelData.label
                                         font: Tokens.font.label.small
-                                        color: resStyleChip.active ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurface
+                                        color: resStyleChip.active ? Colours.palette.onPrimaryContainer : Colours.palette.onSurface
                                     }
 
                                     StateLayer {
@@ -798,7 +799,7 @@ Item {
                             StyledText {
                                 text: qsTr("Metric")
                                 font: Tokens.font.label.small
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                                 Layout.fillWidth: true
                             }
 
@@ -814,7 +815,7 @@ Item {
                                     width: Math.round(mTxt.implicitWidth + Tokens.padding.small * 2)
                                     height: 24
                                     radius: 12
-                                    color: active ? Colours.palette.m3secondaryContainer : WidgetMetrics.innerSurfaceStrong
+                                    color: active ? Colours.palette.secondaryContainer : WidgetMetrics.innerSurfaceStrong
 
                                     StyledText {
                                         id: mTxt
@@ -822,7 +823,7 @@ Item {
                                         anchors.centerIn: parent
                                         text: metricChip.modelData.toUpperCase()
                                         font: Tokens.font.label.small
-                                        color: metricChip.active ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
+                                        color: metricChip.active ? Colours.palette.onSecondaryContainer : Colours.palette.onSurface
                                     }
 
                                     StateLayer {
@@ -841,7 +842,7 @@ Item {
                         StyledText {
                             text: qsTr("Show Lock / Power Actions")
                             font: Tokens.font.label.small
-                            color: Colours.palette.m3onSurface
+                            color: Colours.palette.onSurface
                             Layout.fillWidth: true
                         }
 
@@ -859,7 +860,7 @@ Item {
                         StyledText {
                             text: qsTr("Live Audio Shapes")
                             font: Tokens.font.label.small
-                            color: Colours.palette.m3onSurface
+                            color: Colours.palette.onSurface
                             Layout.fillWidth: true
                         }
 
@@ -887,13 +888,13 @@ Item {
                                 MaterialIcon {
                                     text: "tune"
                                     fontStyle: Tokens.font.icon.small
-                                    color: Colours.palette.m3onSurface
+                                    color: Colours.palette.onSurface
                                 }
 
                                 StyledText {
                                     text: qsTr("More in Nexus")
                                     font: Tokens.font.label.small
-                                    color: Colours.palette.m3onSurface
+                                    color: Colours.palette.onSurface
                                 }
                             }
 
@@ -910,13 +911,13 @@ Item {
                             Layout.preferredWidth: 36
                             height: 34
                             radius: 17
-                            color: Colours.palette.m3secondaryContainer
+                            color: Colours.palette.secondaryContainer
 
                             MaterialIcon {
                                 anchors.centerIn: parent
                                 text: "content_copy"
                                 fontStyle: Tokens.font.icon.small
-                                color: Colours.palette.m3onSecondaryContainer
+                                color: Colours.palette.onSecondaryContainer
                             }
 
                             StateLayer {
@@ -931,7 +932,7 @@ Item {
                             Layout.preferredWidth: 96
                             height: 34
                             radius: 17
-                            color: Colours.palette.m3errorContainer
+                            color: Colours.palette.errorContainer
 
                             RowLayout {
                                 anchors.centerIn: parent
@@ -940,13 +941,13 @@ Item {
                                 MaterialIcon {
                                     text: "visibility_off"
                                     fontStyle: Tokens.font.icon.small
-                                    color: Colours.palette.m3onErrorContainer
+                                    color: Colours.palette.onErrorContainer
                                 }
 
                                 StyledText {
                                     text: qsTr("Hide")
                                     font: Tokens.font.label.small
-                                    color: Colours.palette.m3onErrorContainer
+                                    color: Colours.palette.onErrorContainer
                                 }
                             }
 

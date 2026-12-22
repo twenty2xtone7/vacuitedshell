@@ -7,6 +7,7 @@ import Caelestia.I18n
 import qs.components
 import qs.components.controls
 import qs.services
+import Caelestia.Scheme
 
 RowLayout {
     id: root
@@ -17,8 +18,8 @@ RowLayout {
         implicitSize: 96
         strokeWidth: 7
         value: FocusTimer.progress
-        fgColour: FocusTimer.phase === "focus" ? Colours.palette.m3primary : Colours.palette.m3tertiary
-        bgColour: Colours.palette.m3surfaceContainerHighest
+        fgColour: FocusTimer.phase === "focus" ? Colours.palette.primary : Colours.palette.tertiary
+        bgColour: Colours.palette.surfaceContainerHighest
 
         Behavior on clampedVal {
             Anim {}
@@ -31,7 +32,7 @@ RowLayout {
             StyledText {
                 Layout.alignment: Qt.AlignHCenter
                 text: FocusTimer.display
-                color: Colours.palette.m3onSurface
+                color: Colours.palette.onSurface
                 font: Tokens.font.clock.size(Tokens.font.title.medium.pointSize).weight(Font.Bold).build()
             }
 
@@ -39,7 +40,7 @@ RowLayout {
                 Layout.alignment: Qt.AlignHCenter
                 visible: FocusTimer.completedSessions > 0
                 text: `#${FocusTimer.completedSessions + (FocusTimer.phase === "focus" ? 1 : 0)}`
-                color: Colours.palette.m3primary
+                color: Colours.palette.primary
                 font: Tokens.font.label.small
             }
         }
@@ -53,7 +54,7 @@ RowLayout {
         StyledText {
             Layout.alignment: Qt.AlignHCenter
             text: FocusTimer.phaseLabel
-            color: Colours.palette.m3onSurfaceVariant
+            color: Colours.palette.onSurfaceVariant
             font: Tokens.font.label.medium
         }
 
@@ -94,7 +95,7 @@ RowLayout {
 
             StyledText {
                 text: Math.round(FocusTimer.durationSecs / 60) + " min"
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
                 font: Tokens.font.label.small
             }
 

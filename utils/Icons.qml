@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Notifications
 import Caelestia.Config
+import Caelestia.Services
 
 Singleton {
     id: root
@@ -191,7 +192,7 @@ Singleton {
     function getNotifIcon(summary: string, urgency: int): string {
         if (summary.toLowerCase().includes("quickshare"))
             return "near_me";
-        const fallback = urgency === NotificationUrgency.Critical ? "release_alert" : "chat";
+        const fallback = urgency === NotificationUrgency.Critical ? "priority_high" : "chat";
         return matchIcon(summary.toLowerCase(), notifIconRules, fallback);
     }
 

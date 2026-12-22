@@ -21,14 +21,21 @@ Item {
     readonly property string position: Config.bar.position
     readonly property var barContent: content.item
 
-    readonly property int padding: Math.max(Tokens.padding.small, Config.border.thickness)
-    readonly property int contentWidth: Tokens.sizes.bar.innerWidth + padding * 2
-    readonly property int exclusiveZone: !disabled && (Config.bar.persistent || screenState.bar) ? contentWidth + (GlobalConfig.appearance.islands ? Tokens.spacing.extraLarge : 0) : Config.border.thickness
+    readonly property bool isIslands: GlobalConfig.appearance.islands
+    readonly property int islandGap: isIslands ? Math.max(0, GlobalConfig.appearance.islandGap) : 0
+    readonly property int islandPad: Math.max(0, GlobalConfig.appearance.islandBarPadding)
+    readonly property int padding: isIslands ? islandPad : Math.max(Tokens.padding.small, Config.border.thickness)
+    readonly property int contentWidth: Math.round(Tokens.sizes.bar.innerWidth) + padding * 2
+    readonly property int exclusiveZone: !disabled && (Config.bar.persistent || screenState.bar) ? contentWidth + islandGap : (isIslands ? 0 : Config.border.thickness)
+    readonly property real contentX: content.x
+    readonly property real contentY: content.y
+    readonly property var islandSections: (content.item as Bar)?.sections ?? []
+    readonly property var widgetEntries: (content.item as Bar)?.widgetEntries ?? []
     readonly property bool shouldBeVisible: !fullscreen && !disabled && (Config.bar.persistent || screenState.bar || isHovered)
     property bool isHovered
 
     readonly property bool isHorizontal: Config.bar.position === "top" || Config.bar.position === "bottom"
-    readonly property int clampedThickness: Math.max(Config.border.minThickness, isHorizontal ? implicitHeight : implicitWidth)
+    readonly property int clampedThickness: Math.max(Config.border.minThickness, Math.round(isHorizontal ? implicitHeight : implicitWidth))
     readonly property int clampedWidth: isHorizontal ? root.width : clampedThickness
     readonly property int clampedHeight: isHorizontal ? clampedThickness : root.height
 
@@ -45,9 +52,9 @@ Item {
     }
 
     clip: true
-    visible: isHorizontal ? height > Config.border.thickness : width > Config.border.thickness
-    implicitWidth: isHorizontal ? 0 : (fullscreen ? 0 : Config.border.thickness)
-    implicitHeight: isHorizontal ? (fullscreen ? 0 : Config.border.thickness) : 0
+    visible: isHorizontal ? height > (isIslands ? 0 : Config.border.thickness) : width > (isIslands ? 0 : Config.border.thickness)
+    implicitWidth: isHorizontal ? 0 : (fullscreen || isIslands ? 0 : Config.border.thickness)
+    implicitHeight: isHorizontal ? (fullscreen || isIslands ? 0 : Config.border.thickness) : 0
 
     states: State {
         name: "visible"
@@ -88,7 +95,6 @@ Item {
 
         Bar {
             anchors.fill: parent
-            width: root.contentWidth
             screen: root.screen
             screenState: root.screenState
             popouts: root.popouts

@@ -139,6 +139,7 @@ public:
     void bindFont(AppearanceFont* font);
     // Binds the appearance tokens layer for mono font sizes
     void bindTokens(AppearanceTokens* tokens);
+    void setParentScale(qreal scale);
 
     [[nodiscard]] FontStyle* headline() const;
     [[nodiscard]] FontStyle* title() const;
@@ -159,6 +160,7 @@ private:
 
     AppearanceFont* m_font = nullptr;
     AppearanceTokens* m_tokens = nullptr;
+    qreal m_parentScale = 1.0;
     FontStyle* m_headline;
     FontStyle* m_title;
     FontStyle* m_body;

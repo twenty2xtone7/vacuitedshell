@@ -6,6 +6,7 @@ import Caelestia.Config
 import qs.components
 import qs.components.controls
 import qs.services
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -180,7 +181,7 @@ Item {
         anchors.topMargin: 2
         height: Math.max(0, parent.height - 4)
         radius: 18
-        color: Colours.tPalette.m3surfaceContainerHigh
+        color: Colours.tPalette.surfaceContainerHigh
         clip: true
 
         transform: Scale {
@@ -261,7 +262,7 @@ Item {
                         height: 28
                         y: 1
                         radius: 14
-                        color: Colours.palette.m3primary
+                        color: Colours.palette.primary
                         x: activeChip ? activeChip.x : 0
                         width: activeChip ? activeChip.width : 64
 
@@ -297,14 +298,14 @@ Item {
                                 StyledRect {
                                     anchors.fill: parent
                                     radius: 14
-                                    color: Colours.tPalette.m3surfaceContainerHighest
+                                    color: Colours.tPalette.surfaceContainerHighest
                                     opacity: provPill.isTabActive ? 0 : 1
                                     Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutQuad } }
                                 }
 
                                 StateLayer {
                                     radius: 14
-                                    color: provPill.isTabActive ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+                                    color: provPill.isTabActive ? Colours.palette.onPrimary : Colours.palette.onSurface
                                     onClicked: {
                                         root.selectedTabId = provPill.modelData.id;
                                         tabSwitchAnim.restart();
@@ -321,7 +322,7 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: provPill.modelData.id === "recent" ? "history" : "auto_awesome"
                                         fontStyle: Tokens.font.icon.small
-                                        color: provPill.isTabActive ? Colours.palette.m3onPrimary : Colours.palette.m3onSurfaceVariant
+                                        color: provPill.isTabActive ? Colours.palette.onPrimary : Colours.palette.onSurfaceVariant
                                         Behavior on color { CAnim {} }
                                     }
 
@@ -329,7 +330,7 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: provPill.modelData.label
                                         font: Tokens.font.label.small
-                                        color: provPill.isTabActive ? Colours.palette.m3onPrimary : Colours.palette.m3onSurfaceVariant
+                                        color: provPill.isTabActive ? Colours.palette.onPrimary : Colours.palette.onSurfaceVariant
                                         Behavior on color { CAnim {} }
                                     }
 
@@ -338,7 +339,7 @@ Item {
                                         text: String((provPill.modelData.models || []).length)
                                         font: Tokens.font.label.small
                                         opacity: 0.7
-                                        color: provPill.isTabActive ? Colours.palette.m3onPrimary : Colours.palette.m3onSurfaceVariant
+                                        color: provPill.isTabActive ? Colours.palette.onPrimary : Colours.palette.onSurfaceVariant
                                         Behavior on color { CAnim {} }
                                     }
                                 }
@@ -377,7 +378,7 @@ Item {
                     width: listContainer.width
                     height: 34
                     radius: Tokens.rounding.medium
-                    color: Colours.tPalette.m3secondaryContainer
+                    color: Colours.tPalette.secondaryContainer
                     visible: root.displayedModels.length > 0
                     y: root.highlightedIndex * (34 + 2)
 
@@ -409,7 +410,7 @@ Item {
                                 anchors.fill: parent
                                 radius: Tokens.rounding.medium
                                 color: (!modelOption.isHighlighted && modelOption.optionActive)
-                                    ? Qt.rgba(Colours.palette.m3primary.r, Colours.palette.m3primary.g, Colours.palette.m3primary.b, 0.14)
+                                    ? Qt.rgba(Colours.palette.primary.r, Colours.palette.primary.g, Colours.palette.primary.b, 0.14)
                                     : "transparent"
                             }
 
@@ -417,7 +418,7 @@ Item {
                                 id: optState
                                 anchors.fill: parent
                                 radius: Tokens.rounding.medium
-                                color: modelOption.isHighlighted ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
+                                color: modelOption.isHighlighted ? Colours.palette.onSecondaryContainer : Colours.palette.onSurface
                                 onEntered: root.highlightedIndex = modelOption.index
                                 onClicked: {
                                     AiEngine.setActiveModel(modelOption.modelData.providerId, modelOption.modelData.name);
@@ -436,8 +437,8 @@ Item {
                                     fill: modelOption.optionActive ? 1 : 0
                                     fontStyle: Tokens.font.icon.small
                                     color: modelOption.optionActive
-                                        ? Colours.palette.m3primary
-                                        : (modelOption.isHighlighted ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant)
+                                        ? Colours.palette.primary
+                                        : (modelOption.isHighlighted ? Colours.palette.onSecondaryContainer : Colours.palette.onSurfaceVariant)
                                     Behavior on color { CAnim {} }
                                 }
 
@@ -450,8 +451,8 @@ Item {
                                     }
                                     font: Tokens.font.body.small
                                     color: modelOption.isHighlighted
-                                        ? Colours.palette.m3onSecondaryContainer
-                                        : (modelOption.optionActive ? Colours.palette.m3primary : Colours.palette.m3onSurface)
+                                        ? Colours.palette.onSecondaryContainer
+                                        : (modelOption.optionActive ? Colours.palette.primary : Colours.palette.onSurface)
                                     elide: Text.ElideRight
                                     Behavior on color { CAnim {} }
                                 }
@@ -467,7 +468,7 @@ Item {
                                         return slashIdx !== -1 ? m.substring(0, slashIdx) : (modelOption.modelData.providerName || "");
                                     }
                                     font: Tokens.font.label.small
-                                    color: modelOption.isHighlighted ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
+                                    color: modelOption.isHighlighted ? Colours.palette.onSecondaryContainer : Colours.palette.onSurfaceVariant
                                     opacity: 0.7
                                 }
                             }
@@ -480,7 +481,7 @@ Item {
                     visible: root.displayedModels.length === 0
                     text: qsTr("No configured models")
                     font: Tokens.font.body.small
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                 }
             }
         }

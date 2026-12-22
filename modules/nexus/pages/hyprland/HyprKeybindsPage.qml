@@ -11,6 +11,7 @@ import qs.components.containers
 import qs.services
 import qs.utils
 import qs.modules.nexus.common
+import Caelestia.Scheme
 
 PageBase {
     id: root
@@ -302,7 +303,7 @@ PageBase {
 
                 StyledText {
                     text: kroot.recording ? "Recording..." : (root.vars[kroot.varKey] !== undefined ? String(root.vars[kroot.varKey]) : (root.defaults[kroot.varKey] !== undefined ? String(root.defaults[kroot.varKey]) : "Unbound"))
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.outline
                     font: Tokens.font.label.small
                     Layout.fillWidth: true
                     elide: Text.ElideRight
@@ -317,7 +318,7 @@ PageBase {
                 
                 BlobGroup {
                     id: blobGroup
-                    color: kroot.recording || stateLayer.containsMouse ? Colours.palette.m3secondaryContainer : Colours.palette.m3surfaceContainerHighest
+                    color: kroot.recording || stateLayer.containsMouse ? Colours.palette.secondaryContainer : Colours.palette.surfaceContainerHighest
                     smoothing: kroot.Tokens.rounding.medium
                     cornerFill: false
 
@@ -354,7 +355,7 @@ PageBase {
                         id: icon
                         anchors.centerIn: parent
                         text: kroot.recording ? "stop_circle" : "screen_record"
-                        color: kroot.recording || stateLayer.containsMouse ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
+                        color: kroot.recording || stateLayer.containsMouse ? Colours.palette.onSecondaryContainer : Colours.palette.onSurfaceVariant
                         fontStyle: Tokens.font.icon.medium
                     }
                 }

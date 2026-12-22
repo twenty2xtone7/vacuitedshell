@@ -1,8 +1,10 @@
 pragma Singleton
 
+import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
+import Quickshell.Wayland as Wayland
+import Caelestia.State
 
 Singleton {
     id: root
@@ -22,6 +24,10 @@ Singleton {
     readonly property bool enabled: mode >= root.preventLockAndSleepMode
     readonly property alias enabledSince: props.enabledSince
 
+    onPreventLockChanged: RuntimeState.inhibitIdle = root.preventLock
+
+    Component.onCompleted: RuntimeState.inhibitIdle = root.preventLock
+
     onModeChanged: {
         // Reads props.mode, not the derived `active`: bindings that depend on mode are not
         // re-evaluated before this handler runs, so `active` here is still the previous mode's
@@ -39,7 +45,7 @@ Singleton {
         reloadableId: "idleInhibitor"
     }
 
-    IdleInhibitor {
+    Wayland.IdleInhibitor {
         enabled: root.enabled
         window: PanelWindow {
             implicitWidth: 0
@@ -49,7 +55,7 @@ Singleton {
         }
     }
 
-    IpcHandler {
+    InternalIpc.Handler {
         function isEnabled(): bool {
             return root.active;
         }
@@ -79,5 +85,28 @@ Singleton {
         }
 
         target: "idleInhibitor"
+    }
+
+    InternalIpc.Handler {
+        function isEnabled(): bool {
+            return RuntimeState.inhibitIdle;
+        }
+
+        function toggle(): void {
+            if (root.active)
+                props.mode = root.off;
+            else
+                props.mode = root.preventLockAndSleepMode;
+        }
+
+        function enable(): void {
+            props.mode = root.preventLockAndSleepMode;
+        }
+
+        function disable(): void {
+            props.mode = root.off;
+        }
+
+        target: "idleInhibit"
     }
 }

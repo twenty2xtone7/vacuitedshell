@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell.Wayland
 import Quickshell.Widgets
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.services
 import qs.utils
@@ -31,7 +32,7 @@ Item {
             IconImage {
                 id: icon
 
-                asynchronous: true
+                asynchronous: false
                 Layout.alignment: Qt.AlignVCenter
                 implicitSize: details.implicitHeight
                 source: Icons.getAppIcon(Hypr.activeToplevel?.lastIpcObject.class ?? "", "image-missing")
@@ -54,7 +55,7 @@ Item {
                 StyledText {
                     Layout.fillWidth: true
                     text: Hypr.activeToplevel?.lastIpcObject.class ?? ""
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     elide: Text.ElideRight
                 }
             }

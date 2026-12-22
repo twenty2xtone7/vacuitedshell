@@ -3,9 +3,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
-import qs.services
 import qs.modules.nexus.common
 
 ConnectedRect {
@@ -68,11 +68,12 @@ ConnectedRect {
                     icon: "restart_alt"
                     type: IconButton.Text
                     font: Tokens.font.icon.small
-                    visible: root.showReset
+                    visible: root.showReset && !statusChip.visible
                     onClicked: root.reset()
                 }
 
                 PerMonitorStatusChip {
+                    id: statusChip
                     configNode: root.configNode
                     propertyName: root.propertyName
                 }
@@ -86,7 +87,7 @@ ConnectedRect {
                 Layout.fillWidth: true
                 visible: root.subtext
                 text: root.subtext
-                color: Colours.palette.m3outline
+                color: Colours.palette.outline
                 font: Tokens.font.label.small
                 elide: Text.ElideRight
             }

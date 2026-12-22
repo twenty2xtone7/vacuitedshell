@@ -83,29 +83,19 @@ if [ -d "$CAELESTIA_QML" ] && command -v ldd >/dev/null 2>&1; then
     fi
 fi
 
-# 3. Python minor-version bump check for ~/.local/bin/caelestia
-pyver=""
-if [ -L /usr/bin/python3 ]; then
-    pybin="$(readlink /usr/bin/python3 2>/dev/null || true)"
-    pybin="${pybin##*/}"
-    case "$pybin" in
-        python3.*) pyver="$pybin" ;;
-    esac
-fi
-
-if [ -n "$pyver" ]; then
+# 3. C++ vacuited-cli shared library ABI check for ~/.local/bin/caelestia
+if command -v ldd >/dev/null 2>&1; then
     for home_dir in /home/*; do
         [ -d "$home_dir" ] || continue
-        [ -x "$home_dir/.local/bin/caelestia" ] || continue
-        if [ ! -d "$home_dir/.local/lib/$pyver/site-packages/caelestia" ] \
-            && [ ! -d "$home_dir/.local/lib64/$pyver/site-packages/caelestia" ]; then
-            for old_sp in "$home_dir/.local/lib"/python3.*/site-packages/caelestia "$home_dir/.local/lib64"/python3.*/site-packages/caelestia; do
-                if [ -d "$old_sp" ]; then
-                    printf '%s\n' "[vacuited] WARNING: Python upgraded to $pyver, but $(basename "$home_dir")'s vacuited-cli is still in $old_sp." >&2
-                    printf '%s\n' "[vacuited]   -> Re-run ./install.sh in your vacuited/cli repo (or 'vacuited/shell/install.sh --update-cli')." >&2
-                    break
-                fi
-            done
+        cli_bin="$home_dir/.local/bin/caelestia"
+        [ -x "$cli_bin" ] || continue
+        # Skip shell/Python wrapper scripts (non-ELF); check ELF binaries via ldd.
+        if head -c 4 "$cli_bin" 2>/dev/null | grep -q "ELF"; then
+            cli_missing="$(ldd "$cli_bin" 2>/dev/null | awk '/=> not found/ { print $1 }' | tr '\n' ' ' | sed 's/ *$//')"
+            if [ -n "$cli_missing" ]; then
+                printf '%s\n' "[vacuited] WARNING: $(basename "$home_dir")'s vacuited-cli ($cli_bin) has missing shared dependencies after system upgrade: $cli_missing" >&2
+                printf '%s\n' "[vacuited]   -> Re-run ./install.sh in your vacuited/cli repo (or 'vacuited/shell/install.sh --update-cli')." >&2
+            fi
         fi
     done
 fi

@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
 import qs.services
@@ -116,7 +117,7 @@ Item {
             Layout.row: root.isBarHorizontal ? 1 : 0
 
             radius: Tokens.rounding.large
-            color: Colours.tPalette.m3surfaceContainerLow
+            color: Colours.tPalette.surfaceContainerLow
 
             ColumnLayout {
                 anchors.fill: parent
@@ -137,7 +138,7 @@ Item {
                         implicitWidth: 34
                         implicitHeight: 34
                         radius: Tokens.rounding.full
-                        color: Colours.tPalette.m3surfaceContainer
+                        color: Colours.tPalette.surfaceContainer
                         readonly property bool shown: root.activeTab === "ai" && !((aiLoader.item as AiAssistant)?.isHistoryOpen ?? false) && ((aiLoader.item as AiAssistant)?.hasMessages ?? false)
                         opacity: shown ? 1 : 0
                         scale: shown ? 1 : 0.75
@@ -148,7 +149,7 @@ Item {
 
                         StateLayer {
                             radius: Tokens.rounding.full
-                            color: Colours.palette.m3onSurface
+                            color: Colours.palette.onSurface
                             onClicked: (aiLoader.item as AiAssistant)?.createNewChat()
                         }
 
@@ -156,7 +157,7 @@ Item {
                             anchors.centerIn: parent
                             text: "add"
                             fontStyle: Tokens.font.icon.small
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                         }
                     }
 
@@ -197,14 +198,14 @@ Item {
                         implicitWidth: pillRow.width
                         implicitHeight: 34
                         radius: Tokens.rounding.full
-                        color: Colours.tPalette.m3surfaceContainer
+                        color: Colours.tPalette.surfaceContainer
 
                         // Sliding Active Pill Indicator
                         StyledRect {
                             id: activePillIndicator
                             height: parent.height
                             radius: Tokens.rounding.full
-                            color: Colours.palette.m3primary
+                            color: Colours.palette.primary
 
                             readonly property Item activeTabItem: pillRepeater.count > root.activeTabIndex
                                 ? pillRepeater.itemAt(root.activeTabIndex)
@@ -252,7 +253,7 @@ Item {
                                     StateLayer {
                                         id: tabState
                                         radius: Tokens.rounding.full
-                                        color: tabBtn.active ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+                                        color: tabBtn.active ? Colours.palette.onPrimary : Colours.palette.onSurface
                                         onClicked: root.activeTab = tabBtn.modelData.id
                                     }
 
@@ -268,8 +269,8 @@ Item {
                                             implicitHeight: 16
                                             mono: true
                                             monoColour: tabBtn.active
-                                                ? Colours.palette.m3onPrimary
-                                                : (tabState.containsMouse ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant)
+                                                ? Colours.palette.onPrimary
+                                                : (tabState.containsMouse ? Colours.palette.onSurface : Colours.palette.onSurfaceVariant)
 
                                             Behavior on monoColour { CAnim {} }
                                         }
@@ -279,8 +280,8 @@ Item {
                                             visible: tabBtn.modelData.icon !== "vacuited_logo"
                                             text: tabBtn.modelData.icon
                                             color: tabBtn.active
-                                                ? Colours.palette.m3onPrimary
-                                                : (tabState.containsMouse ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant)
+                                                ? Colours.palette.onPrimary
+                                                : (tabState.containsMouse ? Colours.palette.onSurface : Colours.palette.onSurfaceVariant)
                                             fontStyle: Tokens.font.icon.small
                                             fill: tabBtn.active ? 1 : 0
 
@@ -291,7 +292,7 @@ Item {
                                         StyledText {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: tabBtn.modelData.label
-                                            color: tabBtn.active ? Colours.palette.m3onPrimary : Colours.palette.m3onSurfaceVariant
+                                            color: tabBtn.active ? Colours.palette.onPrimary : Colours.palette.onSurfaceVariant
                                             font: Tokens.font.body.small
                                             visible: tabBtn.active
                                         }
@@ -311,7 +312,7 @@ Item {
                         implicitWidth: 34
                         implicitHeight: 34
                         radius: Tokens.rounding.full
-                        color: inHistory ? Colours.palette.m3secondaryContainer : Colours.tPalette.m3surfaceContainer
+                        color: inHistory ? Colours.palette.secondaryContainer : Colours.tPalette.surfaceContainer
                         opacity: shown ? 1 : 0
                         scale: shown ? 1 : 0.75
                         visible: opacity > 0.01
@@ -322,7 +323,7 @@ Item {
 
                         StateLayer {
                             radius: Tokens.rounding.full
-                            color: headerHistoryBtn.inHistory ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
+                            color: headerHistoryBtn.inHistory ? Colours.palette.onSecondaryContainer : Colours.palette.onSurface
                             onClicked: (aiLoader.item as AiAssistant)?.toggleHistory()
                         }
 
@@ -330,7 +331,7 @@ Item {
                             anchors.centerIn: parent
                             text: "history"
                             fontStyle: Tokens.font.icon.small
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             opacity: headerHistoryBtn.inHistory ? 0 : 1
                             scale: headerHistoryBtn.inHistory ? 0.65 : 1
                             rotation: headerHistoryBtn.inHistory ? -45 : 0
@@ -345,7 +346,7 @@ Item {
                             text: "chat_bubble"
                             fill: 1
                             fontStyle: Tokens.font.icon.small
-                            color: Colours.palette.m3onSecondaryContainer
+                            color: Colours.palette.onSecondaryContainer
                             opacity: headerHistoryBtn.inHistory ? 1 : 0
                             scale: headerHistoryBtn.inHistory ? 1 : 0.65
                             rotation: headerHistoryBtn.inHistory ? 0 : 45
@@ -361,7 +362,7 @@ Item {
                 StyledRect {
                     Layout.fillWidth: true
                     implicitHeight: 1
-                    color: Colours.tPalette.m3outlineVariant
+                    color: Colours.tPalette.outlineVariant
                     opacity: 0.4
                     visible: headerContainer.visible
                 }
@@ -441,7 +442,7 @@ Item {
             Layout.fillWidth: true
             implicitHeight: 1
 
-            color: Colours.tPalette.m3outlineVariant
+            color: Colours.tPalette.outlineVariant
         }
 
         // Popout Separator
@@ -453,7 +454,7 @@ Item {
             Layout.fillWidth: true
             implicitHeight: 1
 
-            color: Colours.tPalette.m3outlineVariant
+            color: Colours.tPalette.outlineVariant
         }
     }
 }

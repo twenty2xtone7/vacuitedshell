@@ -12,9 +12,10 @@ import qs.components
 import qs.components.controls
 import qs.components.effects
 import qs.components.widgets
-import qs.components.images
+import qs.components.widgets
 import qs.services
 import qs.utils
+import Caelestia.Scheme
 
 ColumnLayout {
     id: root
@@ -101,13 +102,13 @@ ColumnLayout {
             StyledRect {
                 anchors.fill: parent
                 radius: Tokens.rounding.medium
-                color: Colours.palette.m3surfaceContainerHighest
+                color: Colours.palette.surfaceContainerHighest
 
                 MaterialIcon {
                     anchors.centerIn: parent
                     text: "music_note"
                     fontStyle: Tokens.font.icon.size(64).build()
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     visible: !Players.getArtUrl(root.player)
                 }
             }
@@ -141,8 +142,8 @@ ColumnLayout {
                 height: parent.height
                 anchors.centerIn: parent
 
-                readonly property color fgColour: Colours.palette.m3primary
-                readonly property color bgColour: Colours.palette.m3secondaryContainer
+                readonly property color fgColour: Colours.palette.primary
+                readonly property color bgColour: Colours.palette.secondaryContainer
                 readonly property real pos: Math.max(0, Math.min(1, root.currentVolume))
 
                 readonly property real filledHeight: Math.max(0, (height - handle.implicitHeight - handle.anchors.bottomMargin) * pos)
@@ -267,7 +268,7 @@ ColumnLayout {
 
                 Layout.preferredWidth: timeMetrics.width
                 text: root.lengthStr(root.player?.position ?? -1)
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
                 font: timeMetrics.font
                 horizontalAlignment: Text.AlignHCenter
             }
@@ -300,7 +301,7 @@ ColumnLayout {
             StyledText {
                 Layout.preferredWidth: timeMetrics.width
                 text: root.hasUnknownLength ? "--:--" : root.lengthStr(root.player?.length ?? -1)
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
                 font: timeMetrics.font
                 horizontalAlignment: Text.AlignHCenter
             }

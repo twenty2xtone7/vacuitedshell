@@ -5,6 +5,7 @@ import QtQuick.Effects
 import Caelestia.Config
 import qs.components
 import qs.services
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -19,9 +20,9 @@ Item {
     property real activePointSize: 18
     property real inactivePointSize: 13
     property int fontWeight: Font.Bold
-    property color activeColor: Colours.palette.m3primary
-    property color unsungColor: Qt.alpha(Colours.palette.m3onSurface, 0.45)
-    property color inactiveColor: Qt.alpha(Colours.palette.m3secondary, 0.7)
+    property color activeColor: Colours.palette.primary
+    property color unsungColor: Qt.alpha(Colours.palette.onSurface, 0.45)
+    property color inactiveColor: Qt.alpha(Colours.palette.secondary, 0.7)
     property color glowColor: activeColor
     property real glowStrength: 0.4
     property bool wordLift: true

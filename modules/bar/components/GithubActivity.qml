@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell.Io
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
 import qs.services
@@ -19,31 +20,31 @@ StyledRect {
     property int total: 0
     property string lastError: ""
     property int refreshInterval: 1800
-    property color colour: Colours.palette.m3secondary
+    property color colour: Colours.palette.secondary
     readonly property int padding: Config.bar.github.background ? Tokens.padding.medium : Tokens.padding.small
     readonly property int cellSize: 12
     readonly property int cellSpacing: Tokens.spacing.small
     readonly property var displayDays: weekDays.length > 0 ? weekDays : [
         {
-            color: Colours.layer(Colours.palette.m3outlineVariant, 2)
+            color: Colours.layer(Colours.palette.outlineVariant, 2)
         },
         {
-            color: Colours.layer(Colours.palette.m3outlineVariant, 2)
+            color: Colours.layer(Colours.palette.outlineVariant, 2)
         },
         {
-            color: Colours.layer(Colours.palette.m3outlineVariant, 2)
+            color: Colours.layer(Colours.palette.outlineVariant, 2)
         },
         {
-            color: Colours.layer(Colours.palette.m3outlineVariant, 2)
+            color: Colours.layer(Colours.palette.outlineVariant, 2)
         },
         {
-            color: Colours.layer(Colours.palette.m3outlineVariant, 2)
+            color: Colours.layer(Colours.palette.outlineVariant, 2)
         },
         {
-            color: Colours.layer(Colours.palette.m3outlineVariant, 2)
+            color: Colours.layer(Colours.palette.outlineVariant, 2)
         },
         {
-            color: root.lastError.length > 0 ? Colours.palette.m3error : Colours.layer(Colours.palette.m3outlineVariant, 2)
+            color: root.lastError.length > 0 ? Colours.palette.error : Colours.layer(Colours.palette.outlineVariant, 2)
         }
     ]
 
@@ -51,8 +52,8 @@ StyledRect {
         const level = item?.level ?? 0;
         if (Config.bar.github.recolourIcons ?? false) {
             if (level === 0)
-                return Colours.layer(Colours.palette.m3outlineVariant, 2);
-            return Qt.alpha(Colours.palette.m3secondary, [0.0, 0.4, 0.55, 0.75, 1.0][level] ?? 1.0);
+                return Colours.layer(Colours.palette.outlineVariant, 2);
+            return Qt.alpha(Colours.palette.secondary, [0.0, 0.4, 0.55, 0.75, 1.0][level] ?? 1.0);
         }
         const palette = ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"];
         return palette[level] ?? "#2f2f2f";
@@ -74,7 +75,7 @@ StyledRect {
     implicitWidth: isHorizontal ? (cells.implicitWidth + root.padding * 2) : Tokens.sizes.bar.innerWidth
     implicitHeight: isHorizontal ? Tokens.sizes.bar.innerWidth : (cells.implicitHeight + root.padding * 2)
 
-    color: Qt.alpha(Colours.tPalette.m3surfaceContainer, Config.bar.github.background ? Colours.tPalette.m3surfaceContainer.a : 0)
+    color: Qt.alpha(Colours.tPalette.surfaceContainer, Config.bar.github.background ? Colours.tPalette.surfaceContainer.a : 0)
     radius: Tokens.rounding.full
 
 

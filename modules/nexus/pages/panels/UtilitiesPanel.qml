@@ -46,7 +46,6 @@ PageBase {
 
         ToggleRow {
             first: true
-            last: true
             text: qsTr("Enabled")
             subtext: qsTr("Show the utilities panel")
             configNode: root.targetConfig.utilities
@@ -54,6 +53,19 @@ PageBase {
             checked: root.targetConfig.utilities.enabled
             onToggled: {
                 root.targetConfig.utilities.enabled = checked;
+                root.targetConfig.save();
+            }
+        }
+
+        ToggleRow {
+            last: true
+            text: Tr.tr("Show on hover")
+            subtext: Tr.tr("Reveal when the cursor reaches the screen edge")
+            configNode: root.targetConfig.utilities
+            propertyName: "showOnHover"
+            checked: root.targetConfig.utilities.showOnHover
+            onToggled: {
+                root.targetConfig.utilities.showOnHover = checked;
                 root.targetConfig.save();
             }
         }
@@ -108,6 +120,8 @@ PageBase {
 
         ListEditor {
             function labelFor(item: var): string {
+                if (item.id === "wallpaperPlaying")
+                    return Tr.tr("Live wallpaper");
                 const prettyName = root.builtinToggles[item.id];
                 if (prettyName)
                     return prettyName;
@@ -146,11 +160,16 @@ PageBase {
             acceptLabel: Tr.trCtx("Add", "button")
 
             model: {
+                const hasWallpaperPause = root.targetConfig.utilities.quickToggles.values.some(v => v.id === "wallpaperPlaying" || v.id === "pauseWallpaper");
                 const builtins = Object.keys(root.builtinToggles).map(k => ({
                     id: k,
                     label: root.builtinToggles[k]
                 }));
-                return builtins.filter(b => !root.targetConfig.utilities.quickToggles.values.some(v => v.id === b.id));
+                return builtins.filter(b => {
+                    if (b.id === "pauseWallpaper" && hasWallpaperPause)
+                        return false;
+                    return !root.targetConfig.utilities.quickToggles.values.some(v => v.id === b.id);
+                });
             }
 
             onAccepted: {

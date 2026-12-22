@@ -10,6 +10,7 @@ import qs.components
 import qs.components.controls
 import qs.components.effects
 import qs.services
+import Caelestia.Scheme
 
 StyledRect {
     id: root
@@ -21,9 +22,9 @@ StyledRect {
     property string currentDateStr: ""
 
     radius: Tokens.rounding.medium
-    color: Colours.tPalette.m3surfaceContainerHigh
+    color: Colours.tPalette.surfaceContainerHigh
     border.width: 1
-    border.color: Qt.alpha(Colours.palette.m3outlineVariant, 0.4)
+    border.color: Qt.alpha(Colours.palette.outlineVariant, 0.4)
     implicitHeight: inner.implicitHeight + Tokens.padding.medium * 2
     implicitWidth: 320
     clip: true
@@ -75,7 +76,7 @@ StyledRect {
                 implicitHeight: monthYearDisplay.implicitHeight + Tokens.padding.extraSmall * 2
 
                 StateLayer {
-                    color: Colours.palette.m3primary
+                    color: Colours.palette.primary
                     radius: pressed ? Tokens.rounding.small : height / 2
                     onClicked: root.resetToToday()
 
@@ -90,7 +91,7 @@ StyledRect {
                     id: monthYearDisplay
                     anchors.centerIn: parent
                     text: grid.title
-                    color: Colours.palette.m3primary
+                    color: Colours.palette.primary
                     font: Tokens.font.title.builders.small.capitalisation(Font.Capitalize).build()
                 }
             }
@@ -125,7 +126,7 @@ StyledRect {
                 horizontalAlignment: Text.AlignHCenter
                 text: model.shortName
                 font: Tokens.font.body.builders.small.weight(Font.Medium).build()
-                color: (model.day === 0 || model.day === 6) ? Colours.palette.m3tertiary : Colours.palette.m3onSurface
+                color: (model.day === 0 || model.day === 6) ? Colours.palette.tertiary : Colours.palette.onSurface
             }
         }
 
@@ -162,7 +163,7 @@ StyledRect {
                         anchors.centerIn: parent
                         implicitSize: Math.max(20, Math.min(parent.width, parent.height) - 2)
                         shape: MaterialShape.Clover4Leaf
-                        color: Colours.palette.m3tertiary
+                        color: Colours.palette.tertiary
                         z: 1
 
                         NumberAnimation on rotation {
@@ -181,10 +182,10 @@ StyledRect {
                         text: grid.locale.toString(dayItem.model.day)
                         color: {
                             if (dayItem.isSelected)
-                                return Colours.palette.m3onTertiary;
+                                return Colours.palette.onTertiary;
                             if (dayItem.dayOfWeek === 0 || dayItem.dayOfWeek === 6)
-                                return Colours.palette.m3tertiary;
-                            return Colours.palette.m3onSurfaceVariant;
+                                return Colours.palette.tertiary;
+                            return Colours.palette.onSurfaceVariant;
                         }
                         opacity: dayItem.isSelected || dayItem.model.today || dayItem.model.month === grid.month ? 1 : 0.4
                         font: (dayItem.isSelected || dayItem.model.today) ? Tokens.font.body.builders.small.weight(Font.Bold).build() : Tokens.font.body.small
@@ -223,7 +224,7 @@ StyledRect {
                 shape: MaterialShape.Sunny
 
                 clip: true
-                color: Colours.palette.m3primary
+                color: Colours.palette.primary
                 opacity: (todayItem && !isTodaySelected) ? 1 : 0
 
                 Colouriser {
@@ -234,8 +235,8 @@ StyledRect {
                     implicitHeight: grid.height
 
                     source: grid
-                    sourceColor: Colours.palette.m3onSurface
-                    colorizationColor: Colours.palette.m3onPrimary
+                    sourceColor: Colours.palette.onSurface
+                    colorizationColor: Colours.palette.onPrimary
                 }
             }
         }

@@ -59,10 +59,13 @@ PageBase {
             configNode: root.targetConfig.notifs
             propertyName: "fullscreen"
             menuItems: root.notifFullscreenItems
-            active: root.notifFullscreenItems[Math.max(0, root.notifFullscreenValues.indexOf(root.targetConfig.notifs.fullscreen))]
+            active: root.notifFullscreenItems[root.targetConfig.notifs.fullscreen] ?? root.notifFullscreenItems[0]
             onSelected: item => {
-                root.targetConfig.notifs.fullscreen = root.notifFullscreenValues[root.notifFullscreenItems.indexOf(item)];
-                root.targetConfig.save();
+                const idx = root.notifFullscreenItems.indexOf(item);
+                if (idx >= 0) {
+                    root.targetConfig.notifs.fullscreen = idx;
+                    root.targetConfig.save();
+                }
             }
         }
 

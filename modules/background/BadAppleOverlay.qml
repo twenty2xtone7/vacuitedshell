@@ -7,6 +7,7 @@ import Quickshell.Wayland
 import Caelestia.Config
 import qs.components.containers
 import qs.services
+import Caelestia.Scheme
 
 Variants {
     model: BadApplePlayer.shouldPlay ? Quickshell.screens : []
@@ -36,7 +37,7 @@ Variants {
 
             Rectangle {
                 anchors.fill: parent
-                color: GlobalConfig.appearance.pitchBlack ? "#000000" : Colours.tPalette.m3surface
+                color: GlobalConfig.appearance.pitchBlack ? "#000000" : Colours.tPalette.surface
                 visible: BadApplePlayer.shouldPlay
                 opacity: 1.0
             }

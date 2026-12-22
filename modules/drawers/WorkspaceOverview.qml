@@ -9,12 +9,14 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Widgets
 import Caelestia.Config
+import Caelestia.Multimedia
 import qs.components
 import qs.components.containers
 import qs.components.controls
 import qs.components.effects
 import qs.services
 import qs.utils
+import Caelestia.Scheme
 Item {
     id: root
 
@@ -194,22 +196,20 @@ Item {
                             maskSource: maskItem
                         }
 
-                        Image {
+                        Visual {
                             id: wallpaperImage
                             width: (wsDelegate.mw / wsDelegate.effectiveMw) * parent.width
                             height: (wsDelegate.mh / wsDelegate.effectiveMh) * parent.height
                             x: -(wsDelegate.effectiveMinX / wsDelegate.effectiveMw) * parent.width
                             y: -(wsDelegate.effectiveMinY / wsDelegate.effectiveMh) * parent.height
-                            source: Wallpapers.current ? (Wallpapers.getThumbnailPath(Wallpapers.current) || "") : ""
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            cache: true
-                            smooth: true
-                            mipmap: true
+                            source: WallpaperBridge.current ? WallpaperBridge.getVisualPath(WallpaperBridge.current).split(/[?#]/)[0] : ""
+                            fillMode: VisualSource.PreserveAspectCrop
+                            playing: false
+                            animate: false
 
                             StyledRect {
                                 anchors.fill: parent
-                                color: Colours.palette.m3surfaceContainer
+                                color: Colours.palette.surfaceContainer
                                 opacity: isActive ? 0.3 : 0.6
                             }
                         }
@@ -232,7 +232,7 @@ Item {
                         color: "transparent"
                         radius: Tokens.rounding.large
                         border.width: isActive ? 2 : 0
-                        border.color: isActive ? Colours.palette.m3primary : "transparent"
+                        border.color: isActive ? Colours.palette.primary : "transparent"
                         
                         Behavior on border.color { ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
                     }
@@ -311,7 +311,7 @@ Item {
                                     StyledRect {
                                         id: windowBg
                                         anchors.fill: parent
-                                        color: Colours.palette.m3surfaceContainer
+                                        color: Colours.palette.surfaceContainer
                                         radius: Tokens.rounding.medium
                                     }
 
@@ -336,7 +336,7 @@ Item {
 
                                             StyledRect {
                                                 anchors.fill: parent
-                                                color: Colours.palette.m3surfaceContainer
+                                                color: Colours.palette.surfaceContainer
                                                 opacity: isActive ? 0.3 : 0.6
                                             }
                                         }
@@ -361,7 +361,7 @@ Item {
                                             width: 32
                                             height: 32
                                             radius: Tokens.rounding.medium
-                                            color: Colours.tPalette.m3surface
+                                            color: Colours.tPalette.surface
                                         }
 
                                         IconImage {
@@ -370,7 +370,7 @@ Item {
                                             width: 64
                                             height: 64
                                             scale: 20 / 64
-                                            asynchronous: true
+                                            asynchronous: false
                                         }
                                     }
 
@@ -378,7 +378,7 @@ Item {
                                         anchors.fill: parent
                                         color: "transparent"
                                         border.width: 2
-                                        border.color: dragArea.containsMouse ? Colours.palette.m3primary : Colours.palette.m3outlineVariant
+                                        border.color: dragArea.containsMouse ? Colours.palette.primary : Colours.palette.outlineVariant
                                         radius: Tokens.rounding.medium
                                         
                                         Behavior on border.color { ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
@@ -434,7 +434,7 @@ Item {
                         visible: windowRepeater.count === 0
                         text: workspaceId.toString()
                         font: Tokens.font.title.large
-                        color: isActive ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                        color: isActive ? Colours.palette.primary : Colours.palette.onSurfaceVariant
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
                         anchors.rightMargin: Tokens.spacing.medium

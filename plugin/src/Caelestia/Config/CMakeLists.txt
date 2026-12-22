@@ -10,8 +10,10 @@ qml_module(caelestia-config
         borderconfig.cpp
         font.cpp
         fontbuilder.cpp
+        scaledsizes.cpp
         tokensattached.cpp
         anim.cpp
+        libconfig.cpp
         barconfig.cpp
         sessionconfig.cpp
         audioconfig.hpp
@@ -39,6 +41,7 @@ qml_module(caelestia-config
     LIBRARIES
         Qt::Quick
         Qt::QuickControls2
+        caelestia::caelestia
     DEPENDENCIES
         Caelestia.Settings
 )

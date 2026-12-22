@@ -5,6 +5,7 @@ import M3Shapes
 import Caelestia.Config
 import qs.components.effects
 import qs.services
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -17,9 +18,9 @@ Item {
     property string surfaceStyle: Config.background.desktopWidgets.surfaceStyle
     property bool blurEnabled: Config.background.desktopWidgets.blur
     property real plateOpacity: Config.background.desktopWidgets.opacity
-    property color materialColor: Colours.palette.m3surfaceContainer
-    property color glassColor: Colours.palette.m3surface
-    property color borderColor: Colours.palette.m3outlineVariant
+    property color materialColor: Colours.palette.surfaceContainer
+    property color glassColor: Colours.palette.surface
+    property color borderColor: Colours.palette.outlineVariant
     property real borderWidth: 1
     property bool shadowEnabled: true
     property bool forceRounded: false
@@ -45,26 +46,26 @@ Item {
     readonly property bool isMaterial: surface.isMaterial
     readonly property bool isTranslucent: !isMaterial
     readonly property color innerSurface: isMaterial
-        ? Colours.palette.m3surfaceContainerHigh
-        : (Colours.light
-            ? Qt.alpha(Colours.palette.m3surfaceContainerHigh, 0.58)
-            : Qt.tint(Qt.alpha(Colours.palette.m3secondaryContainer, 0.34), Qt.alpha(Colours.palette.m3surfaceBright, 0.12)))
+        ? Colours.palette.surfaceContainerHigh
+        : ((Colours.mode === Colours.Light)
+            ? Qt.alpha(Colours.palette.surfaceContainerHigh, 0.58)
+            : Qt.tint(Qt.alpha(Colours.palette.secondaryContainer, 0.34), Qt.alpha(Colours.palette.surfaceBright, 0.12)))
     readonly property color innerSurfaceStrong: isMaterial
-        ? Colours.palette.m3surfaceContainerHighest
-        : (Colours.light
-            ? Qt.alpha(Colours.palette.m3surfaceContainerHighest, 0.72)
-            : Qt.tint(Qt.alpha(Colours.palette.m3secondaryContainer, 0.50), Qt.alpha(Colours.palette.m3primary, 0.08)))
-    readonly property color innerBorder: Qt.alpha(Colours.palette.m3outlineVariant, isMaterial ? 0.52 : (Colours.light ? 0.34 : 0.40))
-    readonly property color trackSurface: Qt.alpha(Colours.palette.m3onSurface, isMaterial ? 0.16 : 0.20)
-    readonly property color primaryContainerTint: containerTone(Colours.palette.m3primaryContainer, false)
-    readonly property color primaryAccentTint: containerTone(Colours.palette.m3primary, true)
-    readonly property color secondaryContainerTint: containerTone(Colours.palette.m3secondaryContainer, false)
-    readonly property color tertiaryContainerTint: containerTone(Colours.palette.m3tertiaryContainer, false)
+        ? Colours.palette.surfaceContainerHighest
+        : ((Colours.mode === Colours.Light)
+            ? Qt.alpha(Colours.palette.surfaceContainerHighest, 0.72)
+            : Qt.tint(Qt.alpha(Colours.palette.secondaryContainer, 0.50), Qt.alpha(Colours.palette.primary, 0.08)))
+    readonly property color innerBorder: Qt.alpha(Colours.palette.outlineVariant, isMaterial ? 0.52 : ((Colours.mode === Colours.Light) ? 0.34 : 0.40))
+    readonly property color trackSurface: Qt.alpha(Colours.palette.onSurface, isMaterial ? 0.16 : 0.20)
+    readonly property color primaryContainerTint: containerTone(Colours.palette.primaryContainer, false)
+    readonly property color primaryAccentTint: containerTone(Colours.palette.primary, true)
+    readonly property color secondaryContainerTint: containerTone(Colours.palette.secondaryContainer, false)
+    readonly property color tertiaryContainerTint: containerTone(Colours.palette.tertiaryContainer, false)
 
     function containerTone(baseColor: color, strong: bool): color {
         if (isMaterial)
             return baseColor;
-        return Qt.alpha(baseColor, strong ? (Colours.light ? 0.80 : 0.70) : (Colours.light ? 0.64 : 0.48));
+        return Qt.alpha(baseColor, strong ? ((Colours.mode === Colours.Light) ? 0.80 : 0.70) : ((Colours.mode === Colours.Light) ? 0.64 : 0.48));
     }
 
     default property alias contentData: contentSlot.data

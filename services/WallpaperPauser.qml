@@ -8,6 +8,7 @@ import Quickshell.Services.UPower
 import Quickshell.Io
 import Caelestia
 import Caelestia.Config
+import Caelestia.State
 
 import qs.services
 import qs.utils
@@ -24,6 +25,18 @@ Singleton {
         printErrors: false
         watchChanges: true
         onFileChanged: reload()
+        onLoaded: {
+            root._storeLoaded = true;
+            root.syncHwDecoderFile();
+            if (pauserAdapter.manualPause || root.cfgVideoPaused || !PersistentState.wallpaperPlaying)
+                root.setManualPaused(true);
+            else
+                root.recalculate();
+        }
+        onLoadFailed: {
+            root._storeLoaded = true;
+            root.syncHwDecoderFile();
+        }
 
         JsonAdapter {
             id: pauserAdapter
@@ -54,6 +67,8 @@ Singleton {
     property alias hwDecoder: pauserAdapter.hwDecoder
     property bool paused: false
     property string pauseReason: "None"
+    property bool _syncingPlayState: false
+    property bool _storeLoaded: false
 
     // Non-visual singleton: read the global config directly (the screen-bound
     // attached Config has no screen here and only warns).
@@ -62,6 +77,35 @@ Singleton {
 
     function persist(): void {
         pauserStore.writeAdapter();
+    }
+
+    function syncHwDecoderFile(): void {
+        CUtils.mkdirp(Paths.cache);
+        hwDecoderStore.setText(pauserAdapter.hwDecoder || "none");
+    }
+
+    function setManualPaused(pausedVal: bool): void {
+        if (_syncingPlayState)
+            return;
+        _syncingPlayState = true;
+        const target = Boolean(pausedVal);
+        pauserAdapter.manualPause = target;
+        if (GlobalConfig.background.videoWallpaperPaused !== target) {
+            GlobalConfig.background.videoWallpaperPaused = target;
+            GlobalConfig.save();
+        }
+        if (PersistentState.wallpaperPlaying !== !target)
+            PersistentState.wallpaperPlaying = !target;
+        pauserStore.writeAdapter();
+        _syncingPlayState = false;
+        recalculate();
+    }
+
+    onCfgVideoPausedChanged: {
+        if (!_syncingPlayState && _storeLoaded)
+            setManualPaused(cfgVideoPaused);
+        else
+            recalculate();
     }
 
     // Setting the decoder must restart the shell: the CLI injects the env var only
@@ -74,7 +118,7 @@ Singleton {
         pauserAdapter.hwDecoder = v;
         root.persist();
         hwDecoderStore.setText(v);
-        restartShellProc.command = ["sh", "-c", "nohup sh -c 'sleep 1 && caelestia shell -d' >/dev/null 2>&1 & sleep 0.5 && caelestia shell -k"];
+        restartShellProc.command = ["sh", "-c", "nohup sh -c 'sleep 0.4 && caelestia shell restart -d' >/dev/null 2>&1 &"];
         restartShellProc.running = true;
     }
 
@@ -83,7 +127,7 @@ Singleton {
         let reason = "None";
 
         // Rule #0 — Manual / Config Pause
-        if (root.cfgVideoPaused || manualPause) {
+        if (root.cfgVideoPaused || manualPause || !PersistentState.wallpaperPlaying) {
             newPaused = true;
             reason = "Manual / Config Pause";
         } else if (pauseOnBattery && UPower.onBattery) {
@@ -151,6 +195,14 @@ Singleton {
         }
     }
 
+    Connections {
+        target: PersistentState
+        function onWallpaperPlayingChanged(): void {
+            if (!root._syncingPlayState)
+                root.setManualPaused(!PersistentState.wallpaperPlaying);
+        }
+    }
+
     Timer {
         id: recalcTimer
         interval: 50
@@ -174,8 +226,12 @@ Singleton {
     }
 
     onManualPauseChanged: {
-        pauserStore.writeAdapter();
-        recalculate();
+        if (!_syncingPlayState && _storeLoaded) {
+            setManualPaused(pauserAdapter.manualPause);
+        } else {
+            pauserStore.writeAdapter();
+            recalculate();
+        }
     }
 
     onPauseOnBatteryChanged: {

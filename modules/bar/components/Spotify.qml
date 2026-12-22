@@ -7,6 +7,7 @@ import Caelestia.Config
 import Caelestia.Services
 import qs.components
 import qs.services
+import Caelestia.Scheme
 
 StyledRect {
     id: root
@@ -24,7 +25,7 @@ StyledRect {
     implicitWidth: isHorizontal ? contentLayout.implicitWidth + Tokens.padding.medium * 2 : Tokens.sizes.bar.innerWidth
     implicitHeight: isHorizontal ? Tokens.sizes.bar.innerWidth : contentLayout.implicitHeight + Tokens.padding.medium * 2
 
-    color: Config.bar.spotify.background ? Colours.tPalette.m3surfaceContainer : Qt.alpha(Colours.tPalette.m3surfaceContainer, 0)
+    color: Config.bar.spotify.background ? Colours.tPalette.surfaceContainer : Qt.alpha(Colours.tPalette.surfaceContainer, 0)
     radius: Tokens.rounding.full
 
     ServiceRef {
@@ -56,7 +57,7 @@ StyledRect {
                 anchors.centerIn: parent
                 text: root.trackTitle
                 font: Tokens.font.body.medium
-                color: Colours.palette.m3onSurface
+                color: Colours.palette.onSurface
                 elide: Text.ElideRight
                 animate: true
 
@@ -113,7 +114,7 @@ StyledRect {
                         height: Math.round(animHeight)
                         y: Math.round((20 - height) / 2)
                         radius: 1.5
-                        color: Colours.palette.m3primary
+                        color: Colours.palette.primary
                     }
                 }
             }

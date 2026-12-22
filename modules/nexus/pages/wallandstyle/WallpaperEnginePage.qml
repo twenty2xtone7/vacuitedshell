@@ -11,6 +11,7 @@ import qs.components.controls
 import qs.services
 import qs.utils
 import qs.modules.nexus.common
+import Caelestia.Scheme
 
 PageBase {
     id: root
@@ -99,7 +100,7 @@ PageBase {
         if (Skwd.weInstalledItems && Skwd.weInstalledItems.length > 0) {
             return Skwd.weInstalledItems;
         }
-        const walls = Wallpapers.list.filter(w => Wallpapers.getCategoryFor(w) === "Wallpaper Engine");
+        const walls = Wallpapers.model.entries.filter(w => WallpaperBridge.getCategoryFor(w) === "Wallpaper Engine");
         return walls.map(w => {
             let title = "";
             try {
@@ -114,8 +115,8 @@ PageBase {
                 "title": title,
                 "type": "scene",
                 "path": w.parentDir,
-                "thumb": Wallpapers.getThumbnailPath(w.path),
-                "preview": Wallpapers.getThumbnailPath(w.path)
+                "thumb": WallpaperBridge.getThumbnailPath(w.path),
+                "preview": WallpaperBridge.getThumbnailPath(w.path)
             };
         });
     }
@@ -168,12 +169,12 @@ PageBase {
     function isItemCurrent(item): bool {
         if (!item)
             return false;
-        const cur = Wallpapers.cleanPath(Wallpapers.actualCurrent || Wallpapers.current);
-        const p = Wallpapers.cleanPath(item.path);
+        const cur = WallpaperBridge.cleanPath(WallpaperBridge.current);
+        const p = WallpaperBridge.cleanPath(item.path);
         if (cur === p || cur === p + "/project.json")
             return true;
-        if (typeof Wallpapers.isCurrent === "function") {
-            return Wallpapers.isCurrent(p + "/project.json") || Wallpapers.isCurrent(p);
+        if (typeof WallpaperBridge.isCurrent === "function") {
+            return WallpaperBridge.isCurrent(p + "/project.json") || WallpaperBridge.isCurrent(p);
         }
         return false;
     }
@@ -202,7 +203,7 @@ PageBase {
         const inst = root.rawInstalledItems.find(i => String(i.id) === sId);
         if (inst && inst.path)
             return inst.path;
-        const baseDir = Skwd.resolvedWorkshopDir || Wallpapers.weWorkshopDir;
+        const baseDir = Skwd.resolvedWorkshopDir || WallpaperBridge.weWorkshopDir;
         if (baseDir)
             return baseDir + "/" + sId;
         return "";
@@ -247,7 +248,7 @@ PageBase {
 
     function weColorToQColor(val): color {
         if (val === undefined || val === null)
-            return Colours.palette.m3primary;
+            return Colours.palette.primary;
         const s = String(val).trim();
         if (s.startsWith("#")) {
             const hex = s.substring(1);
@@ -278,7 +279,7 @@ PageBase {
                 return Qt.rgba(CUtils.clamp(r, 0, 1), CUtils.clamp(g, 0, 1), CUtils.clamp(b, 0, 1), 1.0);
             }
         }
-        return Colours.palette.m3primary;
+        return Colours.palette.primary;
     }
 
     function weColorToHex(val): string {
@@ -540,7 +541,7 @@ PageBase {
                         radius: Tokens.rounding.small
                         color: root.weColorToQColor(colorRow.currentVal)
                         border.width: 1
-                        border.color: Colours.palette.m3outlineVariant
+                        border.color: Colours.palette.outlineVariant
                     }
 
                     StyledText {
@@ -574,7 +575,7 @@ PageBase {
                         type: IconButton.Tonal
                         onClicked: {
                             if (colorRow.propData) {
-                                Skwd.setSceneProperty(Skwd.activeWeId, colorRow.propData.key, root.qColorToWeString(Colours.palette.m3primary));
+                                Skwd.setSceneProperty(Skwd.activeWeId, colorRow.propData.key, root.qColorToWeString(Colours.palette.primary));
                             }
                         }
                     }
@@ -636,7 +637,7 @@ PageBase {
             visible: root.currentMode === 0 && Skwd.probeCompleted && !Skwd.paperAvailable
             Layout.fillWidth: true
             radius: Tokens.rounding.large
-            color: Colours.tPalette.m3surfaceContainer
+            color: Colours.tPalette.surfaceContainer
             implicitHeight: backendMissingRow.implicitHeight + Tokens.padding.large * 2
 
             RowLayout {
@@ -648,7 +649,7 @@ PageBase {
 
                 MaterialIcon {
                     text: "info"
-                    color: Colours.palette.m3primary
+                    color: Colours.palette.primary
                     fontStyle: Tokens.font.icon.large
                 }
 
@@ -658,14 +659,14 @@ PageBase {
 
                     StyledText {
                         text: qsTr("Wallpaper Engine Backend Not Installed")
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                         font: Tokens.font.title.small
                     }
 
                     StyledText {
                         Layout.fillWidth: true
                         text: qsTr("Install skwd-paper-bin to render Wallpaper Engine scenes and videos:\n./install.sh --with-wallpaper-engine  (or: paru/yay -S skwd-paper-bin skwd-deck-bin skwd-deck-steamworks-bin)\nOther distros: https://github.com/liixini/skwd-wall")
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         font: Tokens.font.body.small
                         wrapMode: Text.Wrap
                     }
@@ -678,7 +679,7 @@ PageBase {
             visible: Skwd.engineFailed && Skwd.lastError !== ""
             Layout.fillWidth: true
             radius: Tokens.rounding.large
-            color: Colours.palette.m3errorContainer
+            color: Colours.palette.errorContainer
             implicitHeight: engineErrRow.implicitHeight + Tokens.padding.medium * 2
 
             RowLayout {
@@ -689,14 +690,14 @@ PageBase {
 
                 MaterialIcon {
                     text: "error"
-                    color: Colours.palette.m3onErrorContainer
+                    color: Colours.palette.onErrorContainer
                     fontStyle: Tokens.font.icon.medium
                 }
 
                 StyledText {
                     Layout.fillWidth: true
                     text: Skwd.lastError
-                    color: Colours.palette.m3onErrorContainer
+                    color: Colours.palette.onErrorContainer
                     font: Tokens.font.body.small
                     wrapMode: Text.Wrap
                 }
@@ -725,14 +726,14 @@ PageBase {
             first: true
             icon: "volume_up"
             label: qsTr("Volume")
-            valueLabel: Math.round(Wallpapers.weVolume * 100) + "%"
-            value: Wallpapers.weVolume
+            valueLabel: Math.round(WallpaperBridge.weVolume * 100) + "%"
+            value: WallpaperBridge.weVolume
             onMoved: val => {
                 const v = val > 1.0 ? val / 100.0 : val;
-                if (typeof Wallpapers.setWeVolume === "function") {
-                    Wallpapers.setWeVolume(v);
+                if (typeof WallpaperBridge.setWeVolume === "function") {
+                    WallpaperBridge.setWeVolume(v);
                 } else {
-                    Wallpapers.weVolume = v;
+                    WallpaperBridge.weVolume = v;
                 }
             }
         }
@@ -741,24 +742,24 @@ PageBase {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             Layout.fillWidth: true
             text: qsTr("Mute audio")
-            checked: Wallpapers.weSilent
-            onToggled: Wallpapers.weSilent = checked
+            checked: WallpaperBridge.weSilent
+            onToggled: WallpaperBridge.weSilent = checked
         }
 
         ToggleRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             Layout.fillWidth: true
             text: qsTr("Mute audio when behind windows")
-            checked: Wallpapers.weMuteBehindWindows
-            onToggled: Wallpapers.setWeMuteBehindWindows(checked)
+            checked: WallpaperBridge.weMuteBehindWindows
+            onToggled: WallpaperBridge.setWeMuteBehindWindows(checked)
         }
 
         ToggleRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             Layout.fillWidth: true
             text: qsTr("Mute when other app plays audio")
-            checked: Wallpapers.weMuteOnOtherAudio
-            onToggled: Wallpapers.setWeMuteOnOtherAudio(checked)
+            checked: WallpaperBridge.weMuteOnOtherAudio
+            onToggled: WallpaperBridge.setWeMuteOnOtherAudio(checked)
         }
 
         ConnectedRect {
@@ -778,7 +779,7 @@ PageBase {
 
                 MaterialIcon {
                     text: "folder"
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     fontStyle: Tokens.font.icon.medium
                 }
 
@@ -796,15 +797,15 @@ PageBase {
                     StyledText {
                         Layout.fillWidth: true
                         text: {
-                            if (Wallpapers.weWorkshopDir)
-                                return Wallpapers.weWorkshopDir;
+                            if (WallpaperBridge.weWorkshopDir)
+                                return WallpaperBridge.weWorkshopDir;
                             if (Skwd.resolvedWorkshopDir)
                                 return Skwd.resolvedWorkshopDir + qsTr(" (Auto-detected)");
                             if (Skwd.probeCompleted)
                                 return qsTr("Not found (set path manually)");
                             return qsTr("Auto-detecting...");
                         }
-                        color: Colours.palette.m3outline
+                        color: Colours.palette.outline
                         font: Tokens.font.label.small
                         elide: Text.ElideMiddle
                     }
@@ -819,12 +820,12 @@ PageBase {
                 IconButton {
                     icon: "restart_alt"
                     type: IconButton.Text
-                    visible: Wallpapers.weWorkshopDir !== ""
+                    visible: WallpaperBridge.weWorkshopDir !== ""
                     onClicked: {
-                        if (typeof Wallpapers.setWeWorkshopDir === "function") {
-                            Wallpapers.setWeWorkshopDir("");
+                        if (typeof WallpaperBridge.setWeWorkshopDir === "function") {
+                            WallpaperBridge.setWeWorkshopDir("");
                         } else {
-                            Wallpapers.weWorkshopDir = "";
+                            WallpaperBridge.weWorkshopDir = "";
                         }
                         if (typeof Skwd.refreshWeInstalled === "function") {
                             Skwd.refreshWeInstalled();
@@ -855,7 +856,7 @@ PageBase {
                     id: customPathInput
                     Layout.fillWidth: true
                     placeholderText: qsTr("Enter path to steamapps/workshop/content/431960...")
-                    text: Wallpapers.weWorkshopDir || Skwd.resolvedWorkshopDir || ""
+                    text: WallpaperBridge.weWorkshopDir || Skwd.resolvedWorkshopDir || ""
                 }
 
                 IconTextButton {
@@ -864,10 +865,10 @@ PageBase {
                     type: IconTextButton.Filled
                     onClicked: {
                         const p = customPathInput.text.trim();
-                        if (typeof Wallpapers.setWeWorkshopDir === "function") {
-                            Wallpapers.setWeWorkshopDir(p);
+                        if (typeof WallpaperBridge.setWeWorkshopDir === "function") {
+                            WallpaperBridge.setWeWorkshopDir(p);
                         } else {
-                            Wallpapers.weWorkshopDir = p;
+                            WallpaperBridge.weWorkshopDir = p;
                         }
                         if (typeof Skwd.refreshWeInstalled === "function") {
                             Skwd.refreshWeInstalled();
@@ -1127,7 +1128,7 @@ PageBase {
                             Layout.fillWidth: true
                             implicitHeight: Math.round(width * 0.6)
                             radius: Tokens.rounding.largeIncreased
-                            color: Colours.tPalette.m3surfaceContainer
+                            color: Colours.tPalette.surfaceContainer
 
                             Image {
                                 anchors.fill: parent
@@ -1150,7 +1151,7 @@ PageBase {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    Wallpapers.setWallpaper(installedCard.modelData.path + "/project.json");
+                                    WallpaperBridge.setWallpaper(installedCard.modelData.path + "/project.json");
                                 }
                             }
 
@@ -1161,7 +1162,7 @@ PageBase {
                                 anchors.margins: Tokens.padding.small
                                 visible: installedCard.isUnsupported
                                 radius: Tokens.rounding.full
-                                color: Colours.palette.m3errorContainer
+                                color: Colours.palette.errorContainer
                                 implicitWidth: unsupRow.implicitWidth + Tokens.padding.small * 2
                                 implicitHeight: unsupRow.implicitHeight + Tokens.padding.extraSmall * 2
 
@@ -1172,13 +1173,13 @@ PageBase {
 
                                     MaterialIcon {
                                         text: "block"
-                                        color: Colours.palette.m3onErrorContainer
+                                        color: Colours.palette.onErrorContainer
                                         fontStyle: Tokens.font.icon.small
                                     }
 
                                     StyledText {
                                         text: qsTr("Unsupported")
-                                        color: Colours.palette.m3onErrorContainer
+                                        color: Colours.palette.onErrorContainer
                                         font: Tokens.font.label.small
                                     }
                                 }
@@ -1205,7 +1206,7 @@ PageBase {
                                             return "apps";
                                         return "animation";
                                     }
-                                    color: Colours.palette.m3onSurface
+                                    color: Colours.palette.onSurface
                                     fontStyle: Tokens.font.icon.small
                                 }
                             }
@@ -1218,13 +1219,13 @@ PageBase {
                                 width: 28
                                 height: 28
                                 radius: Tokens.rounding.full
-                                color: Colours.palette.m3primary
+                                color: Colours.palette.primary
                                 visible: root.isItemCurrent(installedCard.modelData)
 
                                 MaterialIcon {
                                     anchors.centerIn: parent
                                     text: "check"
-                                    color: Colours.palette.m3onPrimary
+                                    color: Colours.palette.onPrimary
                                     fontStyle: Tokens.font.icon.small
                                 }
                             }
@@ -1256,7 +1257,7 @@ PageBase {
                             font: Tokens.font.label.medium
                             elide: Text.ElideRight
                             horizontalAlignment: Text.AlignHCenter
-                            color: Colours.palette.m3onSurface
+                            color: Colours.palette.onSurface
                         }
                     }
                 }
@@ -1268,7 +1269,7 @@ PageBase {
             visible: root.currentMode === 0 && root.filteredInstalledItems.length === 0
             Layout.fillWidth: true
             radius: Tokens.rounding.large
-            color: Colours.tPalette.m3surfaceContainer
+            color: Colours.tPalette.surfaceContainer
             implicitHeight: 120
 
             ColumnLayout {
@@ -1278,14 +1279,14 @@ PageBase {
                 MaterialIcon {
                     Layout.alignment: Qt.AlignHCenter
                     text: "hide_image"
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.outline
                     fontStyle: Tokens.font.icon.large
                 }
 
                 StyledText {
                     Layout.alignment: Qt.AlignHCenter
                     text: root.installedSearchText ? qsTr("No wallpapers match \"%1\"").arg(root.installedSearchText) : qsTr("No installed Wallpaper Engine items found")
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.outline
                     font: Tokens.font.body.medium
                 }
             }
@@ -1303,7 +1304,7 @@ PageBase {
                 Layout.fillWidth: true
                 Layout.leftMargin: Tokens.padding.small
                 text: qsTr("Scene Properties")
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
                 font: Tokens.font.label.medium
                 elide: Text.ElideRight
             }
@@ -1387,7 +1388,7 @@ PageBase {
             visible: root.currentMode === 1 && !Skwd.steamAvailable
             Layout.fillWidth: true
             radius: Tokens.rounding.large
-            color: Colours.tPalette.m3surfaceContainer
+            color: Colours.tPalette.surfaceContainer
             implicitHeight: unavailRow.implicitHeight + Tokens.padding.large * 2
 
             RowLayout {
@@ -1398,7 +1399,7 @@ PageBase {
 
                 MaterialIcon {
                     text: "info"
-                    color: Colours.palette.m3primary
+                    color: Colours.palette.primary
                     fontStyle: Tokens.font.icon.large
                 }
 
@@ -1408,14 +1409,14 @@ PageBase {
 
                     StyledText {
                         text: qsTr("Steam Workshop Integration Required")
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                         font: Tokens.font.title.small
                     }
 
                     StyledText {
                         Layout.fillWidth: true
                         text: qsTr("To browse, search, and download wallpapers directly from Steam Workshop, install skwd-deck-steamworks-bin:\n./install.sh --with-wallpaper-engine  (or: paru/yay -S skwd-deck-steamworks-bin)")
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         font: Tokens.font.body.small
                         wrapMode: Text.Wrap
                     }
@@ -1428,7 +1429,7 @@ PageBase {
             visible: root.currentMode === 1 && (Skwd.steamError !== "" || Skwd.workshopError !== "")
             Layout.fillWidth: true
             radius: Tokens.rounding.large
-            color: Colours.palette.m3errorContainer
+            color: Colours.palette.errorContainer
             implicitHeight: errRow.implicitHeight + Tokens.padding.medium * 2
 
             RowLayout {
@@ -1439,7 +1440,7 @@ PageBase {
 
                 MaterialIcon {
                     text: "warning"
-                    color: Colours.palette.m3onErrorContainer
+                    color: Colours.palette.onErrorContainer
                     fontStyle: Tokens.font.icon.medium
                 }
 
@@ -1452,7 +1453,7 @@ PageBase {
                             return Skwd.workshopError;
                         return qsTr("Make sure Steam is running and logged into an account that owns Wallpaper Engine.");
                     }
-                    color: Colours.palette.m3onErrorContainer
+                    color: Colours.palette.onErrorContainer
                     font: Tokens.font.body.small
                     wrapMode: Text.Wrap
                 }
@@ -1474,7 +1475,7 @@ PageBase {
             visible: root.currentMode === 1 && root.activeDownloadsCount > 0
             Layout.fillWidth: true
             radius: Tokens.rounding.large
-            color: Colours.palette.m3secondaryContainer
+            color: Colours.palette.secondaryContainer
             implicitHeight: dlBannerRow.implicitHeight + Tokens.padding.medium * 2
 
             RowLayout {
@@ -1485,14 +1486,14 @@ PageBase {
 
                 MaterialIcon {
                     text: "cloud_download"
-                    color: Colours.palette.m3onSecondaryContainer
+                    color: Colours.palette.onSecondaryContainer
                     fontStyle: Tokens.font.icon.medium
                 }
 
                 StyledText {
                     Layout.fillWidth: true
                     text: qsTr("Downloading %1 wallpaper(s)...").arg(root.activeDownloadsCount)
-                    color: Colours.palette.m3onSecondaryContainer
+                    color: Colours.palette.onSecondaryContainer
                     font: Tokens.font.body.small
                 }
             }
@@ -1541,7 +1542,7 @@ PageBase {
 
             StyledText {
                 text: qsTr("Page %1").arg(root.workshopPage)
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
                 font: Tokens.font.label.medium
             }
 
@@ -1656,7 +1657,7 @@ PageBase {
                             Layout.fillWidth: true
                             implicitHeight: Math.round(width * 0.6)
                             radius: Tokens.rounding.largeIncreased
-                            color: Colours.tPalette.m3surfaceContainer
+                            color: Colours.tPalette.surfaceContainer
 
                             Image {
                                 anchors.fill: parent
@@ -1674,13 +1675,13 @@ PageBase {
                                 width: 28
                                 height: 28
                                 radius: Tokens.rounding.full
-                                color: Colours.palette.m3primary
+                                color: Colours.palette.primary
                                 visible: root.isWorkshopItemInstalled(wsCardItem.modelData.id)
 
                                 MaterialIcon {
                                     anchors.centerIn: parent
                                     text: "check"
-                                    color: Colours.palette.m3onPrimary
+                                    color: Colours.palette.onPrimary
                                     fontStyle: Tokens.font.icon.small
                                 }
                             }
@@ -1693,13 +1694,13 @@ PageBase {
                                 width: 28
                                 height: 28
                                 radius: Tokens.rounding.full
-                                color: Colours.palette.m3secondary
+                                color: Colours.palette.secondary
                                 visible: root.isWorkshopItemSubscribed(wsCardItem.modelData.id) && !root.isWorkshopItemInstalled(wsCardItem.modelData.id)
 
                                 MaterialIcon {
                                     anchors.centerIn: parent
                                     text: "cloud_done"
-                                    color: Colours.palette.m3onSecondary
+                                    color: Colours.palette.onSecondary
                                     fontStyle: Tokens.font.icon.small
                                 }
                             }
@@ -1730,7 +1731,7 @@ PageBase {
                                     onClicked: {
                                         const p = root.getInstalledFolderPath(wsCardItem.modelData.id);
                                         if (p) {
-                                            Wallpapers.setWallpaper(p + "/project.json");
+                                            WallpaperBridge.setWallpaper(p + "/project.json");
                                         }
                                     }
                                 }
@@ -1772,7 +1773,7 @@ PageBase {
                                             anchors.centerIn: parent
                                             text: Math.round((wsCardItem.dlInfo ? (wsCardItem.dlInfo.progress || 0) : 0) * 100) + "%"
                                             font: Tokens.font.label.small
-                                            color: Colours.palette.m3onSurface
+                                            color: Colours.palette.onSurface
                                         }
                                     }
 
@@ -1780,7 +1781,7 @@ PageBase {
                                         Layout.alignment: Qt.AlignHCenter
                                         text: wsCardItem.dlInfo ? (wsCardItem.dlInfo.message || qsTr("Downloading...")) : ""
                                         font: Tokens.font.label.small
-                                        color: Colours.palette.m3onSurfaceVariant
+                                        color: Colours.palette.onSurfaceVariant
                                     }
                                 }
                             }
@@ -1791,14 +1792,14 @@ PageBase {
                             text: wsCardItem.modelData.title || String(wsCardItem.modelData.id) || ""
                             font: Tokens.font.body.small
                             elide: Text.ElideRight
-                            color: Colours.palette.m3onSurface
+                            color: Colours.palette.onSurface
                         }
 
                         StyledText {
                             Layout.fillWidth: true
                             text: root.formatFileSize(wsCardItem.modelData.file_size) + (wsCardItem.modelData.subscriptions ? " · " + root.formatSubCount(wsCardItem.modelData.subscriptions) + " " + qsTr("subscribers") : "")
                             font: Tokens.font.label.small
-                            color: Colours.palette.m3outline
+                            color: Colours.palette.outline
                             elide: Text.ElideRight
                         }
                     }
@@ -1811,7 +1812,7 @@ PageBase {
             visible: root.currentMode === 1 && Skwd.workshopSearching && Skwd.workshopResults.length === 0
             Layout.fillWidth: true
             radius: Tokens.rounding.large
-            color: Colours.tPalette.m3surfaceContainer
+            color: Colours.tPalette.surfaceContainer
             implicitHeight: 120
 
             ColumnLayout {
@@ -1830,7 +1831,7 @@ PageBase {
                 StyledText {
                     Layout.alignment: Qt.AlignHCenter
                     text: qsTr("Searching Steam Workshop...")
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     font: Tokens.font.body.small
                 }
             }
@@ -1841,7 +1842,7 @@ PageBase {
             visible: root.currentMode === 1 && !Skwd.workshopSearching && Skwd.workshopResults.length === 0 && Skwd.steamAvailable && Skwd.steamError === "" && Skwd.workshopError === ""
             Layout.fillWidth: true
             radius: Tokens.rounding.large
-            color: Colours.tPalette.m3surfaceContainer
+            color: Colours.tPalette.surfaceContainer
             implicitHeight: 120
 
             ColumnLayout {
@@ -1851,14 +1852,14 @@ PageBase {
                 MaterialIcon {
                     Layout.alignment: Qt.AlignHCenter
                     text: "travel_explore"
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.outline
                     fontStyle: Tokens.font.icon.large
                 }
 
                 StyledText {
                     Layout.alignment: Qt.AlignHCenter
                     text: root.workshopQuery ? qsTr("No wallpapers match \"%1\"").arg(root.workshopQuery) : qsTr("Search the Steam Workshop to find wallpapers")
-                    color: Colours.palette.m3outline
+                    color: Colours.palette.outline
                     font: Tokens.font.body.medium
                 }
             }

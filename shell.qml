@@ -9,6 +9,8 @@ pragma ComponentBehavior: Bound
 // (no root needed) and takes precedence here. Remove the pragma to fall back to the
 // system-wide copy in /usr/lib/qt6/qml; a missing directory is ignored.
 //@ pragma Env QML_IMPORT_PATH=/home/twenty2xtone/.local/share/caelestia/qml
+//@ pragma DefaultEnv QT_FFMPEG_DECODING_HW_DEVICE_TYPES=,
+//@ pragma DefaultEnv DISABLE_MANGOHUD=1
 
 import QtQml
 import QtQuick
@@ -19,7 +21,7 @@ import Caelestia.Config
 import qs.components.containers
 import qs.daemons
 import qs.modules
-import qs.modules.areapicker
+import qs.services
 import qs.modules.background
 import qs.modules.drawers
 import qs.modules.launcher.services
@@ -47,6 +49,8 @@ ShellRoot {
         Snow;
         ScreenTime;
         Updates;
+        LibConfig;
+        Weather.reload();
 
         if (GlobalConfig.utilities.vpn.enabled)
             VPN;
@@ -86,7 +90,11 @@ ShellRoot {
     Drawers {}
     AreaPicker {}
     RadialMenu {}
-    Lock {}
+
+    Loader {
+        active: GlobalConfig.lock.enabled
+        sourceComponent: Lock {}
+    }
 
     property QtObject _polkitInstance: null
 
@@ -128,7 +136,9 @@ ShellRoot {
 
     // Daemons
     Shortcuts {}
+    IpcReceiver {}
     BatteryMonitor {}
+    BlurController {}
     IdleMonitors {}
     BluetoothReconnect {}
 

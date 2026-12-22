@@ -61,7 +61,7 @@ PAC_REQUIRED=(
     protobuf openssl libqalculate pipewire aubio lm_sensors
     hyprland fish python ffmpeg curl jq libnotify upower pciutils xdg-utils fontconfig xkeyboard-config
     brightnessctl ddcutil networkmanager power-profiles-daemon
-    libsecret libxml2 unzip wl-clipboard cliphist swappy grim slurp
+    libsecret libxml2 unzip wl-clipboard cliphist
 )
 # AUR:
 AUR_REQUIRED=(quickshell-git qt6-m3shapes-git libcava)
@@ -278,7 +278,9 @@ detect_hp_victus() {
 
 is_tape_active() {
     command -v tapes >/dev/null 2>&1 || return 1
-    tapes status 2>/dev/null | grep -qiFx "Tape name: $TAPE_NAME"
+    local _tapes_out=""
+    _tapes_out="$(tapes status 2>/dev/null || true)"
+    grep -qiFx "Tape name: $TAPE_NAME" <<<"$_tapes_out"
 }
 
 run_interactive_menu() {
@@ -544,6 +546,12 @@ install_deps_arch() {
     mapfile -t pac_need < <(pac_missing "${PAC_REQUIRED[@]}")
     mapfile -t aur_need < <(pac_missing "${AUR_REQUIRED[@]}")
 
+    if [ ! -f /usr/lib/cmake/caelestia/caelestiaConfig.cmake ] && [ ! -f /usr/local/lib/cmake/caelestia/caelestiaConfig.cmake ]; then
+        if [ -n "$(pac_missing caelestia-lib)" ]; then
+            aur_need+=(caelestia-lib)
+        fi
+    fi
+
     # Drop empty entries from mapfile on empty output
     local clean=() p
     for p in "${pac_need[@]}"; do [ -n "$p" ] && clean+=("$p"); done
@@ -741,6 +749,9 @@ verify_prereqs() {
     fi
 
     find_m3shapes_qmldir || missing+=("qml module: M3Shapes/qmldir (qt6-m3shapes-git)")
+    if [ ! -f /usr/lib/cmake/caelestia/caelestiaConfig.cmake ] && [ ! -f /usr/local/lib/cmake/caelestia/caelestiaConfig.cmake ]; then
+        missing+=("cmake package: caelestia (https://github.com/caelestia-dots/lib)")
+    fi
 
     if [ ${#missing[@]} -gt 0 ]; then
         err "Missing prerequisites:"
@@ -751,15 +762,15 @@ verify_prereqs() {
 
     local qtver
     qtver="$(pkg-config --modversion Qt6Core 2>/dev/null || echo 0)"
-    if [ "$(printf '%s\n6.9\n' "$qtver" | sort -V | head -n1)" != "6.9" ]; then
-        die "Qt $qtver found, but Qt >= 6.9 is required."
+    if [ "$(printf '%s\n6.10\n' "$qtver" | sort -V | head -n1)" != "6.10" ]; then
+        die "Qt $qtver found, but Qt >= 6.10 is required."
     fi
 
     find_qsb >/dev/null 2>&1 || warn "Qt 'qsb' tool not found; stale standalone .frag shaders cannot be recompiled."
 
     if [ "$IS_ARCH" -eq 0 ] || [ "$SKIP_DEPS" -eq 1 ]; then
         local rt_missing=() rt
-        for rt in ffmpeg curl jq notify-send upower lspci xdg-open fc-list brightnessctl ddcutil nmcli powerprofilesctl wl-copy cliphist swappy grim slurp unzip; do
+        for rt in ffmpeg curl jq notify-send upower lspci xdg-open fc-list brightnessctl ddcutil nmcli powerprofilesctl wl-copy cliphist unzip; do
             command -v "$rt" >/dev/null 2>&1 || rt_missing+=("$rt")
         done
         if [ ${#rt_missing[@]} -gt 0 ]; then
@@ -813,17 +824,35 @@ install_cli() {
     [ "$WITH_OPTIONAL" -eq 1 ] && args+=(--with-optional)
     [ "$DRY_RUN" -eq 1 ] && args+=(--dry-run)
 
-    if [ -f "$SCRIPT_DIR/../cli/install.sh" ]; then
+    if [ -f "$SCRIPT_DIR/../cli/install.sh" ] && [ -f "$SCRIPT_DIR/../cli/CMakeLists.txt" ] && [ -f "$SCRIPT_DIR/../cli/src/main.cpp" ]; then
         cli_dir="$(cd -P "$SCRIPT_DIR/../cli" && pwd -P)"
     else
         info "Fetching the vacuited CLI into $CLI_CLONE_DIR..."
         if [ -d "$CLI_CLONE_DIR/.git" ]; then
-            run git -C "$CLI_CLONE_DIR" pull --ff-only || warn "Could not update cached CLI clone; using existing checkout."
+            local _cli_origin="" _cli_branch="" _norm_origin="" _norm_repo=""
+            _cli_origin="$(git -C "$CLI_CLONE_DIR" remote get-url origin 2>/dev/null || true)"
+            _cli_branch="$(git -C "$CLI_CLONE_DIR" symbolic-ref --short -q HEAD 2>/dev/null || true)"
+            _norm_origin="${_cli_origin%/}"; _norm_origin="${_norm_origin%.git}"
+            _norm_repo="${CLI_REPO_URL%/}"; _norm_repo="${_norm_repo%.git}"
+            if [ "$_norm_origin" != "$_norm_repo" ] || [ "$_cli_branch" != "main" ] || ! run git -C "$CLI_CLONE_DIR" pull --ff-only; then
+                warn "Cached CLI clone is stale, detached, on another branch/remote, or diverged; re-cloning fresh copy..."
+                run rm -rf "$CLI_CLONE_DIR"
+                run git clone "$CLI_REPO_URL" "$CLI_CLONE_DIR"
+            fi
         else
+            if [ -e "$CLI_CLONE_DIR" ] || [ -L "$CLI_CLONE_DIR" ]; then
+                warn "Removing incomplete cached CLI directory $CLI_CLONE_DIR before cloning..."
+                run rm -rf "$CLI_CLONE_DIR"
+            fi
             run mkdir -p "$(dirname "$CLI_CLONE_DIR")"
             run git clone "$CLI_REPO_URL" "$CLI_CLONE_DIR"
         fi
         cli_dir="$CLI_CLONE_DIR"
+    fi
+    local cli_build_dir="${CACHE_HOME}/vacuited/cli-build"
+    if [ -f "$cli_build_dir/CMakeCache.txt" ] && ! grep -qxF "CMAKE_HOME_DIRECTORY:INTERNAL=$cli_dir" "$cli_build_dir/CMakeCache.txt"; then
+        info "Resetting CMake build directory ($cli_build_dir) for $cli_dir..."
+        run rm -rf "$cli_build_dir"
     fi
     if [ "$DRY_RUN" -eq 1 ] && [ ! -f "$cli_dir/install.sh" ]; then
         run env VACUITED_FROM_SHELL_INSTALLER=1 bash "$cli_dir/install.sh" "${args[@]+"${args[@]}"}"
@@ -844,8 +873,17 @@ if [ "$QML_ONLY" -eq 0 ]; then
         info "Updating vacuited CLI (--update-cli)..."
         install_cli
     elif command -v caelestia >/dev/null 2>&1; then
-        if caelestia hardware -h >/dev/null 2>&1; then
-            log "vacuited CLI found: $(command -v caelestia)"
+        _cli_ver="$(caelestia -v 2>/dev/null || true)"
+        _cli_wp_help="$(caelestia wallpaper -h 2>/dev/null || true)"
+        if caelestia hardware -h >/dev/null 2>&1 \
+            && grep -q '^caelestia-lib ' <<<"$_cli_ver" \
+            && grep -qE '^[[:space:]]+set[[:space:]]' <<<"$_cli_wp_help"; then
+            log "vacuited CLI v2 found: $(command -v caelestia)"
+        elif caelestia hardware -h >/dev/null 2>&1; then
+            warn "Found legacy Python v1 vacuited-cli ($(command -v caelestia)). Shell v2 requires the C++ v2 CLI."
+            if confirm "Upgrade to C++ vacuited-cli v2 now?" y; then
+                install_cli
+            fi
         elif caelestia -h >/dev/null 2>&1; then
             warn "Found upstream 'caelestia' ($(command -v caelestia)), not vacuited-cli."
             if confirm "Install vacuited-cli to ~/.local/bin/caelestia now?" y; then
@@ -897,24 +935,6 @@ case ":${PATH:-}:" in
     *) export PATH="${HOME}/.local/bin${PATH:+:${PATH}}" ;;
 esac
 if [ -x "${HOME}/.local/bin/caelestia" ]; then
-    _pyver=""
-    if [ -L /usr/bin/python3 ]; then
-        _pybin="$(readlink /usr/bin/python3 2>/dev/null || true)"
-        _pybin="${_pybin##*/}"
-        case "$_pybin" in
-            python3.*) _pyver="$_pybin" ;;
-        esac
-    fi
-    if [ -n "$_pyver" ] \
-        && [ ! -d "${HOME}/.local/lib/${_pyver}/site-packages/caelestia" ] \
-        && [ ! -d "${HOME}/.local/lib64/${_pyver}/site-packages/caelestia" ]; then
-        for _old_sp in "${HOME}/.local/lib"/python3.*/site-packages/caelestia "${HOME}/.local/lib64"/python3.*/site-packages/caelestia; do
-            if [ -d "$_old_sp" ] && ! /usr/bin/python3 -c 'import caelestia' >/dev/null 2>&1; then
-                printf '%s\n' "caelestia: Python updated to ${_pyver}; rebuild vacuited-cli (~/.local/bin/caelestia) with ./install.sh or 'caelestia' repo install.sh" >&2
-                exit 1
-            fi
-        done
-    fi
     exec "${HOME}/.local/bin/caelestia" "$@"
 fi
 if [ -x /usr/bin/caelestia ]; then
@@ -978,14 +998,13 @@ if [ "$QML_ONLY" -eq 0 ]; then
     if [ "$CLEAN_BUILD" -eq 1 ] && [ -d "$BUILD_DIR" ]; then
         info "Cleaning build directory (--clean)..."
         run rm -rf "$BUILD_DIR"
-    elif [ -f "$BUILD_DIR/CMakeCache.txt" ] && ! grep -qx "CMAKE_HOME_DIRECTORY:INTERNAL=$SCRIPT_DIR" "$BUILD_DIR/CMakeCache.txt"; then
+    elif [ -f "$BUILD_DIR/CMakeCache.txt" ] && ! grep -qxF "CMAKE_HOME_DIRECTORY:INTERNAL=$SCRIPT_DIR" "$BUILD_DIR/CMakeCache.txt"; then
         run rm -rf "$BUILD_DIR"
     fi
     run mkdir -p "$BUILD_DIR"
     run cmake -S "$SCRIPT_DIR" -B "$BUILD_DIR" -G Ninja \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX=/usr \
-        -DINSTALL_LIBDIR=/usr/lib/caelestia \
         -DINSTALL_QMLDIR="$QT_QML_DIR" \
         "-DENABLE_MODULES=extras;plugin" \
         -DVERSION="$VERSION" \
@@ -1139,6 +1158,10 @@ deploy_qml_shell() {
         log "Deploying the QML shell to $QS_DEST..."
         sync_qml_tree "$QS_DEST"
     fi
+
+    if [ -n "$dest_real" ] && [[ "$dest_real" == "$TAPES_ROOT"/*/quickshell/caelestia ]]; then
+        migrate_tape_manifest "${dest_real%/quickshell/caelestia}/tape.toml"
+    fi
 }
 
 ensure_tapes_bin() {
@@ -1180,12 +1203,32 @@ dependencies = ["qs", "caelestia", "hyprctl", "fish", "python3"]
 [hooks]
 insert = [
     "sh -c 'pkill -x qs >/dev/null 2>&1 || true'",
-    "sh -c 'sleep 0.4; caelestia shell -d'",
+    "sh -c 'sleep 0.4; caelestia shell start -d'",
 ]
 eject = [
-    "sh -c 'caelestia shell -k >/dev/null 2>&1 || pkill -x qs >/dev/null 2>&1 || true'",
+    "sh -c 'caelestia shell stop >/dev/null 2>&1 || pkill -x qs >/dev/null 2>&1 || true'",
 ]
 EOF
+}
+
+migrate_tape_manifest() {
+    local manifest="$1"
+    [ -f "$manifest" ] || return 0
+    if grep -qE 'caelestia[[:space:]]+shell[[:space:]]+-(d|k)([[:space:]'\''";|&]|$)' "$manifest" 2>/dev/null; then
+        if [ "$DRY_RUN" -eq 1 ]; then
+            info "[dry-run] migrate legacy v1 CLI hooks in $manifest (shell -d/-k -> shell start -d/stop)"
+        else
+            local tmp_m
+            tmp_m="$(mktemp)"
+            CLEANUP_PATHS+=("$tmp_m")
+            sed -E \
+                -e 's/(caelestia[[:space:]]+shell)[[:space:]]+-d([[:space:]'\''";|&]|$)/\1 start -d\2/g' \
+                -e 's/(caelestia[[:space:]]+shell)[[:space:]]+-k([[:space:]'\''";|&]|$)/\1 stop\2/g' \
+                "$manifest" > "$tmp_m"
+            mv -f "$tmp_m" "$manifest"
+            info "Migrated legacy v1 CLI hooks in $manifest (shell -d/-k -> shell start -d/stop)."
+        fi
+    fi
 }
 
 deploy_tapes_shell() {
@@ -1229,6 +1272,8 @@ deploy_tapes_shell() {
                 mkdir -p "$tape_dir"
                 write_tape_manifest "$tape_dir/tape.toml" "$TAPE_NAME"
             fi
+        else
+            migrate_tape_manifest "$tape_dir/tape.toml"
         fi
     else
         local tmp_tape
@@ -1252,11 +1297,11 @@ check_quickshell_shadowing() {
         warn "Found ${root_qml}."
         warn "Quickshell treats a root shell.qml as the 'default' config and ignores subdirectories (including 'caelestia')."
         local bak="${root_qml}.bak.$(date +%Y%m%d-%H%M%S)"
-        if confirm "Rename ${root_qml} to $(basename "$bak") so 'caelestia shell -d' can find vacuited-shell?" y; then
+        if confirm "Rename ${root_qml} to $(basename "$bak") so 'caelestia shell start -d' can find vacuited-shell?" y; then
             run mv "$root_qml" "$bak"
             log "Moved conflicting root shell.qml to $bak"
         else
-            warn "Kept ${root_qml}. 'caelestia shell -d' will fail until it is moved or removed."
+            warn "Kept ${root_qml}. 'caelestia shell start -d' will fail until it is moved or removed."
         fi
     fi
 
@@ -1304,9 +1349,10 @@ if [ "$QML_ONLY" -eq 0 ]; then
         log "Installing the HP hardware helper and polkit rule (privileged)..."
         run_priv install -Dm755 "$SCRIPT_DIR/scripts/caelestia-hardware-helper" /usr/local/bin/caelestia-hardware-helper
         run_priv install -Dm644 "$SCRIPT_DIR/scripts/50-caelestia-hardware.rules" /etc/polkit-1/rules.d/50-caelestia-hardware.rules
-        if ! id -nG | tr ' ' '\n' | grep -qx 'wheel'; then
-            warn "User '$USER' is not in the 'wheel' group. Polkit rule 50-caelestia-hardware.rules requires 'wheel' membership."
-        fi
+        case " $(id -nG) " in
+            *" wheel "*) ;;
+            *) warn "User '$USER' is not in the 'wheel' group. Polkit rule 50-caelestia-hardware.rules requires 'wheel' membership." ;;
+        esac
         local_hw_missing=()
         command -v wlr-randr >/dev/null 2>&1 || local_hw_missing+=(wlr-randr)
         command -v jq >/dev/null 2>&1 || local_hw_missing+=(jq)
@@ -1346,7 +1392,7 @@ fi
 if [ "$DRY_RUN" -eq 0 ]; then
     if [ "$QML_ONLY" -eq 0 ]; then
         local_sub=""
-        for local_sub in "" Config Services Multimedia Shaders; do
+        for local_sub in "" Config Services Multimedia Shaders Scheme State I18n; do
             qmldir="$QT_QML_DIR/Caelestia/${local_sub:+$local_sub/}qmldir"
             [ -f "$qmldir" ] || die "Plugin install check failed: $qmldir missing."
         done
@@ -1396,7 +1442,7 @@ print(" ".join(pids))
         fi
         if [ -n "$LEGACY_QS_PIDS" ]; then
             warn "An older system caelestia-shell instance (PID ${LEGACY_QS_PIDS}) is still running from /etc/xdg/quickshell/caelestia."
-            warn "Stop it before starting the new shell (otherwise 'caelestia shell -d -r' will not replace it)."
+            warn "Stop it before starting the new shell (otherwise 'caelestia shell restart -d' will not replace it)."
         fi
     fi
 
@@ -1420,10 +1466,10 @@ fi
 
 if [ -d "$CONFIG_HOME/hypr" ]; then
     if ! grep -rqsE 'caelestia[[:space:]]+shell|qs[[:space:]]+-c[[:space:]]+caelestia' --exclude-dir=.git "$CONFIG_HOME/hypr" 2>/dev/null; then
-        warn "No 'caelestia shell -d' autostart found in $CONFIG_HOME/hypr. Add 'exec-once = caelestia shell -d' to your Hyprland config so the shell starts on login."
+        warn "No 'caelestia shell start -d' autostart found in $CONFIG_HOME/hypr. Add hl.exec_cmd(\"caelestia shell start -d\") inside hl.on(\"hyprland.start\", ...) in your Hyprland Lua config."
     fi
     if ! grep -rqsE 'global[[:space:]]*,[[:space:]]*caelestia:|hl\.dsp\.global\(["'\'']caelestia:' --exclude-dir=.git "$CONFIG_HOME/hypr" 2>/dev/null; then
-        warn "No 'global, caelestia:*' keybinds found in $CONFIG_HOME/hypr. Panels/launcher shortcuts will not work until you add binds to your Hyprland config (see README)."
+        warn "No 'caelestia:*' global keybinds found in $CONFIG_HOME/hypr. Panels/launcher shortcuts will not work until you add binds to your Hyprland Lua config (see README)."
     fi
 fi
 
@@ -1446,7 +1492,7 @@ if [ "$TAPES_MODE" -eq 1 ]; then
         cat <<EOF
 
 Tape '$TAPE_NAME' is already active. Reload the running shell:
-    caelestia shell -d -r
+    caelestia shell restart -d
 EOF
     else
         cat <<EOF
@@ -1468,34 +1514,36 @@ elif [ -n "$LEGACY_QS_PIDS" ]; then
 
 Stop the lingering system shell instance, then start the new shell:
     kill $LEGACY_QS_PIDS
-    caelestia shell -d
+    caelestia shell start -d
 EOF
 elif [ "$SHELL_RUNNING" -eq 1 ]; then
     cat <<EOF
 
 Reload the running shell:
-    caelestia shell -d -r
+    caelestia shell restart -d
 EOF
 else
     cat <<EOF
 
 Start the shell (fish or bash):
-    caelestia shell -d
+    caelestia shell start -d
 
 If it was already running, reload it:
-    caelestia shell -d -r
+    caelestia shell restart -d
 EOF
 fi
 
 cat <<EOF
 
-Add autostart + keybinds in your Hyprland config, e.g.:
-    exec-once = caelestia shell -d
-    bind = SUPER, SPACE, global, caelestia:launcher
-    bind = SUPER, D, global, caelestia:dashboard
-    bind = SUPER, S, global, caelestia:nexus
-    bind = SUPER, N, global, caelestia:sidebar
-    bind = CTRL ALT, DELETE, global, caelestia:session
+Add autostart + keybinds in your Hyprland Lua config (~/.config/hypr/hyprland.lua or ~/.config/caelestia/hypr-user.lua), e.g.:
+    hl.on("hyprland.start", function()
+        hl.exec_cmd("caelestia shell start -d")
+    end)
+    hl.bind("SUPER + Space", hl.dsp.global("caelestia:launcher"))
+    hl.bind("SUPER + D", hl.dsp.global("caelestia:dashboard"))
+    hl.bind("SUPER + S", hl.dsp.global("caelestia:nexus"))
+    hl.bind("SUPER + N", hl.dsp.global("caelestia:sidebar"))
+    hl.bind("CTRL + ALT + Delete", hl.dsp.global("caelestia:session"))
 (see the README for the full shortcut list)
 EOF
 

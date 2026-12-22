@@ -7,6 +7,7 @@ import Caelestia.Config
 import qs.components
 import qs.services
 import "../components"
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -68,7 +69,7 @@ Item {
                     anchors.centerIn: parent
                     text: Weather.icon || "partly_cloudy_day"
                     fontStyle: Tokens.font.icon.builders.medium.scale(WidgetMetrics.safeFontScale(root.s, 1.0)).build()
-                    color: Colours.palette.m3onPrimaryContainer
+                    color: Colours.palette.onPrimaryContainer
                 }
             }
 
@@ -79,7 +80,7 @@ Item {
                 minimumPointSize: Math.max(7, Math.round(9 * root.s))
                 horizontalAlignment: root.effectiveSize === "1x1" ? Text.AlignHCenter : Text.AlignLeft
                 elide: Text.ElideRight
-                color: Colours.palette.m3onSurface
+                color: Colours.palette.onSurface
                 Layout.fillWidth: root.effectiveSize === "1x1"
                 Layout.minimumWidth: 0
                 Layout.alignment: Qt.AlignVCenter
@@ -97,7 +98,7 @@ Item {
                     Layout.minimumWidth: 0
                     text: Weather.cc ? (Weather.description || qsTr("Weather")) : qsTr("Loading...")
                     font: Tokens.font.label.builders.medium.scale(WidgetMetrics.safeFontScale(root.s, 0.96)).weight(Font.DemiBold).build()
-                    color: Colours.palette.m3onSurface
+                    color: Colours.palette.onSurface
                     elide: Text.ElideRight
                 }
 
@@ -107,7 +108,7 @@ Item {
                     visible: root.todayForecast !== null
                     text: Weather.formatTemp(root.maxTemp, true) + " / " + Weather.formatTemp(root.minTemp, true)
                     font: Tokens.font.label.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.88)).build()
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     elide: Text.ElideRight
                 }
             }

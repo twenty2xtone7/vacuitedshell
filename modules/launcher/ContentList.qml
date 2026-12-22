@@ -5,10 +5,11 @@ import QtQuick.Controls
 import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
-import qs.services
 import qs.utils
+import qs.services
 import "services"
 
 Item {
@@ -25,9 +26,9 @@ Item {
     readonly property bool showWallpapers: search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}wallpaper `) || search.text === `${GlobalConfig.launcher.actionPrefix}wallpaper`
     onShowWallpapersChanged: {
         if (showWallpapers) {
-            for (let category of Wallpapers.categories) {
-                let walls = Wallpapers.grouped[category] || [];
-                if (walls.some(w => Wallpapers.isCurrent(w.path))) {
+            for (let category of WallpaperBridge.categories) {
+                let walls = WallpaperBridge.grouped[category] || [];
+                if (walls.some(w => WallpaperBridge.isCurrent(w.path))) {
                     currentWallpaperTab = category;
                     break;
                 }
@@ -47,7 +48,7 @@ Item {
 
     readonly property var wallpaperTabs: {
         const res = [];
-        for (let dir of Wallpapers.categories) {
+        for (let dir of WallpaperBridge.categories) {
             res.push({ id: dir, text: dir });
         }
         return res;
@@ -80,19 +81,6 @@ Item {
                 to: 1
                 type: Anim.DefaultEffects
             }
-        }
-    }
-
-    onStateChanged: {
-        if (state === "keybinds") {
-            keybindsList.active = true;
-        } else {
-            keybindsList.active = false;
-        }
-        if (state === "animations") {
-            animationsList.active = true;
-        } else {
-            animationsList.active = false;
         }
     }
 
@@ -219,17 +207,6 @@ Item {
         }
     ]
 
-    Timer {
-        id: keybindsTimer
-
-        interval: 50
-        onTriggered: {
-            if (state === "keybinds" && keybindsList.item) {
-                keybindsList.item.refreshModel();
-            }
-        }
-    }
-
     Loader {
         id: appList
 
@@ -328,7 +305,7 @@ Item {
                             StateLayer {
                                 anchors.fill: parent
                                 radius: Tokens.rounding.medium
-                                color: tab.current ? Colours.palette.m3primary : Colours.palette.m3onSurface
+                                color: tab.current ? Colours.palette.primary : Colours.palette.onSurface
                                 onClicked: root.currentWallpaperTab = tab.modelData.id
                             }
                         }
@@ -337,7 +314,7 @@ Item {
                             id: label
                             anchors.centerIn: parent
                             text: tab.modelData.text
-                            color: tab.current ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                            color: tab.current ? Colours.palette.primary : Colours.palette.onSurfaceVariant
                             font: Tokens.font.label.large
                         }
                     }
@@ -375,7 +352,7 @@ Item {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     implicitHeight: parent.implicitHeight * 2
-                    color: Colours.palette.m3primary
+                    color: Colours.palette.primary
                     radius: Tokens.rounding.full
                 }
 
@@ -516,7 +493,7 @@ Item {
                     return "animation";
                 return "manage_search";
             }
-            color: Colours.palette.m3onSurfaceVariant
+            color: Colours.palette.onSurfaceVariant
             fontStyle: Tokens.font.icon.extraLarge
 
             anchors.verticalCenter: parent.verticalCenter
@@ -535,21 +512,21 @@ Item {
                         return qsTr("No animations found");
                     return qsTr("No results");
                 }
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
                 font: Tokens.font.body.builders.large.weight(Font.Medium).build()
             }
 
             StyledText {
                 text: {
                     if (root.state === "wallpapers")
-                        return Wallpapers.list.length === 0 ? qsTr("Try putting some wallpapers in %1").arg(Paths.shortenHome(Paths.wallsdir)) : qsTr("Try searching for something else");
+                        return Wallpapers.model.entries.length === 0 ? qsTr("Try putting some wallpapers in %1").arg(Paths.shortenHome(LibConfig.wallpapersDir)) : qsTr("Try searching for something else");
                     if (root.state === "keybinds")
                         return qsTr("No keybinds match your search");
                     if (root.state === "animations")
                         return qsTr("Try adding .lua files to\n~/.config/caelestia/animations/");
                     return qsTr("Try searching for something else");
                 }
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
                 font: Tokens.font.body.medium
             }
         }

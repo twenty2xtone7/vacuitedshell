@@ -2,34 +2,25 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell.Widgets
-import Caelestia.Images
+import Caelestia.Multimedia
 
 IconImage {
     id: root
 
     required property color colour
 
-    asynchronous: true
+    // QIcon/KIconLoader is not thread-safe off the GUI thread, especially alongside VisualAnalyser.
+    asynchronous: false
 
     layer.enabled: true
     layer.effect: Colouriser {
         sourceColor: analyser.dominantColour
         colorizationColor: root.colour
-    }
 
-    layer.onEnabledChanged: {
-        if (layer.enabled && status === Image.Ready)
-            analyser.requestUpdate();
-    }
+        VisualAnalyser {
+            id: analyser
 
-    onStatusChanged: {
-        if (layer.enabled && status === Image.Ready)
-            analyser.requestUpdate();
-    }
-
-    ImageAnalyser {
-        id: analyser
-
-        sourceItem: root
+            source: root.source
+        }
     }
 }

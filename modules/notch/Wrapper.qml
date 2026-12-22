@@ -14,6 +14,7 @@ Item {
     required property ShellScreen screen
     required property ScreenState screenState
     property bool fullscreen: false
+    property int minCollapsedHeight: 0
 
     property bool initialized: false
     Component.onCompleted: {
@@ -49,6 +50,12 @@ Item {
 
     readonly property bool shouldBeActive: !fullscreen && Config.notch.enabled && (persistent || trackActive || (expanded && hasControls)) && !screenState.dashboard && !screenState.launcher
     property real offsetScale: shouldBeActive ? 0 : 1
+    property real baseY: 0
+
+    Behavior on baseY {
+        enabled: root.initialized
+        Anim {}
+    }
 
     Behavior on offsetScale {
         enabled: root.initialized
@@ -84,7 +91,7 @@ Item {
 
     visible: offsetScale < 1
     x: (parent.width - width) / 2
-    y: (-height - 2) * Math.min(1, offsetScale)
+    y: baseY + (-height - 2) * Math.min(1, offsetScale)
 
     implicitWidth: content.implicitWidth
     implicitHeight: content.implicitHeight
@@ -170,6 +177,7 @@ Item {
             showFocusControls: Config.notch.showFocusControls
             compact: Config.notch.alwaysCompact || (!root.emptyWorkspace && Config.notch.compactWithWindows)
             expanded: root.expanded && root.hasControls
+            minCollapsedHeight: root.minCollapsedHeight
         }
     }
 }

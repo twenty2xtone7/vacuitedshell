@@ -1,6 +1,8 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Shapes
+import Caelestia.Scheme
 import qs.services
 
 Item {
@@ -9,13 +11,13 @@ Item {
     readonly property real designWidth: 128
     readonly property real designHeight: 128
 
-    property bool lightSurface: Colours.light
+    property bool lightSurface: (Colours.mode === Colours.Light)
     property bool mono: false
-    property color monoColour: Colours.palette.m3onSurface
-    property color schemeColor: Colours.palette.m3primary
+    property color monoColour: Colours.palette.onSurface
+    property color schemeColor: Colours.palette.primary
 
     property color topColour: mono ? monoColour : schemeColor
-    property color bottomColour: mono ? monoColour : Colours.palette.m3onSurface
+    property color bottomColour: mono ? monoColour : Colours.palette.onSurface
 
     readonly property bool showDetail: !root.mono && Math.min(width, height) >= 24
 

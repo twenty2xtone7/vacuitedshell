@@ -9,6 +9,7 @@ import qs.modules.nexus.common
 import qs.services
 import Quickshell
 import Quickshell.Io
+import Caelestia.Scheme
 
 PageBase {
     id: root
@@ -106,7 +107,7 @@ PageBase {
                     StyledText {
                         text: qsTr("Used to fetch your contribution graph (read:user)")
                         font: Tokens.font.label.small
-                        color: Colours.palette.m3outline
+                        color: Colours.palette.outline
                         elide: Text.ElideRight
                     }
                 }
@@ -115,7 +116,7 @@ PageBase {
                     Layout.preferredWidth: 200
                     Layout.preferredHeight: 32
                     radius: Tokens.rounding.small
-                    color: Colours.layer(Colours.palette.m3surfaceVariant, 2)
+                    color: Colours.layer(Colours.palette.surfaceContainerHighest, 2)
                     
                     StyledTextField {
                         id: tokenInput

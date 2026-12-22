@@ -1,17 +1,24 @@
 #include "visualsource.hpp"
 
 #include <qcoreevent.h>
+#include <qloggingcategory.h>
 #include <qmimedatabase.h>
 #include <qquickwindow.h>
 #include <qscopeguard.h>
+#include <qvideoframe.h>
 #include <qvideosink.h>
 
 #include "imagecache.hpp"
 #include "ktxencoder.hpp"
+#include "remotecache.hpp"
+
+namespace {
+
+Q_LOGGING_CATEGORY(lcVisual, "caelestia.multimedia.visual", QtInfoMsg)
+
+} // namespace
 
 namespace caelestia::shell::multimedia {
-
-using Qt::StringLiterals::operator""_s;
 
 namespace {
 
@@ -24,6 +31,13 @@ VisualSource::VisualSource(QObject* parent)
     : QObject(parent) {
     m_player.setLoops(QMediaPlayer::Infinite);
     QObject::connect(&m_player, &QMediaPlayer::mediaStatusChanged, this, &VisualSource::onMediaStatusChanged);
+    QObject::connect(&m_player, &QMediaPlayer::errorOccurred, this,
+        [this](QMediaPlayer::Error error, const QString& errorString) {
+            qCWarning(lcVisual).noquote()
+                << "Media error for" << m_source << "(" << error << "):" << errorString;
+            m_loading = false;
+            unload();
+        });
 
     m_rateAnim.setDuration(k_easeDuration);
     QObject::connect(&m_rateAnim, &QVariantAnimation::valueChanged, this, [this](const QVariant& rate) {
@@ -36,6 +50,24 @@ VisualSource::VisualSource(QObject* parent)
         m_position = m_player.position();
         unload();
     });
+
+    QObject::connect(RemoteCache::instance(), &RemoteCache::updated, this, [this](const QUrl& url, const QUrl& file) {
+        if (QUrl(m_source) == url)
+            setLocalPath(file.toLocalFile());
+    });
+}
+
+VisualSource::~VisualSource() {
+    QObject::disconnect(m_sinkConn);
+    QObject::disconnect(m_windowConn);
+    if (m_window)
+        m_window->removeEventFilter(this);
+
+    m_rateAnim.stop();
+    m_unloadTimer.stop();
+    ++m_generation;
+    m_player.setVideoOutput(nullptr);
+    m_player.setSource({});
 }
 
 VisualSource::Type VisualSource::type() const {
@@ -69,18 +101,40 @@ void VisualSource::setSource(const QString& source) {
     m_source = source;
     emit sourceChanged();
 
-    const auto path = localPath();
-    const auto provider = QUrl(m_source).scheme() == u"image"_s;
-    const auto mime = path.isEmpty() || provider ? QString() : QMimeDatabase().mimeTypeForFile(path).name();
+    const QUrl url(m_source);
+    if (RemoteCache::isRemote(url)) {
+        m_localPath.clear();
+        load();
+        RemoteCache::instance()->fetch(url).then(this, [this, url](const QUrl& file) {
+            if (QUrl(m_source) == url)
+                setLocalPath(file.toLocalFile());
+        });
+    } else {
+        m_localPath = url.isLocalFile() ? url.toLocalFile() : m_source;
+        load();
+    }
+}
+
+void VisualSource::setLocalPath(const QString& path) {
+    if (m_localPath == path)
+        return;
+
+    m_localPath = path;
+    load();
+}
+
+void VisualSource::load() {
+    const auto provider = QUrl(m_source).scheme() == u"image";
+    const auto mime =
+        m_localPath.isEmpty() || provider ? QString() : QMimeDatabase().mimeTypeForFile(m_localPath).name();
     // We don't use the mime type for svg checking because Qt doesn't.
     // See QQuickPixmap::isScalableImageFormat.
     const auto prettyPath = QUrl(m_source).path(QUrl::PrettyDecoded);
-    m_scalable =
-        provider || prettyPath.endsWith(u"svg"_s) || prettyPath.endsWith(u"svgz"_s) || prettyPath.endsWith(u"pdf"_s);
+    m_scalable = provider || prettyPath.endsWith(u"svg") || prettyPath.endsWith(u"svgz") || prettyPath.endsWith(u"pdf");
 
-    if (mime.startsWith(u"video/"_s))
+    if (mime.startsWith(u"video/"))
         setType(Type::Live);
-    else if (provider || mime.startsWith(u"image/"_s) || mime == u"application/pdf"_s)
+    else if (provider || mime.startsWith(u"image/") || mime == u"application/pdf")
         setType(Type::Still);
     else
         setType(Type::Unknown);
@@ -155,9 +209,9 @@ void VisualSource::setVideoOutput(QObject* videoOutput) {
 
                 QMetaObject::invokeMethod(
                     this,
-                    [this, frame, generation = m_generation.load()] {
+                    [this, generation = m_generation.load()] {
                         if (generation == m_generation && m_type == Type::Live)
-                            onVideoFrame(frame);
+                            onVideoFrame();
                     },
                     Qt::QueuedConnection);
             },
@@ -268,7 +322,7 @@ void VisualSource::refresh() {
         updateImageRect();
     });
 
-    const auto path = localPath();
+    const auto& path = m_localPath;
     if (path.isEmpty()) {
         setImagePath({});
         return;
@@ -301,8 +355,8 @@ void VisualSource::refresh() {
 
 void VisualSource::loadBucket(const QSize& bucket) {
     auto* const cache = ImageCache::instance();
-    const auto path = localPath();
-    const auto cached = cache->lookup(m_key);
+    const auto& path = m_localPath;
+    const auto cached = cache->lookupSync(m_key);
 
     m_textureSize = bucket;
 
@@ -310,6 +364,14 @@ void VisualSource::loadBucket(const QSize& bucket) {
         setSourceSize(bucket);
         m_preview = cached;
         setImagePath(m_videoReady ? QUrl() : cached);
+
+        if (cached.isEmpty() && !m_videoReady) {
+            cache->storeVideo(m_key, path, bucket, aspectMode()).then(this, [this, key = m_key](bool stored) {
+                if (stored && key == m_key)
+                    onPreviewStored();
+            });
+        }
+
         syncPlayer();
         return;
     }
@@ -328,16 +390,19 @@ void VisualSource::loadBucket(const QSize& bucket) {
     }
 }
 
-void VisualSource::onVideoFrame(const QVideoFrame& frame) {
+void VisualSource::onPreviewStored() {
+    m_preview = ImageCache::instance()->lookupSync(m_key);
+    if (!m_videoReady && !m_preview.isEmpty())
+        setImagePath(m_preview);
+}
+
+void VisualSource::onVideoFrame() {
     const auto held = m_rateAnim.state() == QAbstractAnimation::Running || m_unloadTimer.isActive();
     if (m_videoReady && (m_playing || held))
         return;
 
     setVideoReady(true);
     setImagePath({});
-
-    if (!m_key.isEmpty() && ImageCache::instance()->lookup(m_key).isEmpty())
-        ImageCache::instance()->store(m_key, frame.toImage(), m_bucket, aspectMode());
 
     if (!m_playing)
         unload();
@@ -362,7 +427,7 @@ void VisualSource::onMediaStatusChanged(QMediaPlayer::MediaStatus status) {
 }
 
 void VisualSource::syncPlayer() {
-    const auto url = m_type == Type::Live ? QUrl::fromLocalFile(localPath()) : QUrl();
+    const auto url = m_type == Type::Live ? QUrl::fromLocalFile(m_localPath) : QUrl();
     if (!m_player.source().isEmpty() && m_player.source() != url)
         unload();
 
@@ -384,8 +449,7 @@ void VisualSource::syncPlayer() {
         return;
     }
 
-    const auto previewPending = m_sizeSource && m_key.isEmpty();
-    if (m_playing || (!previewPending && m_preview.isEmpty())) {
+    if (m_playing) {
         m_loading = true;
         m_player.setSource(url);
     }
@@ -420,13 +484,10 @@ void VisualSource::unload() {
     m_player.setSource({});
 }
 
-QString VisualSource::localPath() const {
-    const QUrl url(m_source);
-    return url.isLocalFile() ? url.toLocalFile() : m_source;
-}
-
 QUrl VisualSource::rawUrl() const {
     const QUrl url(m_source);
+    if (RemoteCache::isRemote(url))
+        return QUrl::fromLocalFile(m_localPath);
     return url.isLocalFile() || !url.scheme().isEmpty() ? url : QUrl::fromLocalFile(m_source);
 }
 

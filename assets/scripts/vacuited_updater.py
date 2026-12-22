@@ -45,6 +45,7 @@ CHECK_CACHE_PATH = CACHE_DIR / "check-cache.json"
 UPDATE_LOCK_PATH = CACHE_DIR / "update.lock"
 UPDATE_PID_PATH = CACHE_DIR / "update.pid"
 BUILD_DIR = CACHE_HOME / "vacuited" / "shell-build"
+CLI_BUILD_DIR = CACHE_HOME / "vacuited" / "cli-build"
 
 SHELL_REPO_SLUG = "twenty2xtone7/vacuitedshell"
 CLI_REPO_SLUG = "vacuited/cli"
@@ -69,24 +70,6 @@ CAELESTIA_SHIM_CONTENT = (
     '    *) export PATH="${HOME}/.local/bin${PATH:+:${PATH}}" ;;\n'
     "esac\n"
     'if [ -x "${HOME}/.local/bin/caelestia" ]; then\n'
-    '    _pyver=""\n'
-    "    if [ -L /usr/bin/python3 ]; then\n"
-    '        _pybin="$(readlink /usr/bin/python3 2>/dev/null || true)"\n'
-    '        _pybin="${_pybin##*/}"\n'
-    '        case "$_pybin" in\n'
-    '            python3.*) _pyver="$_pybin" ;;\n'
-    "        esac\n"
-    "    fi\n"
-    '    if [ -n "$_pyver" ] \\\n'
-    '        && [ ! -d "${HOME}/.local/lib/${_pyver}/site-packages/caelestia" ] \\\n'
-    '        && [ ! -d "${HOME}/.local/lib64/${_pyver}/site-packages/caelestia" ]; then\n'
-    '        for _old_sp in "${HOME}/.local/lib"/python3.*/site-packages/caelestia "${HOME}/.local/lib64"/python3.*/site-packages/caelestia; do\n'
-    '            if [ -d "$_old_sp" ] && ! /usr/bin/python3 -c \'import caelestia\' >/dev/null 2>&1; then\n'
-    '                printf \'%s\\n\' "caelestia: Python updated to ${_pyver}; rebuild vacuited-cli (~/.local/bin/caelestia) with ./install.sh or \'caelestia\' repo install.sh" >&2\n'
-    "                exit 1\n"
-    "            fi\n"
-    "        done\n"
-    "    fi\n"
     '    exec "${HOME}/.local/bin/caelestia" "$@"\n'
     "fi\n"
     "if [ -x /usr/bin/caelestia ]; then\n"
@@ -885,6 +868,7 @@ def _check_cancelled() -> None:
 
 def detect_installed_cli_version() -> str:
     caelestia_bin = shutil.which("caelestia")
+    out = ""
     if caelestia_bin:
         try:
             out = subprocess.check_output(
@@ -898,18 +882,44 @@ def detect_installed_cli_version() -> str:
                 return m.group(1)
         except (OSError, subprocess.SubprocessError):
             pass
+    if "caelestia-lib " in out:
+        return ""
     try:
-        out = subprocess.check_output(
+        py_out = subprocess.check_output(
             [sys.executable, "-c", 'import importlib.metadata; print(importlib.metadata.version("caelestia"))'],
             stderr=subprocess.DEVNULL,
             text=True,
             timeout=5,
         ).strip()
-        if out and out != "0.0.0":
-            return out
+        if py_out and py_out != "0.0.0":
+            return py_out
     except (OSError, subprocess.SubprocessError):
         pass
     return ""
+
+
+def reset_cmake_build_if_mismatched(build_dir: Path, source_dir: Path, component: str) -> None:
+    cmake_cache = build_dir / "CMakeCache.txt"
+    if not cmake_cache.is_file():
+        return
+    try:
+        cache_lines = cmake_cache.read_text(encoding="utf-8", errors="ignore").splitlines()
+        expected_lines = {
+            f"CMAKE_HOME_DIRECTORY:INTERNAL={source_dir.resolve()}",
+            f"CMAKE_HOME_DIRECTORY:INTERNAL={source_dir}",
+        }
+        if not any(line in cache_lines for line in expected_lines):
+            emit_log(
+                f"Resetting CMake build directory ({build_dir.name}) for managed updater source...",
+                "info",
+                component,
+            )
+            if build_dir.is_symlink():
+                build_dir.unlink()
+            else:
+                shutil.rmtree(build_dir)
+    except OSError:
+        pass
 
 
 def run_streamed(
@@ -1192,11 +1202,11 @@ def create_backup(meta: dict[str, Any], reason: str) -> dict[str, Any] | None:
 
 
 def spawn_detached_reload() -> None:
-    # Escape Quickshell's process group/cgroup before `caelestia shell -d -r` stops the running shell.
+    # Escape Quickshell's process group/cgroup before `caelestia shell restart -d` stops the running shell.
     caelestia_bin = shutil.which("caelestia") or str(_HOME / ".local" / "bin" / "caelestia")
     qs_bin = shutil.which("qs") or "qs"
     if os.path.isfile(caelestia_bin) and os.access(caelestia_bin, os.X_OK):
-        cmd_str = f"sleep 0.7; exec {shlex.quote(caelestia_bin)} shell -d -r"
+        cmd_str = f"sleep 0.7; exec {shlex.quote(caelestia_bin)} shell restart -d"
     else:
         cmd_str = (
             f"sleep 0.7; {shlex.quote(qs_bin)} -c caelestia kill >/dev/null 2>&1 || true; "
@@ -1239,8 +1249,44 @@ def detect_active_tape_name() -> str:
     return ""
 
 
+def migrate_active_tape_manifest() -> None:
+    tape_name = detect_active_tape_name()
+    if not tape_name:
+        return
+    manifest = _HOME / ".tapes" / tape_name / "tape.toml"
+    if not manifest.is_file():
+        return
+    try:
+        text = manifest.read_text(encoding="utf-8")
+    except OSError:
+        return
+    updated = re.sub(r"(caelestia\s+shell)\s+-d(?=[\s'\";|&]|$)", r"\1 start -d", text)
+    updated = re.sub(r"(caelestia\s+shell)\s+-k(?=[\s'\";|&]|$)", r"\1 stop", updated)
+    if updated == text:
+        return
+    try:
+        fd, tmp_name = tempfile.mkstemp(prefix=".tape.toml.", dir=str(manifest.parent))
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(updated)
+            os.replace(tmp_name, manifest)
+        except Exception:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
+            raise
+        emit_log(
+            f"Migrated legacy v1 CLI hooks in {manifest} (shell -d/-k -> shell start -d/stop).",
+            "info",
+            "shell",
+        )
+    except OSError as e:
+        emit_log(f"Could not migrate {manifest}: {e}", "warn", "shell")
+
+
 def verify_plugin_install(qt_qml_dir: str) -> None:
-    for sub in ("", "Config", "Services", "Multimedia", "Shaders"):
+    for sub in ("", "Config", "Services", "Multimedia", "Shaders", "Scheme", "State", "I18n"):
         qmldir = Path(qt_qml_dir) / "Caelestia" / sub / "qmldir"
         if not qmldir.is_file():
             raise RuntimeError(f"Plugin install verification failed: {qmldir} is missing")
@@ -1398,6 +1444,50 @@ def cmd_update(args: argparse.Namespace) -> int:
             elif os.environ.get("VACUITED_SHELL_CACHE_SYNCED") == "1" and (SHELL_CACHE / ".git").is_dir():
                 prefetched_shell_head, _ = read_repo_meta(SHELL_CACHE)
 
+        if do_cli or do_shell:
+            missing_v2_deps: list[str] = []
+            if not (
+                Path("/usr/lib/cmake/caelestia/caelestiaConfig.cmake").is_file()
+                or Path("/usr/local/lib/cmake/caelestia/caelestiaConfig.cmake").is_file()
+            ):
+                missing_v2_deps.append("caelestia-lib")
+            if do_cli and not (
+                Path("/usr/lib/cmake/ftxui/ftxui-config.cmake").is_file()
+                or Path("/usr/local/lib/cmake/ftxui/ftxui-config.cmake").is_file()
+                or Path("/usr/include/ftxui").is_dir()
+            ):
+                missing_v2_deps.append("ftxui")
+            if missing_v2_deps:
+                tape_name = detect_active_tape_name()
+                dep_str = ", ".join(missing_v2_deps)
+                shell_cache_inst = SHELL_CACHE / "install.sh"
+                shell_cache_is_v2 = False
+                if shell_cache_inst.is_file():
+                    try:
+                        inst_txt = shell_cache_inst.read_text(encoding="utf-8", errors="ignore")
+                        shell_cache_is_v2 = "caelestia-lib" in inst_txt and "--update-cli" in inst_txt
+                    except OSError:
+                        pass
+                if shell_cache_is_v2:
+                    upgrade_cmd = f"cd {shlex.quote(str(SHELL_CACHE))} && ./install.sh --update-cli"
+                else:
+                    upgrade_cmd = (
+                        f"rm -rf /tmp/vacuited-shell && git clone {shlex.quote(SHELL_REPO_URL)} /tmp/vacuited-shell "
+                        "&& cd /tmp/vacuited-shell && ./install.sh --update-cli"
+                    )
+                if tape_name:
+                    upgrade_cmd += f" --tapes --tape-name {shlex.quote(tape_name)}"
+                emit(
+                    {
+                        "type": "error",
+                        "ok": False,
+                        "message": f"Vacuited v2 requires new system packages ({dep_str}). Run the terminal installer once to upgrade from v1 → v2; future updates will work in Nexus again.",
+                        "canTerminalFallback": True,
+                        "terminalCommand": upgrade_cmd,
+                    }
+                )
+                return 1
+
         if do_cli:
             _check_cancelled()
             emit_progress("Syncing CLI repository", 10 if do_shell else 20, "cli")
@@ -1425,6 +1515,7 @@ def cmd_update(args: argparse.Namespace) -> int:
                         return
                     cli_err_lines.append(stripped)
 
+            reset_cmake_build_if_mismatched(CLI_BUILD_DIR, CLI_CACHE, component="cli")
             rc = run_streamed(
                 ["bash", str(CLI_CACHE / "install.sh"), "--yes", "--skip-deps", "--no-path"],
                 cwd=CLI_CACHE,
@@ -1446,6 +1537,7 @@ def cmd_update(args: argparse.Namespace) -> int:
                 )
                 return 1
             ensure_user_login_path()
+            migrate_active_tape_manifest()
 
             _, tag_cli_ver = read_repo_meta(CLI_CACHE)
             cli_ver = tag_cli_ver or detect_installed_cli_version()
@@ -1470,7 +1562,10 @@ def cmd_update(args: argparse.Namespace) -> int:
                 emit_progress("Syncing Shell repository", 25 if do_cli else 12, "shell")
                 shell_head = sync_git_cache(SHELL_REPO_URL, SHELL_CACHE, depth=50, component="shell")
             _, tag_ver = read_repo_meta(SHELL_CACHE)
-            shell_ver = tag_ver or meta.get("shell", {}).get("version") or "1.0.0"
+            meta_ver = str(meta.get("shell", {}).get("version") or "").lstrip("v")
+            if not re.fullmatch(r"\d+(?:\.\d+){1,3}", meta_ver):
+                meta_ver = ""
+            shell_ver = tag_ver or meta_ver or "1.0.0"
 
             do_plugin = decide_plugin_rebuild(args.plugin_rebuild, args.force_rebuild, meta, check_cache)
             emit_log(
@@ -1484,16 +1579,7 @@ def cmd_update(args: argparse.Namespace) -> int:
             if do_plugin:
                 _check_cancelled()
                 qt_qml_dir = detect_qt_qml_dir()
-                cmake_cache = BUILD_DIR / "CMakeCache.txt"
-                if cmake_cache.is_file():
-                    try:
-                        cache_text = cmake_cache.read_text(encoding="utf-8", errors="ignore")
-                        expected_line = f"CMAKE_HOME_DIRECTORY:INTERNAL={SHELL_CACHE}"
-                        if expected_line not in cache_text:
-                            emit_log("Resetting CMake build directory for managed updater source...", "info", "shell")
-                            shutil.rmtree(BUILD_DIR)
-                    except OSError:
-                        pass
+                reset_cmake_build_if_mismatched(BUILD_DIR, SHELL_CACHE, component="shell")
 
                 BUILD_DIR.mkdir(parents=True, exist_ok=True)
                 emit_progress("Configuring C++ plugin (CMake)", 34, "shell")
@@ -1508,7 +1594,6 @@ def cmd_update(args: argparse.Namespace) -> int:
                         "Ninja",
                         "-DCMAKE_BUILD_TYPE=Release",
                         "-DCMAKE_INSTALL_PREFIX=/usr",
-                        "-DINSTALL_LIBDIR=/usr/lib/caelestia",
                         f"-DINSTALL_QMLDIR={qt_qml_dir}",
                         "-DENABLE_MODULES=extras;plugin",
                         f"-DVERSION={shell_ver}",
@@ -1644,6 +1729,7 @@ def cmd_update(args: argparse.Namespace) -> int:
             finally:
                 _deploying_critical = False
             ensure_user_login_path()
+            migrate_active_tape_manifest()
 
             stamp = now_iso()
 
@@ -1779,7 +1865,7 @@ def cmd_sync_system(_args: argparse.Namespace) -> int:
             term_cmd = f"cd {shlex.quote(str(SHELL_CACHE))} && ./install.sh --skip-deps --skip-cli{tape_args}"
         else:
             term_cmd = (
-                f"git clone --depth 1 {shlex.quote(SHELL_REPO_URL)} /tmp/vacuited-shell "
+                f"rm -rf /tmp/vacuited-shell && git clone --depth 1 {shlex.quote(SHELL_REPO_URL)} /tmp/vacuited-shell "
                 f"&& cd /tmp/vacuited-shell && ./install.sh --skip-deps --skip-cli{tape_args}"
             )
 

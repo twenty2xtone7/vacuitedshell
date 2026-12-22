@@ -8,6 +8,7 @@ import qs.components
 import qs.components.controls
 import qs.components.effects
 import qs.services
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -52,15 +53,15 @@ Item {
     ]
 
     readonly property var colorPaletteRoles: [
-        { key: "auto", label: qsTr("Auto"), swatch: Colours.palette.m3primary },
-        { key: "primary", label: qsTr("Primary"), swatch: Colours.palette.m3primary },
-        { key: "secondary", label: qsTr("Secondary"), swatch: Colours.palette.m3secondary },
-        { key: "tertiary", label: qsTr("Tertiary"), swatch: Colours.palette.m3tertiary },
-        { key: "onSurface", label: qsTr("On Surface"), swatch: Colours.palette.m3onSurface },
-        { key: "inverseSurface", label: qsTr("Inverse"), swatch: Colours.palette.m3inverseSurface },
-        { key: "primaryContainer", label: qsTr("Primary C"), swatch: Colours.palette.m3primaryContainer },
-        { key: "secondaryContainer", label: qsTr("Secondary C"), swatch: Colours.palette.m3secondaryContainer },
-        { key: "tertiaryContainer", label: qsTr("Tertiary C"), swatch: Colours.palette.m3tertiaryContainer }
+        { key: "auto", label: qsTr("Auto"), swatch: Colours.palette.primary },
+        { key: "primary", label: qsTr("Primary"), swatch: Colours.palette.primary },
+        { key: "secondary", label: qsTr("Secondary"), swatch: Colours.palette.secondary },
+        { key: "tertiary", label: qsTr("Tertiary"), swatch: Colours.palette.tertiary },
+        { key: "onSurface", label: qsTr("On Surface"), swatch: Colours.palette.onSurface },
+        { key: "inverseSurface", label: qsTr("Inverse"), swatch: Colours.palette.inverseSurface },
+        { key: "primaryContainer", label: qsTr("Primary C"), swatch: Colours.palette.primaryContainer },
+        { key: "secondaryContainer", label: qsTr("Secondary C"), swatch: Colours.palette.secondaryContainer },
+        { key: "tertiaryContainer", label: qsTr("Tertiary C"), swatch: Colours.palette.tertiaryContainer }
     ]
 
     signal closed()
@@ -248,7 +249,7 @@ Item {
             radius: Tokens.rounding.extraLarge
             color: WidgetMetrics.popoverSurface
             border.width: 1
-            border.color: Colours.palette.m3outlineVariant
+            border.color: Colours.palette.outlineVariant
 
             // Consume pointer events inside card so clicks do not dismiss or drag behind it.
             MouseArea {
@@ -279,13 +280,13 @@ Item {
                             Layout.preferredWidth: 32
                             Layout.preferredHeight: 32
                             radius: Tokens.rounding.small
-                            color: Colours.palette.m3primaryContainer
+                            color: Colours.palette.primaryContainer
 
                             MaterialIcon {
                                 anchors.centerIn: parent
                                 text: "lyrics"
                                 fontStyle: Tokens.font.icon.small
-                                color: Colours.palette.m3onPrimaryContainer
+                                color: Colours.palette.onPrimaryContainer
                             }
                         }
 
@@ -297,7 +298,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: qsTr("Desktop Lyrics")
                                 font: Tokens.font.title.builders.small.weight(Font.DemiBold).build()
-                                color: Colours.palette.m3onSurface
+                                color: Colours.palette.onSurface
                                 elide: Text.ElideRight
                             }
 
@@ -309,7 +310,7 @@ Item {
                                     return `${root.activeStyleLabel} · ${src} · ${mode}`;
                                 }
                                 font: Tokens.font.label.small
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                                 elide: Text.ElideRight
                             }
                         }
@@ -395,16 +396,16 @@ Item {
                                             width: 24
                                             height: 15
                                             radius: 5
-                                            color: active ? Colours.palette.m3primaryContainer : WidgetMetrics.innerSurfaceStrong
+                                            color: active ? Colours.palette.primaryContainer : WidgetMetrics.innerSurfaceStrong
                                             border.width: active ? 1 : 0
-                                            border.color: Colours.palette.m3primary
+                                            border.color: Colours.palette.primary
 
                                             Rectangle {
                                                 anchors.centerIn: parent
                                                 width: posCell.active ? 8 : 4
                                                 height: width
                                                 radius: width / 2
-                                                color: posCell.active ? Colours.palette.m3primary : Colours.palette.m3outlineVariant
+                                                color: posCell.active ? Colours.palette.primary : Colours.palette.outlineVariant
                                             }
 
                                             StateLayer {
@@ -427,13 +428,13 @@ Item {
                                         Layout.fillWidth: true
                                         text: qsTr("Screen Position")
                                         font: Tokens.font.label.builders.small.weight(Font.DemiBold).build()
-                                        color: Colours.palette.m3onSurfaceVariant
+                                        color: Colours.palette.onSurfaceVariant
                                     }
 
                                     StyledText {
                                         text: root.hasCustomPos ? qsTr("Custom") : root.positionLabel(root.positionPreset)
                                         font: Tokens.font.label.small
-                                        color: Colours.palette.m3primary
+                                        color: Colours.palette.primary
                                     }
                                 }
 
@@ -454,13 +455,13 @@ Item {
                                             MaterialIcon {
                                                 text: "center_focus_strong"
                                                 fontStyle: Tokens.font.icon.small
-                                                color: Colours.palette.m3onSurface
+                                                color: Colours.palette.onSurface
                                             }
 
                                             StyledText {
                                                 text: qsTr("Center")
                                                 font: Tokens.font.label.small
-                                                color: Colours.palette.m3onSurface
+                                                color: Colours.palette.onSurface
                                             }
                                         }
 
@@ -484,13 +485,13 @@ Item {
                                             MaterialIcon {
                                                 text: "restart_alt"
                                                 fontStyle: Tokens.font.icon.small
-                                                color: Colours.palette.m3onSurface
+                                                color: Colours.palette.onSurface
                                             }
 
                                             StyledText {
                                                 text: qsTr("Reset")
                                                 font: Tokens.font.label.small
-                                                color: Colours.palette.m3onSurface
+                                                color: Colours.palette.onSurface
                                             }
                                         }
 
@@ -521,13 +522,13 @@ Item {
                                 Layout.fillWidth: true
                                 text: qsTr("Width")
                                 font: Tokens.font.label.builders.small.weight(Font.DemiBold).build()
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                             }
 
                             StyledText {
                                 text: root.lyricsWidth + " px"
                                 font: Tokens.font.label.small
-                                color: Colours.palette.m3onSurface
+                                color: Colours.palette.onSurface
                             }
                         }
 
@@ -549,7 +550,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: qsTr("Scale")
                                 font: Tokens.font.label.builders.small.weight(Font.DemiBold).build()
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                             }
 
                             StyledRect {
@@ -565,7 +566,7 @@ Item {
                                     anchors.centerIn: parent
                                     text: "1.0×"
                                     font: Tokens.font.label.small
-                                    color: Colours.palette.m3primary
+                                    color: Colours.palette.primary
                                 }
 
                                 StateLayer {
@@ -576,7 +577,7 @@ Item {
                             StyledText {
                                 text: root.lyricsScale.toFixed(2) + "×"
                                 font: Tokens.font.label.small
-                                color: Colours.palette.m3onSurface
+                                color: Colours.palette.onSurface
                             }
                         }
 
@@ -605,7 +606,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: qsTr("Surface")
                                 font: Tokens.font.label.builders.small.weight(Font.DemiBold).build()
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                             }
 
                             StyledRect {
@@ -613,7 +614,7 @@ Item {
                                 width: Math.round(glassBlurBadge.implicitWidth + Tokens.padding.small * 2)
                                 height: 22
                                 radius: 11
-                                color: root.bgBlur ? WidgetMetrics.innerSurfaceStrong : Colours.palette.m3tertiaryContainer
+                                color: root.bgBlur ? WidgetMetrics.innerSurfaceStrong : Colours.palette.tertiaryContainer
 
                                 StyledText {
                                     id: glassBlurBadge
@@ -621,7 +622,7 @@ Item {
                                     anchors.centerIn: parent
                                     text: root.bgBlur ? qsTr("Glass blur: On") : qsTr("Glass blur: Off")
                                     font: Tokens.font.label.builders.small.weight(Font.Medium).build()
-                                    color: root.bgBlur ? Colours.palette.m3onSurface : Colours.palette.m3onTertiaryContainer
+                                    color: root.bgBlur ? Colours.palette.onSurface : Colours.palette.onTertiaryContainer
                                 }
 
                                 StateLayer {
@@ -651,9 +652,9 @@ Item {
                                     width: Math.round(surfTxt.implicitWidth + Tokens.padding.medium * 2)
                                     height: 28
                                     radius: 14
-                                    color: active ? Colours.palette.m3secondaryContainer : WidgetMetrics.innerSurfaceStrong
+                                    color: active ? Colours.palette.secondaryContainer : WidgetMetrics.innerSurfaceStrong
                                     border.width: active ? 1 : 0
-                                    border.color: Colours.palette.m3secondary
+                                    border.color: Colours.palette.secondary
 
                                     StyledText {
                                         id: surfTxt
@@ -661,7 +662,7 @@ Item {
                                         anchors.centerIn: parent
                                         text: surfChip.modelData.label
                                         font: Tokens.font.label.builders.small.weight(surfChip.active ? Font.Bold : Font.Medium).build()
-                                        color: surfChip.active ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
+                                        color: surfChip.active ? Colours.palette.onSecondaryContainer : Colours.palette.onSurface
                                     }
 
                                     StateLayer {
@@ -690,13 +691,13 @@ Item {
                                     Layout.fillWidth: true
                                     text: qsTr("Opacity")
                                     font: Tokens.font.label.small
-                                    color: Colours.palette.m3onSurfaceVariant
+                                    color: Colours.palette.onSurfaceVariant
                                 }
 
                                 StyledText {
                                     text: Math.round(root.bgOpacity * 100) + "%"
                                     font: Tokens.font.label.small
-                                    color: Colours.palette.m3onSurface
+                                    color: Colours.palette.onSurface
                                 }
                             }
 
@@ -782,7 +783,7 @@ Item {
                         StyledText {
                             text: qsTr("Karaoke & Effects")
                             font: Tokens.font.label.builders.small.weight(Font.DemiBold).build()
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                         }
 
                         SwitchRow {
@@ -862,13 +863,13 @@ Item {
                                     Layout.fillWidth: true
                                     text: qsTr("Glow")
                                     font: Tokens.font.label.small
-                                    color: Colours.palette.m3onSurfaceVariant
+                                    color: Colours.palette.onSurfaceVariant
                                 }
 
                                 StyledText {
                                     text: Math.round(glowCol.curGlow * 100) + "%"
                                     font: Tokens.font.label.small
-                                    color: Colours.palette.m3onSurface
+                                    color: Colours.palette.onSurface
                                 }
                             }
 
@@ -922,7 +923,7 @@ Item {
                                         MaterialIcon {
                                             text: "lyrics"
                                             fontStyle: Tokens.font.icon.small
-                                            color: Colours.palette.m3primary
+                                            color: Colours.palette.primary
                                         }
 
                                         StyledText {
@@ -934,7 +935,7 @@ Item {
                                                 return Lyrics.trackTitle !== "" ? `${src} · ${Lyrics.trackTitle}` : src;
                                             }
                                             font: Tokens.font.label.builders.small.weight(Font.DemiBold).build()
-                                            color: Colours.palette.m3onSurface
+                                            color: Colours.palette.onSurface
                                             elide: Text.ElideRight
                                         }
 
@@ -943,7 +944,7 @@ Item {
                                             width: Math.round(headerSyncTxt.implicitWidth + 10)
                                             height: 18
                                             radius: 9
-                                            color: Lyrics.isWordSynced ? Colours.palette.m3primaryContainer : Colours.palette.m3secondaryContainer
+                                            color: Lyrics.isWordSynced ? Colours.palette.primaryContainer : Colours.palette.secondaryContainer
 
                                             StyledText {
                                                 id: headerSyncTxt
@@ -953,14 +954,14 @@ Item {
                                                 font.family: Tokens.font.label.small.family
                                                 font.pointSize: Math.max(7, Tokens.font.label.small.pointSize - 2)
                                                 font.weight: Font.Bold
-                                                color: Lyrics.isWordSynced ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSecondaryContainer
+                                                color: Lyrics.isWordSynced ? Colours.palette.onPrimaryContainer : Colours.palette.onSecondaryContainer
                                             }
                                         }
 
                                         MaterialIcon {
                                             text: root.sourceExpanded ? "expand_less" : "expand_more"
                                             fontStyle: Tokens.font.icon.small
-                                            color: Colours.palette.m3onSurfaceVariant
+                                            color: Colours.palette.onSurfaceVariant
                                         }
                                     }
 
@@ -987,7 +988,7 @@ Item {
                                     Layout.fillWidth: true
                                     text: qsTr("Sync Offset: %1 ms").arg(Math.round(Lyrics.offset * 1000))
                                     font: Tokens.font.label.small
-                                    color: Colours.palette.m3onSurfaceVariant
+                                    color: Colours.palette.onSurfaceVariant
                                 }
 
                                 IconButton {
@@ -1024,9 +1025,9 @@ Item {
                                     Layout.fillWidth: true
                                     height: 34
                                     radius: Tokens.rounding.medium
-                                    color: !Lyrics.manualSource ? Colours.palette.m3secondaryContainer : "transparent"
+                                    color: !Lyrics.manualSource ? Colours.palette.secondaryContainer : "transparent"
                                     border.width: !Lyrics.manualSource ? 1 : 0
-                                    border.color: Colours.palette.m3secondary
+                                    border.color: Colours.palette.secondary
 
                                     RowLayout {
                                         anchors.fill: parent
@@ -1037,7 +1038,7 @@ Item {
                                         MaterialIcon {
                                             text: "auto_awesome"
                                             fontStyle: Tokens.font.icon.small
-                                            color: !Lyrics.manualSource ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
+                                            color: !Lyrics.manualSource ? Colours.palette.onSecondaryContainer : Colours.palette.onSurfaceVariant
                                         }
 
                                         ColumnLayout {
@@ -1047,14 +1048,14 @@ Item {
                                             StyledText {
                                                 text: qsTr("Automatic")
                                                 font: Tokens.font.label.builders.small.weight(!Lyrics.manualSource ? Font.Bold : Font.Medium).build()
-                                                color: !Lyrics.manualSource ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
+                                                color: !Lyrics.manualSource ? Colours.palette.onSecondaryContainer : Colours.palette.onSurface
                                             }
 
                                             StyledText {
                                                 visible: !Lyrics.manualSource && Lyrics.hasLyrics && Lyrics.backend !== LyricsBackend.Auto
                                                 text: qsTr("Showing %1").arg(root.backendDisplayName(Lyrics.backend))
                                                 font: Tokens.font.label.small
-                                                color: Colours.palette.m3onSecondaryContainer
+                                                color: Colours.palette.onSecondaryContainer
                                                 opacity: 0.8
                                             }
                                         }
@@ -1063,7 +1064,7 @@ Item {
                                             visible: !Lyrics.manualSource
                                             text: "check"
                                             fontStyle: Tokens.font.icon.small
-                                            color: Colours.palette.m3onSecondaryContainer
+                                            color: Colours.palette.onSecondaryContainer
                                         }
                                     }
 
@@ -1087,7 +1088,7 @@ Item {
                                         Layout.fillWidth: true
                                         height: 30
                                         radius: Tokens.rounding.small
-                                        color: isSelected ? Colours.palette.m3primaryContainer : "transparent"
+                                        color: isSelected ? Colours.palette.primaryContainer : "transparent"
 
                                         RowLayout {
                                             anchors.fill: parent
@@ -1101,7 +1102,7 @@ Item {
                                                 radius: 6
                                                 color: "transparent"
                                                 border.width: 1.5
-                                                border.color: provRow.isCurrentActive ? Colours.palette.m3primary : Colours.palette.m3outline
+                                                border.color: provRow.isCurrentActive ? Colours.palette.primary : Colours.palette.outline
 
                                                 Rectangle {
                                                     anchors.centerIn: parent
@@ -1109,7 +1110,7 @@ Item {
                                                     height: 6
                                                     radius: 3
                                                     visible: provRow.isCurrentActive
-                                                    color: Colours.palette.m3primary
+                                                    color: Colours.palette.primary
                                                 }
                                             }
 
@@ -1117,7 +1118,7 @@ Item {
                                                 Layout.fillWidth: true
                                                 text: provRow.modelData.label
                                                 font: Tokens.font.label.builders.small.weight(provRow.isCurrentActive ? Font.Bold : Font.Medium).build()
-                                                color: provRow.isReady || provRow.isLoading ? Colours.palette.m3onSurface : Colours.palette.m3outline
+                                                color: provRow.isReady || provRow.isLoading ? Colours.palette.onSurface : Colours.palette.outline
                                                 elide: Text.ElideRight
                                             }
 
@@ -1125,7 +1126,7 @@ Item {
                                                 visible: Boolean(provRow.modelData.hasTranslation || provRow.modelData.hasRomanization)
                                                 text: "translate"
                                                 fontStyle: Tokens.font.icon.small
-                                                color: Colours.palette.m3onSurfaceVariant
+                                                color: Colours.palette.onSurfaceVariant
                                             }
 
                                             StyledRect {
@@ -1137,8 +1138,8 @@ Item {
                                                     if (!provRow.isReady)
                                                         return "transparent";
                                                     return provRow.modelData.syncType === "word"
-                                                        ? Colours.palette.m3primaryContainer
-                                                        : Colours.palette.m3secondaryContainer;
+                                                        ? Colours.palette.primaryContainer
+                                                        : Colours.palette.secondaryContainer;
                                                 }
 
                                                 StyledText {
@@ -1161,10 +1162,10 @@ Item {
                                                     font.weight: provRow.isReady ? Font.Bold : Font.Normal
                                                     color: {
                                                         if (!provRow.isReady)
-                                                            return Colours.palette.m3outline;
+                                                            return Colours.palette.outline;
                                                         return provRow.modelData.syncType === "word"
-                                                            ? Colours.palette.m3onPrimaryContainer
-                                                            : Colours.palette.m3onSecondaryContainer;
+                                                            ? Colours.palette.onPrimaryContainer
+                                                            : Colours.palette.onSecondaryContainer;
                                                     }
                                                 }
                                             }
@@ -1197,13 +1198,13 @@ Item {
                                 MaterialIcon {
                                     text: "tune"
                                     fontStyle: Tokens.font.icon.small
-                                    color: Colours.palette.m3onSurface
+                                    color: Colours.palette.onSurface
                                 }
 
                                 StyledText {
                                     text: qsTr("More in Nexus")
                                     font: Tokens.font.label.small
-                                    color: Colours.palette.m3onSurface
+                                    color: Colours.palette.onSurface
                                 }
                             }
 
@@ -1219,7 +1220,7 @@ Item {
                             Layout.preferredWidth: 96
                             height: 34
                             radius: 17
-                            color: Colours.palette.m3errorContainer
+                            color: Colours.palette.errorContainer
 
                             RowLayout {
                                 anchors.centerIn: parent
@@ -1228,13 +1229,13 @@ Item {
                                 MaterialIcon {
                                     text: "visibility_off"
                                     fontStyle: Tokens.font.icon.small
-                                    color: Colours.palette.m3onErrorContainer
+                                    color: Colours.palette.onErrorContainer
                                 }
 
                                 StyledText {
                                     text: qsTr("Hide")
                                     font: Tokens.font.label.small
-                                    color: Colours.palette.m3onErrorContainer
+                                    color: Colours.palette.onErrorContainer
                                 }
                             }
 
@@ -1264,7 +1265,7 @@ Item {
         StyledText {
             text: swRow.label
             font: Tokens.font.label.small
-            color: Colours.palette.m3onSurface
+            color: Colours.palette.onSurface
             Layout.fillWidth: true
         }
 
@@ -1289,7 +1290,7 @@ Item {
         StyledText {
             text: segGroup.label
             font: Tokens.font.label.builders.small.weight(Font.DemiBold).build()
-            color: Colours.palette.m3onSurfaceVariant
+            color: Colours.palette.onSurfaceVariant
         }
 
         StyledRect {
@@ -1315,9 +1316,9 @@ Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         radius: 13
-                        color: active ? Colours.palette.m3secondaryContainer : "transparent"
+                        color: active ? Colours.palette.secondaryContainer : "transparent"
                         border.width: active ? 1 : 0
-                        border.color: Colours.palette.m3secondary
+                        border.color: Colours.palette.secondary
 
                         RowLayout {
                             anchors.centerIn: parent
@@ -1327,13 +1328,13 @@ Item {
                                 visible: Boolean(segBtn.modelData.icon ?? "")
                                 text: String(segBtn.modelData.icon ?? "")
                                 fontStyle: Tokens.font.icon.small
-                                color: segBtn.active ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
+                                color: segBtn.active ? Colours.palette.onSecondaryContainer : Colours.palette.onSurfaceVariant
                             }
 
                             StyledText {
                                 text: segBtn.modelData.label
                                 font: Tokens.font.label.builders.small.weight(segBtn.active ? Font.Bold : Font.Medium).build()
-                                color: segBtn.active ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
+                                color: segBtn.active ? Colours.palette.onSecondaryContainer : Colours.palette.onSurface
                             }
                         }
 
@@ -1362,7 +1363,7 @@ Item {
         StyledText {
             text: chipGroup.label
             font: Tokens.font.label.builders.small.weight(Font.DemiBold).build()
-            color: Colours.palette.m3onSurfaceVariant
+            color: Colours.palette.onSurfaceVariant
         }
 
         Flow {
@@ -1382,10 +1383,10 @@ Item {
                     height: 26
                     radius: 13
                     color: active
-                        ? (chipGroup.useSecondaryAccent ? Colours.palette.m3secondaryContainer : Colours.palette.m3primaryContainer)
+                        ? (chipGroup.useSecondaryAccent ? Colours.palette.secondaryContainer : Colours.palette.primaryContainer)
                         : WidgetMetrics.innerSurfaceStrong
                     border.width: active ? 1 : 0
-                    border.color: chipGroup.useSecondaryAccent ? Colours.palette.m3secondary : Colours.palette.m3primary
+                    border.color: chipGroup.useSecondaryAccent ? Colours.palette.secondary : Colours.palette.primary
 
                     StyledText {
                         id: chipTxt
@@ -1394,8 +1395,8 @@ Item {
                         text: chip.modelData.label
                         font: Tokens.font.label.builders.small.weight(chip.active ? Font.Bold : Font.Medium).build()
                         color: chip.active
-                            ? (chipGroup.useSecondaryAccent ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onPrimaryContainer)
-                            : Colours.palette.m3onSurface
+                            ? (chipGroup.useSecondaryAccent ? Colours.palette.onSecondaryContainer : Colours.palette.onPrimaryContainer)
+                            : Colours.palette.onSurface
                     }
 
                     StateLayer {
@@ -1425,13 +1426,13 @@ Item {
                 Layout.fillWidth: true
                 text: swatchGroup.label
                 font: Tokens.font.label.builders.small.weight(Font.DemiBold).build()
-                color: Colours.palette.m3onSurfaceVariant
+                color: Colours.palette.onSurfaceVariant
             }
 
             StyledText {
                 text: root.roleLabel(swatchGroup.roles, swatchGroup.activeKey)
                 font: Tokens.font.label.small
-                color: Colours.palette.m3primary
+                color: Colours.palette.primary
             }
         }
 
@@ -1451,9 +1452,9 @@ Item {
                     width: 28
                     height: 28
                     radius: 14
-                    color: active ? Colours.palette.m3primaryContainer : WidgetMetrics.innerSurfaceStrong
+                    color: active ? Colours.palette.primaryContainer : WidgetMetrics.innerSurfaceStrong
                     border.width: active ? 1.5 : 1
-                    border.color: active ? Colours.palette.m3primary : Qt.alpha(Colours.palette.m3outlineVariant, 0.45)
+                    border.color: active ? Colours.palette.primary : Qt.alpha(Colours.palette.outlineVariant, 0.45)
 
                     Rectangle {
                         anchors.centerIn: parent
@@ -1462,7 +1463,7 @@ Item {
                         radius: width / 2
                         color: swatchTile.modelData.swatch
                         border.width: 1
-                        border.color: Qt.alpha(Colours.palette.m3outline, 0.35)
+                        border.color: Qt.alpha(Colours.palette.outline, 0.35)
                     }
 
                     StateLayer {

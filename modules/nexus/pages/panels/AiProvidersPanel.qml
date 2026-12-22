@@ -8,6 +8,7 @@ import qs.components
 import qs.components.controls
 import qs.modules.nexus.common
 import qs.services
+import Caelestia.Scheme
 
 PageBase {
     id: root
@@ -46,14 +47,14 @@ PageBase {
 
                     MaterialIcon {
                         text: "auto_awesome"
-                        color: Colours.palette.m3primary
+                        color: Colours.palette.primary
                         font: Tokens.font.icon.small
                     }
 
                     StyledText {
                         Layout.fillWidth: true
                         text: provCol.modelData.name || qsTr("Provider")
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                         font: Tokens.font.label.large
                         elide: Text.ElideRight
                     }
@@ -160,7 +161,7 @@ PageBase {
 
                         StyledText {
                             text: qsTr("Configured Models (%1)").arg(provCol.modelData.models ? provCol.modelData.models.length : 0)
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             font: Tokens.font.label.small
                         }
 
@@ -176,7 +177,7 @@ PageBase {
                                     required property string modelData
                                     required property int index
 
-                                    color: Colours.layer(Colours.palette.m3surfaceContainerHigh, 2)
+                                    color: Colours.layer(Colours.palette.surfaceContainerHigh, 2)
                                     radius: Tokens.rounding.large
                                     implicitWidth: chipRow.implicitWidth + Tokens.padding.medium * 2
                                     implicitHeight: chipRow.implicitHeight + Tokens.padding.extraSmall * 2
@@ -189,19 +190,19 @@ PageBase {
 
                                         MaterialIcon {
                                             text: "smart_toy"
-                                            color: Colours.palette.m3primary
+                                            color: Colours.palette.primary
                                             font: Tokens.font.icon.small
                                         }
 
                                         StyledText {
                                             text: chipRect.modelData
-                                            color: Colours.palette.m3onSurface
+                                            color: Colours.palette.onSurface
                                             font: Tokens.font.body.small
                                         }
 
                                         MaterialIcon {
                                             text: "close"
-                                            color: Colours.palette.m3onSurfaceVariant
+                                            color: Colours.palette.onSurfaceVariant
                                             font: Tokens.font.icon.small
 
                                             StateLayer {

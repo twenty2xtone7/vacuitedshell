@@ -84,9 +84,8 @@ const AppearanceTransparency* Tokens::transparency() {
     return ConfigSingleton::instance()->appearance()->transparency(); // Transparency is always global
 }
 
-const AppearanceSizes* Tokens::sizes() const {
-    const auto* a = resolveAppearance(m_config, m_complete, "sizes", parent());
-    return a ? a->sizes() : nullptr;
+const ScaledSizeTokens* Tokens::sizes() const {
+    return (m_config ? m_config : ConfigSingleton::instance())->sizeTokens();
 }
 
 const FontTokens* Tokens::font() const {

@@ -10,6 +10,7 @@ import qs.components
 import qs.components.controls
 import qs.services
 import qs.modules.nexus.common
+import Caelestia.Scheme
 
 PageBase {
     id: root
@@ -115,23 +116,23 @@ PageBase {
     function resolveM3Color(role: string): color {
         switch (role) {
         case "secondary":
-            return Colours.palette.m3secondary;
+            return Colours.palette.secondary;
         case "tertiary":
-            return Colours.palette.m3tertiary;
+            return Colours.palette.tertiary;
         case "inversePrimary":
-            return Colours.palette.m3inversePrimary;
+            return Colours.palette.inversePrimary;
         case "onSurface":
-            return Colours.palette.m3onSurface;
+            return Colours.palette.onSurface;
         case "primaryContainer":
-            return Colours.palette.m3primaryContainer;
+            return Colours.palette.primaryContainer;
         case "secondaryContainer":
-            return Colours.palette.m3secondaryContainer;
+            return Colours.palette.secondaryContainer;
         case "tertiaryContainer":
-            return Colours.palette.m3tertiaryContainer;
+            return Colours.palette.tertiaryContainer;
         case "inverseSurface":
-            return Colours.palette.m3inverseSurface;
+            return Colours.palette.inverseSurface;
         default:
-            return Colours.palette.m3primary;
+            return Colours.palette.primary;
         }
     }
 
@@ -163,9 +164,9 @@ PageBase {
             Layout.bottomMargin: Tokens.spacing.small
             implicitHeight: 150
             radius: Tokens.rounding.extraLarge
-            color: Colours.tPalette.m3surfaceContainerLowest
+            color: Colours.tPalette.surfaceContainerLowest
             border.width: 1
-            border.color: Qt.alpha(Colours.palette.m3outlineVariant, 0.35)
+            border.color: Qt.alpha(Colours.palette.outlineVariant, 0.35)
             clip: true
 
             ServiceRef {
@@ -225,7 +226,7 @@ PageBase {
                 anchors.right: parent.right
                 anchors.margins: Tokens.padding.small
                 radius: Tokens.rounding.full
-                color: Qt.alpha(Colours.tPalette.m3surfaceContainerHigh, 0.8)
+                color: Qt.alpha(Colours.tPalette.surfaceContainerHigh, 0.8)
                 implicitWidth: previewBadgeText.implicitWidth + Tokens.padding.medium * 2
                 implicitHeight: previewBadgeText.implicitHeight + Tokens.padding.extraSmall * 2
 
@@ -235,7 +236,7 @@ PageBase {
                     anchors.centerIn: parent
                     text: root.styleItems[root.indexOrDefault(root.styleValues, root.activeStyle, 0)].text
                     font: Tokens.font.label.small
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                 }
             }
         }
@@ -277,7 +278,7 @@ PageBase {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             Layout.fillWidth: true
             text: qsTr("Blur background")
-            subtext: Wallpapers.committedWeDir !== "" ? qsTr("Unavailable while Wallpaper Engine is active") : qsTr("Blur the wallpaper behind the visualiser")
+            subtext: WallpaperBridge.committedWeDir !== "" ? qsTr("Unavailable while Wallpaper Engine is active") : qsTr("Blur the wallpaper behind the visualiser")
             configNode: root.visConfig
             propertyName: "blur"
             checked: root.visConfig.blur
@@ -285,7 +286,7 @@ PageBase {
                 root.visConfig.blur = checked;
                 root.targetConfig.save();
             }
-            disabled: !(root.isEnabled && Wallpapers.committedWeDir === "")
+            disabled: !(root.isEnabled && WallpaperBridge.committedWeDir === "")
         }
 
         SelectRow {

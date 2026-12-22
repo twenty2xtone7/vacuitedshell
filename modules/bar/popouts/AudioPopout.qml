@@ -8,6 +8,7 @@ import Quickshell.Widgets
 import Quickshell.Services.Pipewire
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
 import qs.components.effects
@@ -82,7 +83,7 @@ ColumnLayout {
                 implicitWidth: outputLayout.implicitWidth + Tokens.padding.medium * 2
                 implicitHeight: outputLayout.implicitHeight + Tokens.padding.medium * 2
                 radius: Tokens.rounding.medium
-                color: Colours.tPalette.m3surfaceContainer
+                color: Colours.tPalette.surfaceContainer
                 clip: true
 
                 ColumnLayout {
@@ -121,7 +122,7 @@ ColumnLayout {
                 implicitWidth: inputLayout.implicitWidth + Tokens.padding.medium * 2
                 implicitHeight: inputLayout.implicitHeight + Tokens.padding.medium * 2
                 radius: Tokens.rounding.medium
-                color: Colours.tPalette.m3surfaceContainer
+                color: Colours.tPalette.surfaceContainer
                 clip: true
 
                 ColumnLayout {
@@ -193,7 +194,7 @@ ColumnLayout {
         implicitWidth: appLayout.implicitWidth + Tokens.padding.medium * 2
         implicitHeight: appLayout.implicitHeight + Tokens.padding.medium * 2
         radius: Tokens.rounding.medium
-        color: Colours.tPalette.m3surfaceContainer
+        color: Colours.tPalette.surfaceContainer
         clip: true
 
         ColumnLayout {
@@ -224,7 +225,7 @@ ColumnLayout {
                         Layout.preferredWidth: 24
                         Layout.preferredHeight: 24
                         source: root.getStreamIcon(streamRow.modelData)
-                        colour: Colours.palette.m3secondary
+                        colour: Colours.palette.secondary
                         layer.enabled: Config.bar.tray.recolour
                         opacity: (streamRow.modelData?.audio?.muted ?? false) ? 0.38 : 1.0
 
@@ -267,8 +268,8 @@ ColumnLayout {
 
     IconTextButton {
         Layout.fillWidth: true
-        inactiveColour: Colours.palette.m3primaryContainer
-        inactiveOnColour: Colours.palette.m3onPrimaryContainer
+        inactiveColour: Colours.palette.primaryContainer
+        inactiveOnColour: Colours.palette.onPrimaryContainer
         verticalPadding: Tokens.padding.small
         text: qsTr("Open settings")
         icon: "settings"

@@ -6,6 +6,7 @@ import M3Shapes
 import Caelestia.Config
 import Caelestia.Services
 import qs.services
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -23,13 +24,13 @@ Item {
     ]
 
     readonly property list<string> colorPool: [
-        Colours.palette.m3primary,
-        Colours.palette.m3secondary,
-        Colours.palette.m3tertiary,
-        Colours.palette.m3primaryContainer,
-        Colours.palette.m3secondaryContainer,
-        Colours.palette.m3tertiaryContainer,
-        Colours.palette.m3error
+        Colours.palette.primary,
+        Colours.palette.secondary,
+        Colours.palette.tertiary,
+        Colours.palette.primaryContainer,
+        Colours.palette.secondaryContainer,
+        Colours.palette.tertiaryContainer,
+        Colours.palette.error
     ]
 
     Loader {
@@ -48,7 +49,7 @@ Item {
         implicitSize: Math.min(parent.width, parent.height) * 0.8
         
         shape: root.shapeTiers[0]
-        color: Colours.palette.m3primary
+        color: Colours.palette.primary
         
         Behavior on color {
             ColorAnimation { duration: 150 }
@@ -73,7 +74,7 @@ Item {
                 if (Config.dashboard.randomizeMediaShapeColors) {
                     materialShape.color = root.colorPool[Math.floor(Math.random() * root.colorPool.length)];
                 } else {
-                    materialShape.color = Colours.palette.m3primary;
+                    materialShape.color = Colours.palette.primary;
                 }
                 materialShape.rotation = Math.random() * 360;
                 beatAnim.restart();

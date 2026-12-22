@@ -5,6 +5,7 @@ import QtQuick.Effects
 import Quickshell
 import Caelestia.Components
 import Caelestia.Config
+import Caelestia.Scheme
 import Caelestia.Services
 import qs.components
 import qs.services
@@ -34,23 +35,23 @@ Item {
     function resolveM3Color(role: string): color {
         switch (role) {
         case "secondary":
-            return Colours.palette.m3secondary;
+            return Colours.palette.secondary;
         case "tertiary":
-            return Colours.palette.m3tertiary;
+            return Colours.palette.tertiary;
         case "inversePrimary":
-            return Colours.palette.m3inversePrimary;
+            return Colours.palette.inversePrimary;
         case "onSurface":
-            return Colours.palette.m3onSurface;
+            return Colours.palette.onSurface;
         case "primaryContainer":
-            return Colours.palette.m3primaryContainer;
+            return Colours.palette.primaryContainer;
         case "secondaryContainer":
-            return Colours.palette.m3secondaryContainer;
+            return Colours.palette.secondaryContainer;
         case "tertiaryContainer":
-            return Colours.palette.m3tertiaryContainer;
+            return Colours.palette.tertiaryContainer;
         case "inverseSurface":
-            return Colours.palette.m3inverseSurface;
+            return Colours.palette.inverseSurface;
         default:
-            return Colours.palette.m3primary;
+            return Colours.palette.primary;
         }
     }
 
@@ -131,12 +132,13 @@ Item {
                     id: stageBounds
 
                     readonly property real borderInset: GlobalConfig.appearance.islands ? 0 : Config.border.thickness
+                    readonly property real barInset: GlobalConfig.appearance.islands ? 0 : root.barExclusiveZone
 
                     anchors.fill: parent
-                    anchors.leftMargin: Config.bar.position === "left" ? root.barExclusiveZone : borderInset
-                    anchors.rightMargin: Config.bar.position === "right" ? root.barExclusiveZone : borderInset
-                    anchors.topMargin: Config.bar.position === "top" ? root.barExclusiveZone : borderInset
-                    anchors.bottomMargin: Config.bar.position === "bottom" ? root.barExclusiveZone : borderInset
+                    anchors.leftMargin: Config.bar.position === "left" ? barInset : borderInset
+                    anchors.rightMargin: Config.bar.position === "right" ? barInset : borderInset
+                    anchors.topMargin: Config.bar.position === "top" ? barInset : borderInset
+                    anchors.bottomMargin: Config.bar.position === "bottom" ? barInset : borderInset
 
                     Behavior on anchors.leftMargin {
                         Anim {}

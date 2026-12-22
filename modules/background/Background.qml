@@ -4,8 +4,10 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Caelestia.Config
+import Caelestia.Services
 import qs.components
 import qs.components.containers
+import qs.components.widgets
 import qs.services
 import qs.utils
 import qs.modules.nexus
@@ -823,7 +825,8 @@ Variants {
                 }
             }
 
-            active: Config.background.desktopWidgets.enabled && reveal > 0.01
+            asynchronous: true
+            active: Config.background.desktopWidgets.enabled
             visible: reveal > 0.01
             opacity: reveal
             scale: 0.97 + 0.03 * reveal
@@ -835,6 +838,7 @@ Variants {
 
             sourceComponent: DesktopWidgets {
                 wallpaper: behindClock
+                widgetsHidden: !widgetsLoader.visible
             }
         }
         }

@@ -11,6 +11,7 @@ import qs.components.containers
 import qs.components.controls
 import qs.services
 import qs.utils
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -359,7 +360,7 @@ Item {
         anchors.fill: parent
 
         radius: Tokens.rounding.large
-        color: Colours.tPalette.m3surfaceContainerHigh
+        color: Colours.tPalette.surfaceContainerHigh
 
         ColumnLayout {
             anchors.fill: parent
@@ -398,7 +399,7 @@ Item {
                 }
             }
 
-            // Input area - Switched to a standard Rectangle with Colours.palette.m3surfaceContainer and correct rounding
+            // Input area - Switched to a standard Rectangle with Colours.palette.surfaceContainer and correct rounding
             Rectangle {
                 id: inputBoxRect
 
@@ -406,7 +407,7 @@ Item {
                 Layout.preferredHeight: 36
 
                 radius: Tokens.rounding.medium // Corrected to match standard dashboard input fields
-                color: Colours.palette.m3surfaceContainer // Solid standard surfaceContainer background
+                color: Colours.palette.surfaceContainer // Solid standard surfaceContainer background
                 border.width: 0 // Removed outline border completely
 
                 RowLayout {
@@ -444,7 +445,7 @@ Item {
                             text: {
                                 let typed = commandInput.text;
                                 let escapedTyped = typed.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-                                let suggestionColor = Qt.alpha(Colours.palette.m3onSurfaceVariant, 0.35).toString();
+                                let suggestionColor = Qt.alpha(Colours.palette.onSurfaceVariant, 0.35).toString();
 
                                 if (currentSuggestion !== "" && currentSuggestion.startsWith(typed)) {
                                     let suffix = currentSuggestion.substring(typed.length);
@@ -469,7 +470,7 @@ Item {
                             bottomPadding: 0
 
                             font: Tokens.font.mono.small
-                            selectedTextColor: Colours.palette.m3onSurface // Ensure highlighted/selected text is fully visible
+                            selectedTextColor: Colours.palette.onSurface // Ensure highlighted/selected text is fully visible
 
                             background: null
                             focus: true

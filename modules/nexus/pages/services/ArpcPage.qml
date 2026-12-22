@@ -4,7 +4,6 @@ import Caelestia.Config
 import qs.components
 import qs.components.controls
 import qs.components.containers
-import qs.components.images
 import qs.utils
 import qs.services
 import qs.modules.nexus.common
@@ -13,6 +12,7 @@ import Quickshell.Hyprland
 import Quickshell.Widgets
 import Quickshell.Io
 import Caelestia
+import Caelestia.Scheme
 
 PageBase {
     id: root
@@ -117,7 +117,7 @@ PageBase {
                     StyledText {
                         text: qsTr("Used to fetch game icons for Steam games")
                         font: Tokens.font.label.small
-                        color: Colours.palette.m3outline
+                        color: Colours.palette.outline
                         elide: Text.ElideRight
                     }
                 }
@@ -175,7 +175,7 @@ PageBase {
         StyledRect {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.max(100, Math.min(300, targetList.contentHeight + Tokens.padding.medium * 2))
-            color: Colours.layer(Colours.palette.m3surfaceContainer, 1)
+            color: Colours.layer(Colours.palette.surfaceContainer, 1)
             radius: Tokens.rounding.large
 
             ListView {
@@ -197,7 +197,7 @@ PageBase {
 
                     width: ListView.view.width
                     height: 40
-                    color: Colours.layer(Colours.palette.m3surfaceContainerHigh, 2)
+                    color: Colours.layer(Colours.palette.surfaceContainerHigh, 2)
                     radius: Tokens.rounding.medium
 
                     RowLayout {
@@ -273,7 +273,7 @@ PageBase {
         StyledRect {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.max(100, Math.min(300, blacklistList.contentHeight + Tokens.padding.medium * 2))
-            color: Colours.layer(Colours.palette.m3surfaceContainer, 1)
+            color: Colours.layer(Colours.palette.surfaceContainer, 1)
             radius: Tokens.rounding.large
 
             ListView {
@@ -295,7 +295,7 @@ PageBase {
 
                     width: ListView.view.width
                     height: 40
-                    color: Colours.layer(Colours.palette.m3surfaceContainerHigh, 2)
+                    color: Colours.layer(Colours.palette.surfaceContainerHigh, 2)
                     radius: Tokens.rounding.medium
 
                     RowLayout {
@@ -309,7 +309,7 @@ PageBase {
                             Layout.alignment: Qt.AlignVCenter
                             text: "block"
                             font: Tokens.font.icon.medium
-                            color: Colours.palette.m3error
+                            color: Colours.palette.error
                         }
 
                         StyledText {
@@ -363,7 +363,7 @@ PageBase {
         StyledRect {
             Layout.fillWidth: true
             implicitHeight: manualContent.implicitHeight + (Tokens.padding.medium * 2)
-            color: Colours.layer(Colours.palette.m3surfaceContainer, 1)
+            color: Colours.layer(Colours.palette.surfaceContainer, 1)
             radius: Tokens.rounding.large
 
             ColumnLayout {
@@ -510,7 +510,7 @@ PageBase {
                                 spacing: Tokens.spacing.medium
 
                                 IconImage {
-                                    asynchronous: true
+                                    asynchronous: false
                                     implicitSize: Math.round(Tokens.font.icon.large.pointSize * 1.8)
                                     source: Quickshell.iconPath(windowItem.modelData.lastIpcObject?.class ?? "", "image-missing")
                                 }
@@ -530,7 +530,7 @@ PageBase {
                                         Layout.fillWidth: true
                                         visible: text !== ""
                                         text: windowItem.modelData.lastIpcObject?.class ?? ""
-                                        color: Colours.palette.m3outline
+                                        color: Colours.palette.outline
                                         font: Tokens.font.label.small
                                         elide: Text.ElideRight
                                     }

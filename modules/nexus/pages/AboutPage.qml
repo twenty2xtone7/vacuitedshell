@@ -4,9 +4,10 @@ import Quickshell.Io
 import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import qs.components
-import qs.services
 import qs.utils
+import qs.services
 import qs.modules.nexus
 import qs.modules.nexus.common
 
@@ -85,7 +86,7 @@ PageBase {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.topMargin: Tokens.spacing.small
                     text: qsTr("by vacuit • Basically Caelestia#")
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     font: Tokens.font.label.medium
                     opacity: 0.8
                 }
@@ -93,7 +94,7 @@ PageBase {
                 StyledText {
                     Layout.alignment: Qt.AlignHCenter
                     text: CUtils.version ? `v${CUtils.version}` : "…"
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     font: Tokens.font.body.medium
 
                     MouseArea {
@@ -126,7 +127,7 @@ PageBase {
             last: true
             Layout.topMargin: Tokens.spacing.small
             icon: Updates.updating ? "sync" : Updates.hasAnyUpdate ? "system_update" : Updates.baselineMissing ? "sync_problem" : "check_circle"
-            iconLabel.color: Updates.hasAnyUpdate ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+            iconLabel.color: Updates.hasAnyUpdate ? Colours.palette.primary : Colours.palette.onSurfaceVariant
             text: {
                 if (Updates.updating)
                     return Updates.phase || qsTr("Updating Vacuited...");

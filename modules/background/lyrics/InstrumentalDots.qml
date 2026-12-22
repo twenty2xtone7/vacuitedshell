@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Effects
 import Caelestia.Config
 import qs.services
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -11,8 +12,8 @@ Item {
     property real progress: 0
     property int alignment: 1
     property real lyricsScale: 1.0
-    property color activeColor: Colours.palette.m3primary
-    property color unsungColor: Qt.alpha(Colours.palette.m3onSurface, 0.35)
+    property color activeColor: Colours.palette.primary
+    property color unsungColor: Qt.alpha(Colours.palette.onSurface, 0.35)
     property color glowColor: activeColor
     property real glowStrength: 0.4
     property bool active: true
@@ -57,7 +58,7 @@ Item {
         readonly property real glowBlend: hasGlowMode ? root.focusProgress : 0.0
         readonly property real effOpacity: idleShadowOpacity * (1.0 - glowBlend) + targetGlowOpacity * glowBlend
         readonly property real effBlur: idleShadowBlur * (1.0 - glowBlend) + targetGlowBlur * glowBlend
-        readonly property color effColor: root.mixColor(Colours.palette.m3shadow, root.glowColor, glowBlend)
+        readonly property color effColor: root.mixColor(Qt.rgba(0, 0, 0, 1), root.glowColor, glowBlend)
         readonly property real effOffsetY: Math.round(2 * root.lyricsScale) * (1.0 - glowBlend)
 
         x: {

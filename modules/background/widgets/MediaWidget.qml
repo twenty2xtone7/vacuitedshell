@@ -12,6 +12,7 @@ import qs.components.widgets
 import qs.services
 import "../../dashboard/dash" as Dash
 import "../components"
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -150,7 +151,7 @@ Item {
                         wavy: root.visible && root.effectiveSize === "1x1" && root.isPlaying && !GameMode.enabled
                         wavePaused: !wavy
                         strokeWidth: Math.max(3, Math.round(4 * root.s))
-                        fgColour: Colours.palette.m3primary
+                        fgColour: Colours.palette.primary
                         bgColour: shell.trackSurface
                         implicitSize: ringSize
                     }
@@ -168,7 +169,7 @@ Item {
                         width: Math.max(18, Math.round(parent.width * 0.38))
                         height: width
                         radius: Math.round(width / 2)
-                        color: shell.containerTone(Colours.palette.m3secondaryContainer, miniHover.hovered || !root.isPlaying)
+                        color: shell.containerTone(Colours.palette.secondaryContainer, miniHover.hovered || !root.isPlaying)
                         opacity: (!root.hasPlayer || !root.isPlaying || miniHover.hovered) ? 1.0 : 0.0
 
                         Behavior on opacity {
@@ -181,7 +182,7 @@ Item {
                             anchors.centerIn: parent
                             text: root.isPlaying ? "pause" : "play_arrow"
                             fontStyle: Tokens.font.icon.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.94)).build()
-                            color: Colours.palette.m3onSecondaryContainer
+                            color: Colours.palette.onSecondaryContainer
                         }
                     }
 
@@ -203,7 +204,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     text: root.hasPlayer ? root.player.trackTitle : Tr.tr("No media")
                     font: Tokens.font.label.builders.medium.scale(WidgetMetrics.safeFontScale(root.s, 0.9)).weight(Font.DemiBold).build()
-                    color: Colours.palette.m3onSurface
+                    color: Colours.palette.onSurface
                     elide: Text.ElideRight
                 }
             }
@@ -239,7 +240,7 @@ Item {
                     Layout.minimumWidth: 0
                     text: root.hasPlayer ? root.player.trackTitle : Tr.tr("No media")
                     font: Tokens.font.title.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.96)).weight(Font.Bold).build()
-                    color: Colours.palette.m3onSurface
+                    color: Colours.palette.onSurface
                     elide: Text.ElideRight
                 }
 
@@ -248,7 +249,7 @@ Item {
                     Layout.minimumWidth: 0
                     text: root.hasPlayer ? (root.player.trackArtist || Tr.tr("Unknown artist")) : Tr.tr("Start playback")
                     font: Tokens.font.label.builders.medium.scale(WidgetMetrics.safeFontScale(root.s, 0.94)).build()
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     elide: Text.ElideRight
                 }
 
@@ -263,7 +264,7 @@ Item {
                     to: 1
                     value: root.progressRatio
                     enabled: root.canSeek && root.locked
-                    bgColour: enabled ? shell.trackSurface : Qt.alpha(Colours.palette.m3onSurface, 0.16)
+                    bgColour: enabled ? shell.trackSurface : Qt.alpha(Colours.palette.onSurface, 0.16)
                     wavy: root.visible && root.effectiveSize === "1x2" && root.isPlaying && !GameMode.enabled
                     animateWave: wavy
                     waveFrequency: 5
@@ -339,7 +340,7 @@ Item {
                         wavy: root.visible && root.effectiveSize === "2x2" && root.isPlaying && !GameMode.enabled
                         wavePaused: !wavy
                         strokeWidth: Math.max(4, Math.round(5 * root.s))
-                        fgColour: Colours.palette.m3primary
+                        fgColour: Colours.palette.primary
                         bgColour: shell.trackSurface
                         implicitSize: Math.round(102 * root.s)
                     }
@@ -364,7 +365,7 @@ Item {
                         Layout.minimumWidth: 0
                         text: root.hasPlayer ? root.player.trackTitle : Tr.tr("No media")
                         font: Tokens.font.title.builders.medium.scale(WidgetMetrics.safeFontScale(root.s, 0.96)).weight(Font.Bold).build()
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                         elide: Text.ElideRight
                         maximumLineCount: 2
                         wrapMode: Text.WordWrap
@@ -375,7 +376,7 @@ Item {
                         Layout.minimumWidth: 0
                         text: root.hasPlayer ? (root.player.trackArtist || Tr.tr("Unknown artist")) : Tr.tr("Start playback")
                         font: Tokens.font.body.builders.medium.scale(WidgetMetrics.safeFontScale(root.s, 0.94)).build()
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         elide: Text.ElideRight
                     }
 
@@ -385,7 +386,7 @@ Item {
                         Layout.minimumWidth: 0
                         text: root.player?.trackAlbum ?? ""
                         font: Tokens.font.label.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.9)).build()
-                        color: Qt.alpha(Colours.palette.m3onSurfaceVariant, 0.8)
+                        color: Qt.alpha(Colours.palette.onSurfaceVariant, 0.8)
                         elide: Text.ElideRight
                     }
 
@@ -420,7 +421,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     text: root.currentLyricLine
                     font: Tokens.font.label.builders.medium.scale(WidgetMetrics.safeFontScale(root.s, 0.94)).weight(Font.Medium).build()
-                    color: Colours.palette.m3onSecondaryContainer
+                    color: Colours.palette.onSecondaryContainer
                     elide: Text.ElideRight
                 }
             }
@@ -441,7 +442,7 @@ Item {
                     to: 1
                     value: root.progressRatio
                     enabled: root.canSeek && root.locked
-                    bgColour: enabled ? shell.trackSurface : Qt.alpha(Colours.palette.m3onSurface, 0.16)
+                    bgColour: enabled ? shell.trackSurface : Qt.alpha(Colours.palette.onSurface, 0.16)
                     wavy: root.visible && root.effectiveSize === "2x2" && root.isPlaying && !GameMode.enabled
                     animateWave: wavy
                     waveFrequency: 6
@@ -457,7 +458,7 @@ Item {
                         Layout.minimumWidth: 0
                         text: root.fmtTime(root.trackPosition)
                         font: Tokens.font.label.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.92)).build()
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         elide: Text.ElideRight
                     }
 
@@ -469,7 +470,7 @@ Item {
                         Layout.minimumWidth: 0
                         text: root.fmtTime(root.trackLength)
                         font: Tokens.font.label.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.92)).build()
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         elide: Text.ElideRight
                     }
                 }
@@ -570,7 +571,7 @@ Item {
                             Layout.minimumWidth: 0
                             text: root.hasPlayer ? root.player.trackTitle : Tr.tr("No media")
                             font: Tokens.font.title.builders.medium.scale(WidgetMetrics.safeFontScale(root.s, 0.96)).weight(Font.Bold).build()
-                            color: Colours.palette.m3onSurface
+                            color: Colours.palette.onSurface
                             elide: Text.ElideRight
                         }
 
@@ -579,7 +580,7 @@ Item {
                             Layout.minimumWidth: 0
                             text: root.hasPlayer ? ((root.player.trackArtist || Tr.tr("Unknown")) + ((root.player?.trackAlbum ?? "") !== "" ? (" · " + root.player.trackAlbum) : "")) : Tr.tr("Open a media player")
                             font: Tokens.font.label.builders.medium.scale(WidgetMetrics.safeFontScale(root.s, 0.92)).build()
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             elide: Text.ElideRight
                         }
                     }
@@ -607,7 +608,7 @@ Item {
                     Layout.minimumWidth: 0
                     text: root.currentLyricLine
                     font: Tokens.font.body.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.92)).build()
-                    color: Colours.palette.m3primary
+                    color: Colours.palette.primary
                     elide: Text.ElideRight
                 }
 
@@ -620,7 +621,7 @@ Item {
                         Layout.minimumWidth: 0
                         text: root.fmtTime(root.trackPosition)
                         font: Tokens.font.label.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.9)).build()
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                     }
 
                     StyledSlider {
@@ -630,7 +631,7 @@ Item {
                         to: 1
                         value: root.progressRatio
                         enabled: root.canSeek && root.locked
-                        bgColour: enabled ? shell.trackSurface : Qt.alpha(Colours.palette.m3onSurface, 0.16)
+                        bgColour: enabled ? shell.trackSurface : Qt.alpha(Colours.palette.onSurface, 0.16)
                         wavy: root.visible && root.effectiveSize === "1x3" && root.isPlaying && !GameMode.enabled
                         animateWave: wavy
                         waveFrequency: 6
@@ -642,7 +643,7 @@ Item {
                         Layout.minimumWidth: 0
                         text: root.fmtTime(root.trackLength)
                         font: Tokens.font.label.builders.small.scale(WidgetMetrics.safeFontScale(root.s, 0.9)).build()
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                     }
                 }
             }

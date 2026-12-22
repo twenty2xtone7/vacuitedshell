@@ -193,17 +193,6 @@ PageBase {
         }
 
         ToggleRow {
-            text: qsTr("Variants")
-            configNode: root.targetConfig.launcher.useFuzzy
-            propertyName: "variants"
-            checked: root.targetConfig.launcher.useFuzzy.variants
-            onToggled: {
-                root.targetConfig.launcher.useFuzzy.variants = checked;
-                root.targetConfig.save();
-            }
-        }
-
-        ToggleRow {
             last: true
             text: qsTr("Wallpapers")
             configNode: root.targetConfig.launcher.useFuzzy

@@ -4,6 +4,7 @@ import QtQuick
 import Caelestia.Config
 import qs.components.controls
 import qs.services
+import Caelestia.Scheme
 
 TextButton {
     id: root
@@ -21,42 +22,42 @@ TextButton {
     label.elide: Text.ElideRight
 
     activeColour: translucent
-        ? Qt.alpha(type === TextButton.Filled ? Colours.palette.m3primary : Colours.palette.m3secondary, Colours.light ? 0.82 : 0.72)
-        : (type === TextButton.Filled ? Colours.palette.m3primary : Colours.palette.m3secondary)
+        ? Qt.alpha(type === TextButton.Filled ? Colours.palette.primary : Colours.palette.secondary, (Colours.mode === Colours.Light) ? 0.82 : 0.72)
+        : (type === TextButton.Filled ? Colours.palette.primary : Colours.palette.secondary)
 
     inactiveColour: {
         if (translucent) {
             if (!isToggle && type === TextButton.Filled)
-                return Qt.alpha(Colours.palette.m3primary, Colours.light ? 0.82 : 0.72);
+                return Qt.alpha(Colours.palette.primary, (Colours.mode === Colours.Light) ? 0.82 : 0.72);
             if (type === TextButton.Filled)
-                return Qt.alpha(Colours.palette.m3primaryContainer, Colours.light ? 0.70 : 0.50);
+                return Qt.alpha(Colours.palette.primaryContainer, (Colours.mode === Colours.Light) ? 0.70 : 0.50);
             if (type === TextButton.Tonal)
-                return Qt.alpha(Colours.palette.m3secondaryContainer, Colours.light ? 0.62 : 0.44);
+                return Qt.alpha(Colours.palette.secondaryContainer, (Colours.mode === Colours.Light) ? 0.62 : 0.44);
             return "transparent";
         }
         if (!isToggle && type === TextButton.Filled)
-            return Colours.palette.m3primary;
+            return Colours.palette.primary;
         if (type === TextButton.Filled)
-            return Colours.palette.m3primaryContainer;
-        return type === TextButton.Tonal ? Colours.palette.m3secondaryContainer : "transparent";
+            return Colours.palette.primaryContainer;
+        return type === TextButton.Tonal ? Colours.palette.secondaryContainer : "transparent";
     }
 
     activeOnColour: {
         if (type === TextButton.Text)
-            return Colours.palette.m3primary;
-        return type === TextButton.Filled ? Colours.palette.m3onPrimary : Colours.palette.m3onSecondary;
+            return Colours.palette.primary;
+        return type === TextButton.Filled ? Colours.palette.onPrimary : Colours.palette.onSecondary;
     }
 
     inactiveOnColour: {
         if (!isToggle && type === TextButton.Filled)
-            return Colours.palette.m3onPrimary;
+            return Colours.palette.onPrimary;
         if (type === TextButton.Text)
-            return Colours.palette.m3primary;
-        return type === TextButton.Filled ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSecondaryContainer;
+            return Colours.palette.primary;
+        return type === TextButton.Filled ? Colours.palette.onPrimaryContainer : Colours.palette.onSecondaryContainer;
     }
 
     disabledColour: translucent
-        ? Qt.alpha(Colours.palette.m3surfaceContainerHigh, Colours.light ? 0.48 : 0.38)
-        : Qt.alpha(Colours.palette.m3onSurface, 0.14)
-    disabledOnColour: Qt.alpha(Colours.palette.m3onSurface, 0.50)
+        ? Qt.alpha(Colours.palette.surfaceContainerHigh, (Colours.mode === Colours.Light) ? 0.48 : 0.38)
+        : Qt.alpha(Colours.palette.onSurface, 0.14)
+    disabledOnColour: Qt.alpha(Colours.palette.onSurface, 0.50)
 }

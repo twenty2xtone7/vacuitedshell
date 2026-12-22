@@ -9,6 +9,7 @@ import qs.components.controls
 import qs.services
 import "items"
 import "services"
+import Caelestia.Scheme
 
 StyledListView {
     id: root
@@ -48,12 +49,6 @@ StyledListView {
 
     onVisibleChanged: {
         if (visible) {
-            refreshModel();
-        }
-    }
-
-    onStateChanged: {
-        if (state === "keybinds") {
             refreshModel();
         }
     }
@@ -121,7 +116,7 @@ StyledListView {
     highlightFollowsCurrentItem: false
     highlight: StyledRect {
         radius: Tokens.rounding.large
-        color: Colours.palette.m3onSurface
+        color: Colours.palette.onSurface
         opacity: 0.08
 
         y: root.currentItem?.y ?? 0

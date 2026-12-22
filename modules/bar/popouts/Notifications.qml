@@ -6,6 +6,7 @@ import Caelestia.Config
 import qs.components
 import qs.components.controls
 import qs.services
+import Caelestia.Scheme
 
 ColumnLayout {
     id: root
@@ -30,7 +31,7 @@ ColumnLayout {
         implicitWidth: cardLayout.implicitWidth + Tokens.padding.medium * 2
         implicitHeight: cardLayout.implicitHeight + Tokens.padding.medium * 2
         radius: Tokens.rounding.medium
-        color: Colours.tPalette.m3surfaceContainer
+        color: Colours.tPalette.surfaceContainer
         clip: true
 
         ColumnLayout {
@@ -44,12 +45,12 @@ ColumnLayout {
             Toggle {
                 label: qsTr("Do not disturb")
                 checked: Notifs.dnd
-                toggle.onToggled: Notifs.dnd = checked
+                toggle.onToggled: Notifs.setDnd(checked)
             }
 
             StyledText {
-                text: Notifs.dnd ? qsTr("Notifications off") : qsTr("%1 unread").arg(Notifs.notClosed.length)
-                color: Colours.palette.m3onSurfaceVariant
+                text: Notifs.dnd ? qsTr("Notifications off") : qsTr("%1 unread").arg(Notifs.list.length)
+                color: Colours.palette.onSurfaceVariant
                 font.pointSize: Tokens.font.body.small.pointSize
             }
         }
@@ -57,8 +58,8 @@ ColumnLayout {
 
     IconTextButton {
         Layout.fillWidth: true
-        inactiveColour: Colours.palette.m3primaryContainer
-        inactiveOnColour: Colours.palette.m3onPrimaryContainer
+        inactiveColour: Colours.palette.primaryContainer
+        inactiveOnColour: Colours.palette.onPrimaryContainer
         verticalPadding: Tokens.padding.small
         text: qsTr("Clear all")
         icon: "clear_all"

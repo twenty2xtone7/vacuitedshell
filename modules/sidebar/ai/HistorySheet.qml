@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
 import qs.services
@@ -48,7 +49,7 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: 38
                 radius: Tokens.rounding.full
-                color: Colours.tPalette.m3surfaceContainerHigh
+                color: Colours.tPalette.surfaceContainerHigh
 
                 RowLayout {
                     anchors.fill: parent
@@ -58,7 +59,7 @@ Item {
 
                     MaterialIcon {
                         text: "search"
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         fontStyle: Tokens.font.icon.small
                     }
 
@@ -81,14 +82,14 @@ Item {
                 implicitHeight: 38
                 radius: 19
                 color: AiEngine.showArchived
-                    ? Colours.palette.m3secondaryContainer
-                    : Colours.tPalette.m3surfaceContainerHigh
+                    ? Colours.palette.secondaryContainer
+                    : Colours.tPalette.surfaceContainerHigh
 
                 Behavior on color { CAnim {} }
 
                 StateLayer {
                     radius: 19
-                    color: AiEngine.showArchived ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
+                    color: AiEngine.showArchived ? Colours.palette.m3onSecondaryContainer : Colours.palette.onSurface
                     onClicked: AiEngine.toggleShowArchived()
                 }
 
@@ -101,14 +102,14 @@ Item {
                         text: "archive"
                         fontStyle: Tokens.font.icon.small
                         color: AiEngine.showArchived
-                            ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
+                            ? Colours.palette.m3onSecondaryContainer : Colours.palette.onSurfaceVariant
                     }
 
                     StyledText {
                         text: qsTr("Archived")
                         font: Tokens.font.label.small
                         color: AiEngine.showArchived
-                            ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
+                            ? Colours.palette.m3onSecondaryContainer : Colours.palette.onSurfaceVariant
                     }
                 }
             }
@@ -141,7 +142,7 @@ Item {
                     anchors.fill: parent
                     anchors.margins: Tokens.spacing.small
                     radius: Tokens.rounding.medium
-                    color: Colours.tPalette.m3surfaceContainerHigh
+                    color: Colours.tPalette.surfaceContainerHigh
 
                     StateLayer {
                         radius: Tokens.rounding.medium
@@ -157,12 +158,12 @@ Item {
                             Layout.preferredWidth: 32
                             Layout.preferredHeight: 32
                             radius: 16
-                            color: Colours.tPalette.m3surfaceContainerHighest
+                            color: Colours.tPalette.surfaceContainerHighest
 
                             MaterialIcon {
                                 anchors.centerIn: parent
                                 text: gridDelegate.chatArchived ? "archive" : gridDelegate.chatIcon
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                                 fontStyle: Tokens.font.icon.small
                             }
                         }
@@ -174,7 +175,7 @@ Item {
                             StyledText {
                                 Layout.fillWidth: true
                                 text: gridDelegate.chatTitle ? gridDelegate.chatTitle : qsTr("New Chat")
-                                color: Colours.palette.m3onSurface
+                                color: Colours.palette.onSurface
                                 font: Tokens.font.label.small
                                 elide: Text.ElideRight
                             }
@@ -183,7 +184,7 @@ Item {
                                 Layout.fillWidth: true
                                 visible: gridDelegate.chatPreview !== ""
                                 text: gridDelegate.chatPreview
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                                 font: Tokens.font.body.small
                                 elide: Text.ElideRight
                                 maximumLineCount: 1
@@ -193,7 +194,7 @@ Item {
                                 Layout.fillWidth: true
                                 visible: gridDelegate.chatUpdated !== ""
                                 text: gridDelegate.chatUpdated
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                                 font: Tokens.font.label.small
                                 elide: Text.ElideRight
                             }
@@ -210,7 +211,7 @@ Item {
                                 StyledRect {
                                     anchors.fill: parent
                                     radius: 12
-                                    color: Colours.palette.m3onSurfaceVariant
+                                    color: Colours.palette.onSurfaceVariant
                                     opacity: editMouse.containsMouse ? 0.12 : 0.0
                                     Behavior on opacity { NumberAnimation { duration: 150 } }
                                 }
@@ -219,7 +220,7 @@ Item {
                                     anchors.centerIn: parent
                                     text: "edit"
                                     fontStyle: Tokens.font.icon.small
-                                    color: Colours.palette.m3onSurfaceVariant
+                                    color: Colours.palette.onSurfaceVariant
                                 }
 
                                 MouseArea {
@@ -238,7 +239,7 @@ Item {
                                 StyledRect {
                                     anchors.fill: parent
                                     radius: 12
-                                    color: Colours.palette.m3onSurfaceVariant
+                                    color: Colours.palette.onSurfaceVariant
                                     opacity: archiveMouse.containsMouse ? 0.12 : 0.0
                                     Behavior on opacity { NumberAnimation { duration: 150 } }
                                 }
@@ -247,7 +248,7 @@ Item {
                                     anchors.centerIn: parent
                                     text: gridDelegate.chatArchived ? "unarchive" : "archive"
                                     fontStyle: Tokens.font.icon.small
-                                    color: Colours.palette.m3onSurfaceVariant
+                                    color: Colours.palette.onSurfaceVariant
                                 }
 
                                 MouseArea {
@@ -271,7 +272,7 @@ Item {
                 implicitWidth: clearAllLabel.implicitWidth + Tokens.padding.large * 2
                 implicitHeight: 32
                 radius: 16
-                color: Colours.palette.m3errorContainer
+                color: Colours.palette.errorContainer
 
                 StateLayer {
                     radius: 16
@@ -285,13 +286,13 @@ Item {
 
                     MaterialIcon {
                         text: "delete"
-                        color: Colours.palette.m3onErrorContainer
+                        color: Colours.palette.onErrorContainer
                         fontStyle: Tokens.font.icon.small
                     }
 
                     StyledText {
                         text: qsTr("Clear All")
-                        color: Colours.palette.m3onErrorContainer
+                        color: Colours.palette.onErrorContainer
                         font: Tokens.font.body.small
                     }
                 }
@@ -303,7 +304,7 @@ Item {
                 implicitWidth: newChatLabel.implicitWidth + Tokens.padding.large * 2
                 implicitHeight: 32
                 radius: 16
-                color: Colours.palette.m3primaryContainer
+                color: Colours.palette.primaryContainer
 
                 StateLayer {
                     radius: 16
@@ -317,13 +318,13 @@ Item {
 
                     MaterialIcon {
                         text: "add"
-                        color: Colours.palette.m3onPrimaryContainer
+                        color: Colours.palette.onPrimaryContainer
                         fontStyle: Tokens.font.icon.small
                     }
 
                     StyledText {
                         text: qsTr("New Chat")
-                        color: Colours.palette.m3onPrimaryContainer
+                        color: Colours.palette.onPrimaryContainer
                         font: Tokens.font.body.small
                     }
                 }
@@ -349,7 +350,7 @@ Item {
             width: Math.min(parent.width - Tokens.padding.large * 4, 360)
             implicitHeight: renameColumn.implicitHeight + Tokens.padding.large * 2
             radius: Tokens.rounding.large
-            color: Colours.tPalette.m3surfaceContainerHigh
+            color: Colours.tPalette.surfaceContainerHigh
 
             ColumnLayout {
                 id: renameColumn
@@ -360,7 +361,7 @@ Item {
                 StyledText {
                     text: qsTr("Rename chat")
                     font: Tokens.font.title.small
-                    color: Colours.palette.m3onSurface
+                    color: Colours.palette.onSurface
                 }
 
                 StyledRect {
@@ -390,7 +391,7 @@ Item {
                         implicitWidth: cancelLabel.implicitWidth + Tokens.padding.large * 2
                         implicitHeight: 32
                         radius: 16
-                        color: Colours.tPalette.m3surfaceContainer
+                        color: Colours.tPalette.surfaceContainer
 
                         StateLayer {
                             radius: 16
@@ -401,7 +402,7 @@ Item {
                             id: cancelLabel
                             anchors.centerIn: parent
                             text: qsTr("Cancel")
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             font: Tokens.font.label.small
                         }
                     }
@@ -410,7 +411,7 @@ Item {
                         implicitWidth: saveLabel.implicitWidth + Tokens.padding.large * 2
                         implicitHeight: 32
                         radius: 16
-                        color: Colours.palette.m3primary
+                        color: Colours.palette.primary
 
                         StateLayer {
                             radius: 16
@@ -421,7 +422,7 @@ Item {
                             id: saveLabel
                             anchors.centerIn: parent
                             text: qsTr("Save")
-                            color: Colours.palette.m3onPrimary
+                            color: Colours.palette.onPrimary
                             font: Tokens.font.label.small
                         }
                     }

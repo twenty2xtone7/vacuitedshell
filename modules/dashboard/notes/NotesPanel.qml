@@ -8,12 +8,13 @@ import qs.components
 import qs.components.controls
 import qs.components.effects
 import qs.services
+import Caelestia.Scheme
 
 StyledRect {
     id: root
 
     radius: Tokens.rounding.large
-    color: Colours.tPalette.m3surfaceContainer
+    color: Colours.tPalette.surfaceContainer
     implicitHeight: 480
     clip: true
 
@@ -90,12 +91,12 @@ StyledRect {
                         return qsTr("Notes");
                     }
                     font: Tokens.font.title.medium
-                    color: Colours.palette.m3onSurface
+                    color: Colours.palette.onSurface
                 }
 
                 StyledRect {
                     radius: Tokens.rounding.full
-                    color: Colours.palette.m3surfaceContainerHigh
+                    color: Colours.palette.surfaceContainerHigh
                     implicitHeight: 20
                     implicitWidth: countText.implicitWidth + 12
 
@@ -108,7 +109,7 @@ StyledRect {
                             return `${root.totalNotesCount}`;
                         }
                         font: Tokens.font.label.small
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                     }
                 }
 
@@ -215,7 +216,7 @@ StyledRect {
                             Layout.alignment: Qt.AlignHCenter
                             text: "sticky_note_2"
                             fontStyle: Tokens.font.icon.extraLarge
-                            color: Colours.palette.m3primary
+                            color: Colours.palette.primary
                             opacity: 0.8
                         }
 
@@ -224,7 +225,7 @@ StyledRect {
                             horizontalAlignment: Text.AlignHCenter
                             text: qsTr("No notes yet")
                             font: Tokens.font.body.medium
-                            color: Colours.palette.m3onSurface
+                            color: Colours.palette.onSurface
                             wrapMode: Text.Wrap
                         }
 
@@ -235,7 +236,7 @@ StyledRect {
                             horizontalAlignment: Text.AlignHCenter
                             text: qsTr("Click + to jot down thoughts, ideas, or reminders")
                             font: Tokens.font.body.small
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                             wrapMode: Text.Wrap
                         }
                     }
@@ -252,12 +253,12 @@ StyledRect {
                             MaterialIcon {
                                 text: "push_pin"
                                 fontStyle: Tokens.font.icon.small
-                                color: Colours.palette.m3primary
+                                color: Colours.palette.primary
                             }
                             StyledText {
                                 text: qsTr("PINNED")
                                 font: Tokens.font.label.small
-                                color: Colours.palette.m3onSurfaceVariant
+                                color: Colours.palette.onSurfaceVariant
                             }
                         }
 
@@ -331,7 +332,7 @@ StyledRect {
                             visible: root.sectionFilter === "all" && root.pinnedNotes.length > 0
                             text: qsTr("OTHERS")
                             font: Tokens.font.label.small
-                            color: Colours.palette.m3onSurfaceVariant
+                            color: Colours.palette.onSurfaceVariant
                         }
 
                         // List Mode for Others

@@ -1,43 +1,25 @@
 pragma Singleton
-pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
+import Quickshell.Hyprland
 import Quickshell.Services.Notifications
-import Caelestia
 import Caelestia.Config
-import Caelestia.I18n
+import Caelestia.Models
 import Caelestia.State
 import qs.components.misc
 import qs.services
-import qs.utils
 
 Singleton {
     id: root
 
-    property list<NotifData> list: []
-    readonly property list<NotifData> notClosed: list.filter(n => !n.closed)
-    readonly property list<NotifData> popups: list.filter(n => n.popup)
-    readonly property var byApp: {
-        const grouped = Object.create(null);
-        for (const notification of list) {
-            const name = notification.appName;
-            if (!grouped[name])
-                grouped[name] = [];
-            grouped[name].push(notification);
-        }
-        return grouped;
-    }
-
-    property bool loaded
+    readonly property alias store: store
+    readonly property alias list: store.notifs
+    readonly property alias groups: store.groups
+    readonly property bool dnd: PersistentState.doNotDisturb
 
     function hasFullscreen(): bool {
-        for (const monitor of Hypr.monitors.values) {
-            if (monitor?.activeWorkspace?.toplevels.values.some(t => t.lastIpcObject.fullscreen > 1))
-                return true;
-        }
-        return false;
+        return Hypr.focusedMonitor?.activeWorkspace?.toplevels.values.some(t => t.lastIpcObject.fullscreen === 2) ?? false;
     }
 
     function shouldShowPopup(): bool {
@@ -49,116 +31,143 @@ Singleton {
     }
 
     function clear(): void {
-        const toClose = [];
-        for (let i = 0; i < root.list.length; i++)
-            toClose.push(root.list[i]);
-        for (let i = 0; i < toClose.length; i++)
-            toClose[i].close();
+        store.clear();
     }
 
-    function addCustomNotification(summary: string, body: string, appIcon: string, actions: list<var>, expanded: bool): NotifData {
-        const notif = notifComp.createObject(root, {
-            popup: root.shouldShowPopup(),
-            resident: true,
+    function setDnd(enabled: bool): void {
+        PersistentState.doNotDisturb = enabled;
+    }
+
+    function addCustomNotification(summary: string, body: string, appIcon: string, actions: list<var>, expanded: bool): var {
+        const actionObjs = [];
+        if (actions) {
+            for (let i = 0; i < actions.length; i++) {
+                const a = actions[i];
+                const act = customActionComp.createObject(root, {
+                    identifier: a.identifier ?? String(i),
+                    text: a.text ?? "",
+                    _cb: a.invoke ?? null
+                });
+                actionObjs.push(act);
+            }
+        }
+        const backer = customNotifComp.createObject(root, {
             summary: summary,
             body: body,
             appIcon: appIcon,
             appName: "Quick Share",
-            actions: actions,
-            forceExpand: expanded ? true : false
+            resident: true,
+            actions: actionObjs
         });
-        root.list = [notif, ...root.list];
-        return notif;
-    }
-
-    onListChanged: {
-        if (loaded)
-            saveTimer.restart();
+        const notifData = store.add(backer, root.shouldShowPopup());
+        const handle = customHandleComp.createObject(root, {
+            _backer: backer,
+            _notif: notifData,
+            _actions: actionObjs,
+            body: body
+        });
+        return handle;
     }
 
     Connections {
         function onDoNotDisturbChanged(): void {
-            if (!GlobalConfig.utilities.toasts.dndChanged)
-                return;
-
             if (PersistentState.doNotDisturb)
-                Toaster.toast(Tr.tr("Do not disturb enabled"), Tr.tr("Popup notifications are now disabled"), "do_not_disturb_on");
-            else
-                Toaster.toast(Tr.tr("Do not disturb disabled"), Tr.tr("Popup notifications are now enabled"), "do_not_disturb_off");
+                store.closePopups();
         }
 
         target: PersistentState
     }
 
-    Timer {
-        id: saveTimer
-
-        interval: 1000
-        onTriggered: storage.setText(JSON.stringify(root.notClosed.map(n => ({
-                    time: n.time,
-                    id: n.id,
-                    summary: n.summary,
-                    body: n.body,
-                    appIcon: n.appIcon,
-                    appName: n.appName,
-                    image: n.image,
-                    expireTimeout: n.expireTimeout,
-                    urgency: n.urgency,
-                    resident: n.resident,
-                    hasActionIcons: n.hasActionIcons,
-                    actions: n.actions
-                }))))
+    NotifStore {
+        id: store
     }
 
     NotificationServer {
-        id: server
-
         keepOnReload: false
         actionsSupported: true
+        actionIconsSupported: true
         bodyHyperlinksSupported: true
         bodyImagesSupported: true
         bodyMarkupSupported: true
         imageSupported: true
         persistenceSupported: true
+        extraHints: ["x-caelestia-actions"]
 
         onNotification: notif => {
-            notif.tracked = true;
-
-            const comp = notifComp.createObject(root, {
-                popup: root.shouldShowPopup(),
-                notification: notif
-            });
-            root.list = [comp, ...root.list];
-
+            store.add(notif, root.shouldShowPopup());
             if (!PersistentState.doNotDisturb && notif.appName !== "caelestia-cli" && !GlobalConfig.audio.sounds.disabledNotifApps.includes(notif.appName))
                 Audio.playNotification();
         }
     }
 
-    FileView {
-        id: storage
+    Component {
+        id: customActionComp
 
-        printErrors: false
-        path: `${Paths.state}/notifs.json`
-        onLoaded: {
-            const data = JSON.parse(text());
-            for (const notif of data) {
-                const properties = Object.assign({}, notif);
+        QtObject {
+            property string identifier: ""
+            property string text: ""
+            property var _cb: null
 
-                // Backwards compatibility for old notifications
-                if (properties.notificationId === undefined && properties.id !== undefined)
-                    properties.notificationId = properties.id;
-
-                delete properties.id;
-                root.list.push(notifComp.createObject(root, properties));
+            function invoke(): void {
+                if (typeof _cb === "function")
+                    _cb();
             }
-            root.list.sort((a, b) => b.time - a.time);
-            root.loaded = true;
         }
-        onLoadFailed: err => {
-            if (err === FileViewError.FileNotFound) {
-                root.loaded = true;
-                Qt.callLater(() => setText("[]"));
+    }
+
+    Component {
+        id: customNotifComp
+
+        QtObject {
+            property string summary: ""
+            property string body: ""
+            property string appIcon: ""
+            property string appName: ""
+            property string image: ""
+            property var hints: ({})
+            property real expireTimeout: 0
+            property int urgency: NotificationUrgency.Normal
+            property bool resident: false
+            property bool hasActionIcons: false
+            property bool tracked: true
+            property list<var> actions: []
+
+            signal closed()
+
+            function dismiss(): void {
+                closed();
+            }
+        }
+    }
+
+    Component {
+        id: customHandleComp
+
+        QtObject {
+            property var _backer: null
+            property var _notif: null
+            property var _actions: []
+            property string body: ""
+
+            onBodyChanged: {
+                if (_backer && _backer.body !== body)
+                    _backer.body = body;
+            }
+
+            function close(): void {
+                if (_notif)
+                    _notif.dismiss();
+                if (_backer) {
+                    _backer.closed();
+                    _backer.destroy();
+                    _backer = null;
+                }
+                for (let i = 0; i < _actions.length; i++) {
+                    if (_actions[i])
+                        _actions[i].destroy();
+                }
+                _actions = [];
+                destroy();
             }
         }
     }
@@ -168,22 +177,22 @@ Singleton {
         // qmllint enable unresolved-type
         name: "clearNotifs"
         description: "Clear all notifications"
-        onPressed: root.clear()
+        onPressed: store.clear()
     }
 
     // qmllint disable unresolved-type
     CustomShortcut {
         // qmllint enable unresolved-type
         name: "toggleDnd"
-        description: "Toggle do not disturb"
+        description: "Toggle do not disturb mode"
         onPressed: {
             PersistentState.doNotDisturb = !PersistentState.doNotDisturb;
         }
     }
 
-    IpcHandler {
+    InternalIpc.Handler {
         function clear(): void {
-            root.clear();
+            store.clear();
         }
 
         function isDndEnabled(): bool {
@@ -203,11 +212,5 @@ Singleton {
         }
 
         target: "notifs"
-    }
-
-    Component {
-        id: notifComp
-
-        NotifData {}
     }
 }

@@ -20,8 +20,27 @@ PageBase {
             text: qsTr("Corner Rounding")
         }
 
-        StepperRow {
+        SliderRow {
             first: true
+            Layout.fillWidth: true
+            label: qsTr("Rounding scale")
+            valueLabel: Math.round(root.targetConfig.appearance.rounding.scale * 100) + "%"
+            value: Math.max(0, Math.min(1, root.targetConfig.appearance.rounding.scale / 1.50))
+            showReset: true
+            configNode: root.targetConfig.appearance.rounding
+            propertyName: "scale"
+            onMoved: v => {
+                root.targetConfig.appearance.rounding.scale = Math.max(0.0, Math.min(1.50, Math.round((v * 1.50) * 20) / 20));
+                root.targetConfig.save();
+            }
+            onReset: {
+                root.targetConfig.appearance.rounding.resetOption("scale");
+                root.targetConfig.save();
+            }
+        }
+
+        StepperRow {
+            Layout.topMargin: TokenConfig.appearance.spacing.extraSmall / 2 - parent.spacing
             Layout.fillWidth: true
             label: qsTr("Extra Small")
             value: TokenConfig.appearance.rounding.extraSmall
@@ -129,8 +148,27 @@ PageBase {
             text: qsTr("Layout Spacing")
         }
 
-        StepperRow {
+        SliderRow {
             first: true
+            Layout.fillWidth: true
+            label: qsTr("Spacing scale")
+            valueLabel: Math.round(root.targetConfig.appearance.spacing.scale * 100) + "%"
+            value: Math.max(0, Math.min(1, (root.targetConfig.appearance.spacing.scale - 0.50) / 1.00))
+            showReset: true
+            configNode: root.targetConfig.appearance.spacing
+            propertyName: "scale"
+            onMoved: v => {
+                root.targetConfig.appearance.spacing.scale = Math.max(0.50, Math.min(1.50, Math.round((0.50 + v * 1.00) * 20) / 20));
+                root.targetConfig.save();
+            }
+            onReset: {
+                root.targetConfig.appearance.spacing.resetOption("scale");
+                root.targetConfig.save();
+            }
+        }
+
+        StepperRow {
+            Layout.topMargin: TokenConfig.appearance.spacing.extraSmall / 2 - parent.spacing
             Layout.fillWidth: true
             label: qsTr("Extra Small")
             value: TokenConfig.appearance.spacing.extraSmall
@@ -238,8 +276,27 @@ PageBase {
             text: qsTr("Inner Padding")
         }
 
-        StepperRow {
+        SliderRow {
             first: true
+            Layout.fillWidth: true
+            label: qsTr("Padding scale")
+            valueLabel: Math.round(root.targetConfig.appearance.padding.scale * 100) + "%"
+            value: Math.max(0, Math.min(1, (root.targetConfig.appearance.padding.scale - 0.50) / 1.00))
+            showReset: true
+            configNode: root.targetConfig.appearance.padding
+            propertyName: "scale"
+            onMoved: v => {
+                root.targetConfig.appearance.padding.scale = Math.max(0.50, Math.min(1.50, Math.round((0.50 + v * 1.00) * 20) / 20));
+                root.targetConfig.save();
+            }
+            onReset: {
+                root.targetConfig.appearance.padding.resetOption("scale");
+                root.targetConfig.save();
+            }
+        }
+
+        StepperRow {
+            Layout.topMargin: TokenConfig.appearance.spacing.extraSmall / 2 - parent.spacing
             Layout.fillWidth: true
             label: qsTr("Extra Small")
             value: TokenConfig.appearance.padding.extraSmall

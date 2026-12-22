@@ -13,6 +13,7 @@ import qs.components.effects
 import qs.services
 import "components"
 import "lyrics"
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -34,7 +35,7 @@ Item {
     readonly property bool bgEnabled: Config.background.desktopLyrics.background.enabled
     readonly property bool blurEnabled: bgEnabled && Config.background.desktopLyrics.background.blur && !GameMode.enabled
     readonly property bool invertColors: Config.background.desktopLyrics.invertColors
-    readonly property bool useLightSet: Colours.light ? !invertColors : invertColors
+    readonly property bool useLightSet: (Colours.mode === Colours.Light) ? !invertColors : invertColors
     readonly property int alignment: Config.background.desktopLyrics.alignment
     readonly property bool autoHideFullscreen: Config.background.desktopLyrics.autoHideFullscreen
     readonly property bool autoHideTiled: Config.background.desktopLyrics.autoHideTiled
@@ -120,10 +121,10 @@ Item {
     }
 
     // --- Colors ---
-    readonly property color safePrimary: useLightSet ? Colours.palette.m3primaryContainer : Colours.palette.m3primary
-    readonly property color safeSecondary: useLightSet ? Colours.palette.m3secondaryContainer : Colours.palette.m3secondary
-    readonly property color safeTertiary: useLightSet ? Colours.palette.m3tertiaryContainer : Colours.palette.m3tertiary
-    readonly property color safeOnSurface: invertColors ? Colours.palette.m3inverseOnSurface : Colours.palette.m3onSurface
+    readonly property color safePrimary: useLightSet ? Colours.palette.primaryContainer : Colours.palette.primary
+    readonly property color safeSecondary: useLightSet ? Colours.palette.secondaryContainer : Colours.palette.secondary
+    readonly property color safeTertiary: useLightSet ? Colours.palette.tertiaryContainer : Colours.palette.tertiary
+    readonly property color safeOnSurface: invertColors ? Colours.palette.inverseOnSurface : Colours.palette.onSurface
 
     readonly property bool hasCustomActiveColor: String(lyricsOptions?.activeColor ?? "") !== ""
     readonly property color autoActiveColor: (stylePreset === "minimal" || stylePreset === "editorial") ? safeOnSurface : safePrimary
@@ -331,21 +332,21 @@ Item {
     function resolveRoleColor(key: string, fallback: color): color {
         switch (key) {
         case "primary":
-            return Colours.palette.m3primary;
+            return Colours.palette.primary;
         case "secondary":
-            return Colours.palette.m3secondary;
+            return Colours.palette.secondary;
         case "tertiary":
-            return Colours.palette.m3tertiary;
+            return Colours.palette.tertiary;
         case "onSurface":
-            return Colours.palette.m3onSurface;
+            return Colours.palette.onSurface;
         case "inverseSurface":
-            return Colours.palette.m3inverseSurface;
+            return Colours.palette.inverseSurface;
         case "primaryContainer":
-            return Colours.palette.m3primaryContainer;
+            return Colours.palette.primaryContainer;
         case "secondaryContainer":
-            return Colours.palette.m3secondaryContainer;
+            return Colours.palette.secondaryContainer;
         case "tertiaryContainer":
-            return Colours.palette.m3tertiaryContainer;
+            return Colours.palette.tertiaryContainer;
         default:
             return fallback;
         }
@@ -830,7 +831,7 @@ Item {
                     Layout.alignment: Qt.AlignHCenter
                     implicitWidth: shape.implicitSize + Tokens.padding.medium * 2 * root.lyricsScale
                     implicitHeight: shape.implicitSize + Tokens.padding.medium * 2 * root.lyricsScale
-                    color: Colours.palette.m3primaryContainer
+                    color: Colours.palette.primaryContainer
                     radius: Tokens.rounding.full
 
                     LoadingIndicator {
@@ -839,7 +840,7 @@ Item {
                         anchors.centerIn: loadingCircle
                         implicitSize: Math.round(Tokens.sizes.dashboard.mediaSectionWidth / 5 * root.lyricsScale)
                         containsIcon: true
-                        color: Colours.palette.m3primary
+                        color: Colours.palette.primary
                     }
                 }
 
@@ -873,7 +874,7 @@ Item {
                 radius: Tokens.rounding.large
                 color: WidgetMetrics.innerSurface
                 border.width: 1
-                border.color: Colours.palette.m3outlineVariant
+                border.color: Colours.palette.outlineVariant
 
                 RowLayout {
                     id: placeholderRow
@@ -884,13 +885,13 @@ Item {
                     MaterialIcon {
                         text: "lyrics"
                         fontStyle: Tokens.font.icon.small
-                        color: Colours.palette.m3primary
+                        color: Colours.palette.primary
                     }
 
                     StyledText {
                         text: qsTr("Desktop Lyrics · Right-click to customize")
                         font: Tokens.font.label.small
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                     }
                 }
             }

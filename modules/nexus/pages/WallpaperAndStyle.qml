@@ -7,9 +7,11 @@ import Caelestia
 import Caelestia.Components
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Multimedia
+import Caelestia.Scheme
 import qs.components
 import qs.components.controls
-import qs.components.images
+import qs.components.widgets
 import qs.services
 import qs.utils
 import qs.modules.nexus.common
@@ -25,6 +27,23 @@ PageBase {
         MenuItem { text: "CUDA" },
         MenuItem { text: "Vulkan" },
         MenuItem { text: "DRM" }
+    ]
+    readonly property list<MenuItem> islandModeItems: [
+        MenuItem {
+            property string value: "sections"
+
+            text: qsTr("Section islands")
+        },
+        MenuItem {
+            property string value: "widgets"
+
+            text: qsTr("Widget islands")
+        },
+        MenuItem {
+            property string value: "unified"
+
+            text: qsTr("Unified bar")
+        }
     ]
     readonly property list<string> hwDecoderValues: ["auto", "none", "vaapi", "vdpau", "cuda", "vulkan", "drm"]
     readonly property var hwDecoderIndexMap: ({
@@ -59,7 +78,7 @@ PageBase {
                 return Math.min(Math.round(cWidth * 0.4), cWidth / screen.width * screen.height);
             }
 
-            color: Colours.tPalette.m3surfaceContainer
+            color: Colours.tPalette.surfaceContainer
             radius: Tokens.rounding.large
 
             Loader {
@@ -73,14 +92,14 @@ PageBase {
                     MaterialIcon {
                         Layout.alignment: Qt.AlignHCenter
                         text: "hide_image"
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         fontStyle: Tokens.font.icon.extraLarge
                     }
 
                     StyledText {
                         Layout.alignment: Qt.AlignHCenter
                         text: Tr.tr("Wallpaper disabled")
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         font: Tokens.font.body.large
                     }
                 }
@@ -114,7 +133,7 @@ PageBase {
                         implicitWidth: wallLoadingIndicator.implicitSize + Tokens.padding.largeIncreased * 2
                         implicitHeight: wallLoadingIndicator.implicitSize + Tokens.padding.largeIncreased * 2
 
-                        color: Colours.palette.m3primaryContainer
+                        color: Colours.palette.primaryContainer
                         radius: Tokens.rounding.full
 
                         LoadingIndicator {
@@ -138,28 +157,29 @@ PageBase {
 
                     interval: 100
                     onTriggered: {
-                        if (wallImg.status !== Image.Ready)
+                        if (!wallImg.ready)
                             wallIndicatorLoader.opacity = 1;
                     }
                 }
 
-                FadeImage {
+                Visual {
                     id: wallImg
 
                     anchors.fill: parent
-                    source: Wallpapers.getThumbnailPath(Wallpapers.current)
-                    sourceSize: {
-                        const dpr = (QsWindow.window as QsWindow)?.devicePixelRatio ?? 1;
-                        return Qt.size(Math.max(1, Math.round(wallWrapper.implicitWidth * dpr)), Math.max(1, Math.round(wallWrapper.implicitHeight * dpr)));
+                    playing: false
+                    source: WallpaperBridge.getVisualPath(WallpaperBridge.current).split(/[?#]/)[0]
+
+                    onSourceChanged: {
+                        if (!ready)
+                            wallLoadDebounceTimer.restart();
+                        else {
+                            wallLoadDebounceTimer.stop();
+                            wallIndicatorLoader.opacity = 0;
+                        }
                     }
-                    preventInit: wallIndicatorLoader.opacity > 0
-                    fadeOutAnim: Anim.DefaultEffects
-                    fadeInAnim: Anim.SlowEffects
 
-                    onSourceChanged: wallLoadDebounceTimer.restart()
-
-                    onStatusChanged: {
-                        if (status === Image.Ready) {
+                    onReadyChanged: {
+                        if (ready) {
                             wallLoadDebounceTimer.stop();
                             wallIndicatorLoader.opacity = 0;
                         }
@@ -195,7 +215,7 @@ PageBase {
                     if (bgWin && bgWin.wallpaperLoader && bgWin.wallpaperLoader.item && bgWin.wallpaperLoader.item.current) {
                         const path = Paths.home + "/Downloads/recolored_wallpaper.png";
                         CUtils.saveItem(bgWin.wallpaperLoader.item.current, "file://" + path, function() {
-                            Notifs.sendToast("Wallpaper Saved", "Saved to ~/Downloads/recolored_wallpaper.png", "image", null, null);
+                            Toaster.toast(qsTr("Wallpaper Saved"), qsTr("Saved to ~/Downloads/recolored_wallpaper.png"), "image");
                         });
                     }
                 }
@@ -300,8 +320,8 @@ PageBase {
 
             last: true
             text: qsTr("Animate wallpaper transitions")
-            checked: Wallpapers.enableAnimation
-            onToggled: Wallpapers.enableAnimation = checked
+            checked: WallpaperBridge.enableAnimation
+            onToggled: WallpaperBridge.enableAnimation = checked
         }
 
         SectionHeader {
@@ -317,25 +337,94 @@ PageBase {
             onToggled: GlobalConfig.appearance.pitchBlack = checked
         }
 
+        SliderRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            Layout.fillWidth: true
+            label: qsTr("UI scale")
+            valueLabel: Math.round(root.targetConfig.appearance.scale * 100) + "%"
+            value: Math.max(0, Math.min(1, (root.targetConfig.appearance.scale - 0.70) / 0.60))
+            showReset: true
+            configNode: root.targetConfig.appearance
+            propertyName: "scale"
+            onMoved: v => {
+                root.targetConfig.appearance.scale = Math.max(0.70, Math.min(1.30, Math.round((0.70 + v * 0.60) * 20) / 20));
+                root.targetConfig.save();
+            }
+            onReset: {
+                root.targetConfig.appearance.resetOption("scale");
+                root.targetConfig.save();
+            }
+        }
+
         ToggleRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             Layout.fillWidth: true
             text: qsTr("Islands")
-            subtext: qsTr("Everything appears as its own floating widget (Very Experimental)")
+            subtext: qsTr("Float the taskbar, notch, and drawers as separate rounded islands")
             checked: GlobalConfig.appearance.islands
             onToggled: GlobalConfig.appearance.islands = checked
         }
 
-        // Shell-wide UI scale (the DPI-style knob). It multiplies every size, spacing, padding,
-        // rounding and font token, so small displays can shrink the whole shell instead of only
-        // some panels. Range 70% - 120%, snapped to 5% steps.
-        SliderRow {
+        SelectRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             Layout.fillWidth: true
-            label: qsTr("Shell scale")
-            value: (Config.appearance.scale - 0.7) / 0.5
-            valueLabel: Math.round(Config.appearance.scale * 100) + "%"
-            onMoved: v => GlobalConfig.appearance.scale = Math.round((0.7 + v * 0.5) * 20) / 20
+            label: qsTr("Island bar layout")
+            subtext: qsTr("Unified bar pill, start/center/end sections, or individual widget pills")
+            enabled: GlobalConfig.appearance.islands
+            menuItems: root.islandModeItems
+            active: {
+                for (let i = 0; i < root.islandModeItems.length; i++) {
+                    if (root.islandModeItems[i].value === GlobalConfig.appearance.islandMode)
+                        return root.islandModeItems[i];
+                }
+                return root.islandModeItems[0];
+            }
+            onSelected: item => GlobalConfig.appearance.islandMode = item.value
+        }
+
+        StepperRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            Layout.fillWidth: true
+            label: qsTr("Island edge gap")
+            subtext: qsTr("Distance from screen edges and between floating drawers (px)")
+            enabled: GlobalConfig.appearance.islands
+            value: GlobalConfig.appearance.islandGap
+            from: 0
+            to: 28
+            stepSize: 1
+            showReset: true
+            onMoved: v => GlobalConfig.appearance.islandGap = Math.round(v)
+            onReset: GlobalConfig.appearance.resetOption("islandGap")
+        }
+
+        StepperRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            Layout.fillWidth: true
+            label: qsTr("Island bar padding")
+            subtext: qsTr("Inner padding around widgets inside bar islands (px)")
+            enabled: GlobalConfig.appearance.islands
+            value: GlobalConfig.appearance.islandBarPadding
+            from: 0
+            to: 16
+            stepSize: 1
+            showReset: true
+            onMoved: v => GlobalConfig.appearance.islandBarPadding = Math.round(v)
+            onReset: GlobalConfig.appearance.resetOption("islandBarPadding")
+        }
+
+        StepperRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            Layout.fillWidth: true
+            label: qsTr("Widget island gap")
+            subtext: qsTr("Spacing between individual widget pills (px)")
+            enabled: GlobalConfig.appearance.islands && GlobalConfig.appearance.islandMode === "widgets"
+            value: GlobalConfig.appearance.islandWidgetGap
+            from: 2
+            to: 20
+            stepSize: 1
+            showReset: true
+            onMoved: v => GlobalConfig.appearance.islandWidgetGap = Math.round(v)
+            onReset: GlobalConfig.appearance.resetOption("islandWidgetGap")
         }
 
         ToggleRow {
@@ -351,31 +440,41 @@ PageBase {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             Layout.fillWidth: true
             text: qsTr("Transparency")
-            checked: Colours.transparency.enabled
+            checked: Tokens.transparency.enabled
             onToggled: {
                 GlobalConfig.appearance.transparency.enabled = checked;
                 GlobalConfig.utilities.toasts.transparency = checked;
             }
         }
 
+        ToggleRow {
+            Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
+            Layout.fillWidth: true
+            text: Tr.tr("Blur")
+            subtext: Tr.tr("Blur shell surfaces")
+            disabled: !Tokens.transparency.enabled
+            checked: Tokens.transparency.blurEnabled
+            onToggled: GlobalConfig.appearance.transparency.blurEnabled = checked
+        }
+
         SliderRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             Layout.fillWidth: true
             label: qsTr("Base transparency level")
-            value: Colours.transparency.base
+            value: Tokens.transparency.base
             valueLabel: Math.round(value * 100) + "%"
             onMoved: v => GlobalConfig.appearance.transparency.base = v
-            enabled: Colours.transparency.enabled
+            enabled: Tokens.transparency.enabled
         }
 
         SliderRow {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             Layout.fillWidth: true
             label: qsTr("Layer transparency level")
-            value: Colours.transparency.layers
+            value: Tokens.transparency.layers
             valueLabel: Math.round(value * 100) + "%"
             onMoved: v => GlobalConfig.appearance.transparency.layers = v
-            enabled: Colours.transparency.enabled
+            enabled: Tokens.transparency.enabled
         }
 
 
@@ -383,8 +482,8 @@ PageBase {
             Layout.topMargin: Tokens.spacing.extraSmall / 2 - parent.spacing
             Layout.fillWidth: true
             text: Tr.tr("Dark theme")
-            checked: !Colours.light
-            onToggled: Colours.setMode(checked ? "dark" : "light")
+            checked: Colours.mode === ColoursImpl.Dark
+            onToggled: Colours.setMode(checked ? ColoursImpl.Dark : ColoursImpl.Light)
         }
 
         NavRow {

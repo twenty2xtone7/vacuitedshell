@@ -10,6 +10,7 @@ import qs.components.controls
 import qs.services
 import qs.modules.launcher.items
 import qs.modules.launcher.services
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -263,7 +264,7 @@ Item {
                     highlight: StyledRect {
                         visible: listView.currentItem !== null
                         radius: Tokens.rounding.large
-                        color: Colours.palette.m3onSurface
+                        color: Colours.palette.onSurface
                         opacity: 0.08
 
                         y: listView.currentItem?.y ?? 0
@@ -304,7 +305,7 @@ Item {
                                 return "manage_search";
                             return "content_paste";
                         }
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         fontStyle: Tokens.font.icon.extraLarge
                     }
 
@@ -322,7 +323,7 @@ Item {
                                 return qsTr("No matching entries");
                             return qsTr("Clipboard is empty");
                         }
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         font: Tokens.font.body.builders.medium.weight(Font.Medium).build()
                         wrapMode: Text.WordWrap
                     }
@@ -339,7 +340,7 @@ Item {
                                 return qsTr("Try another search term or switch filter");
                             return qsTr("Copy text or images to see them here");
                         }
-                        color: Colours.palette.m3outline
+                        color: Colours.palette.outline
                         font: Tokens.font.body.small
                         wrapMode: Text.WordWrap
                     }
@@ -399,7 +400,7 @@ Item {
                                     StateLayer {
                                         anchors.fill: parent
                                         radius: root.Tokens.rounding.medium
-                                        color: tab.current ? Colours.palette.m3primary : Colours.palette.m3onSurface
+                                        color: tab.current ? Colours.palette.primary : Colours.palette.onSurface
                                         onClicked: root.setFilter(tab.modelData.id)
                                     }
                                 }
@@ -412,7 +413,7 @@ Item {
 
                                     StyledText {
                                         text: tab.modelData.label
-                                        color: tab.current ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                                        color: tab.current ? Colours.palette.primary : Colours.palette.onSurfaceVariant
                                         font: root.Tokens.font.label.large
                                     }
 
@@ -420,7 +421,7 @@ Item {
                                         visible: tab.badgeCount > 0
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: String(tab.badgeCount)
-                                        color: tab.current ? Qt.alpha(Colours.palette.m3primary, 0.78) : Colours.palette.m3outline
+                                        color: tab.current ? Qt.alpha(Colours.palette.primary, 0.78) : Colours.palette.outline
                                         font: root.Tokens.font.label.small
                                     }
                                 }
@@ -446,7 +447,7 @@ Item {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             implicitHeight: parent.implicitHeight * 2
-                            color: Colours.palette.m3primary
+                            color: Colours.palette.primary
                             radius: Tokens.rounding.full
                         }
 
@@ -480,9 +481,9 @@ Item {
                     padding: Tokens.padding.extraSmall + 1
                     checkedRadius: Tokens.rounding.small
                     inactiveColour: "transparent"
-                    inactiveOnColour: Colours.palette.m3onSurfaceVariant
-                    activeColour: Colours.palette.m3errorContainer
-                    activeOnColour: Colours.palette.m3onErrorContainer
+                    inactiveOnColour: Colours.palette.onSurfaceVariant
+                    activeColour: Colours.palette.errorContainer
+                    activeOnColour: Colours.palette.onErrorContainer
                     onClicked: {
                         if (!root.confirmClear) {
                             root.confirmClear = true;

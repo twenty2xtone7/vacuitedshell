@@ -4,6 +4,7 @@ import Caelestia.Config
 import qs.components
 import qs.services
 import qs.modules.nexus.common
+import Caelestia.Scheme
 
 PageBase {
     id: root
@@ -18,21 +19,21 @@ PageBase {
         MaterialIcon {
             Layout.alignment: Qt.AlignHCenter
             text: "handyman"
-            color: Colours.palette.m3outlineVariant
+            color: Colours.palette.outlineVariant
             fontStyle: Tokens.font.icon.extraLarge
         }
 
         StyledText {
             Layout.alignment: Qt.AlignHCenter
             text: qsTr("Page under construction")
-            color: Colours.palette.m3outlineVariant
+            color: Colours.palette.outlineVariant
             font: Tokens.font.title.large
         }
 
         StyledText {
             Layout.alignment: Qt.AlignHCenter
             text: qsTr("This page will be available in a future update.")
-            color: Colours.palette.m3outlineVariant
+            color: Colours.palette.outlineVariant
             font: Tokens.font.body.large
         }
     }

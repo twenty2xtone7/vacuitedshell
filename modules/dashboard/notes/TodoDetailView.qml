@@ -10,6 +10,7 @@ import qs.components.controls
 import qs.components.effects
 import qs.services
 import Quickshell
+import Caelestia.Scheme
 
 Item {
     id: root
@@ -211,8 +212,8 @@ Item {
 
                     shape: isChecked ? root.taskShape : MaterialShape.Square
 
-                    color: isChecked ? Colours.palette.m3primary : "transparent"
-                    strokeColor: isChecked ? Colours.palette.m3primary : (detailCheckMouse.containsMouse ? Colours.palette.m3primary : Colours.palette.m3outline)
+                    color: isChecked ? Colours.palette.primary : "transparent"
+                    strokeColor: isChecked ? Colours.palette.primary : (detailCheckMouse.containsMouse ? Colours.palette.primary : Colours.palette.outline)
                     strokeWidth: isChecked ? 0 : 1.5
 
                     scale: detailCheckMouse.pressed ? 0.88 : (detailCheckMouse.containsMouse ? 1.08 : 1.0)
@@ -236,7 +237,7 @@ Item {
                         anchors.centerIn: parent
                         text: "check"
                         fontStyle: Tokens.font.icon.small
-                        color: Colours.palette.m3onPrimary
+                        color: Colours.palette.onPrimary
                         visible: opacity > 0
                         opacity: detailCheckShape.isChecked ? 1 : 0
                         scale: detailCheckShape.isChecked ? 1.0 : 0.4
@@ -260,7 +261,7 @@ Item {
                       ? (root.localRepeating ? NotesStore.getResettingTimeText() : qsTr("Trash Item"))
                       : (root.localDone ? qsTr("Completed") : qsTr("Task Details"))
                 font: Tokens.font.title.small
-                color: (root.isTrashed || root.localDone) ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3onSurface
+                color: (root.isTrashed || root.localDone) ? Colours.palette.onSurfaceVariant : Colours.palette.onSurface
             }
 
             // Restore button (visible when viewing an item from trash)
@@ -270,10 +271,10 @@ Item {
                 type: ButtonBase.Tonal
                 Layout.preferredWidth: 32
                 Layout.preferredHeight: 32
-                activeColour: Colours.palette.m3secondary
-                inactiveColour: Colours.palette.m3secondaryContainer
-                activeOnColour: Colours.palette.m3onSecondary
-                inactiveOnColour: Colours.palette.m3onSecondaryContainer
+                activeColour: Colours.palette.secondary
+                inactiveColour: Colours.palette.secondaryContainer
+                activeOnColour: Colours.palette.onSecondary
+                inactiveOnColour: Colours.palette.onSecondaryContainer
                 onClicked: {
                     if (root.activeTodo) {
                         NotesStore.restoreTodo(root.activeTodo.id);
@@ -287,10 +288,10 @@ Item {
                 type: root.confirmDelete ? ButtonBase.Filled : ButtonBase.Tonal
                 Layout.preferredWidth: 32
                 Layout.preferredHeight: 32
-                activeColour: root.confirmDelete ? Colours.palette.m3error : Colours.palette.m3secondary
-                inactiveColour: root.confirmDelete ? Colours.palette.m3error : Colours.palette.m3secondaryContainer
-                activeOnColour: root.confirmDelete ? Colours.palette.m3onError : Colours.palette.m3onSecondary
-                inactiveOnColour: root.confirmDelete ? Colours.palette.m3onError : Colours.palette.m3onSecondaryContainer
+                activeColour: root.confirmDelete ? Colours.palette.error : Colours.palette.secondary
+                inactiveColour: root.confirmDelete ? Colours.palette.error : Colours.palette.secondaryContainer
+                activeOnColour: root.confirmDelete ? Colours.palette.onError : Colours.palette.onSecondary
+                inactiveOnColour: root.confirmDelete ? Colours.palette.onError : Colours.palette.onSecondaryContainer
                 onClicked: {
                     if (!root.confirmDelete) {
                         root.confirmDelete = true;
@@ -311,7 +312,7 @@ Item {
         StyledRect {
             Layout.fillWidth: true
             implicitHeight: 1
-            color: Colours.palette.m3outlineVariant
+            color: Colours.palette.outlineVariant
             opacity: 0.5
         }
 
@@ -323,13 +324,13 @@ Item {
             MaterialIcon {
                 text: root.localRepeating ? "repeat" : "event"
                 fontStyle: Tokens.font.icon.small
-                color: root.localRepeating ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
+                color: root.localRepeating ? Colours.palette.tertiary : Colours.palette.onSurfaceVariant
             }
 
             StyledText {
                 text: root.localRepeating ? qsTr("Repeat:") : qsTr("Due:")
                 font: Tokens.font.label.medium
-                color: root.localRepeating ? Colours.palette.m3tertiary : Colours.palette.m3onSurfaceVariant
+                color: root.localRepeating ? Colours.palette.tertiary : Colours.palette.onSurfaceVariant
             }
 
 
@@ -340,12 +341,12 @@ Item {
                 implicitHeight: 20
                 implicitWidth: currentDueText.implicitWidth + 12
                 color: {
-                    if (!root.currentDuePill) return Colours.palette.m3surfaceContainerHighest;
+                    if (!root.currentDuePill) return Colours.palette.surfaceContainerHighest;
                     switch (root.currentDuePill.status) {
-                        case "overdue": return Colours.palette.m3error;
-                        case "today": return Colours.palette.m3tertiary;
-                        case "tomorrow": return Colours.palette.m3secondary;
-                        default: return Colours.palette.m3surfaceContainerHighest;
+                        case "overdue": return Colours.palette.error;
+                        case "today": return Colours.palette.tertiary;
+                        case "tomorrow": return Colours.palette.secondary;
+                        default: return Colours.palette.surfaceContainerHighest;
                     }
                 }
 
@@ -355,12 +356,12 @@ Item {
                     text: root.currentDuePill ? root.currentDuePill.label : ""
                     font: Tokens.font.label.small
                     color: {
-                        if (!root.currentDuePill) return Colours.palette.m3onSurfaceVariant;
+                        if (!root.currentDuePill) return Colours.palette.onSurfaceVariant;
                         switch (root.currentDuePill.status) {
-                            case "overdue": return Colours.palette.m3onError;
-                            case "today": return Colours.palette.m3onTertiary;
-                            case "tomorrow": return Colours.palette.m3onSecondary;
-                            default: return Colours.palette.m3onSurfaceVariant;
+                            case "overdue": return Colours.palette.onError;
+                            case "today": return Colours.palette.onTertiary;
+                            case "tomorrow": return Colours.palette.onSecondary;
+                            default: return Colours.palette.onSurfaceVariant;
                         }
                     }
                 }
@@ -412,7 +413,7 @@ Item {
                 radius: Tokens.rounding.full
                 implicitHeight: 20
                 implicitWidth: streakDetailRow.implicitWidth + 12
-                color: Colours.palette.m3tertiaryContainer
+                color: Colours.palette.tertiaryContainer
 
                 HoverHandler {
                     id: streakDetailHover
@@ -428,15 +429,15 @@ Item {
                         Layout.alignment: Qt.AlignVCenter
                         implicitWidth: 18
                         implicitHeight: 18
-                        outerColor: Colours.palette.m3onTertiaryContainer
-                        innerColor: Colours.palette.m3tertiaryContainer
+                        outerColor: Colours.palette.onTertiaryContainer
+                        innerColor: Colours.palette.tertiaryContainer
                         autoplay: streakDetailHover.hovered
                     }
 
                     StyledText {
                         text: String(NotesStore.getStreak(root.activeTodo ? root.activeTodo.id : ""))
                         font: Tokens.font.label.small
-                        color: Colours.palette.m3onTertiaryContainer
+                        color: Colours.palette.onTertiaryContainer
                     }
                 }
             }
@@ -450,9 +451,9 @@ Item {
                 implicitWidth: charCountText.implicitWidth + 14
                 color: {
                     const len = todoTextArea ? todoTextArea.length : (root.localTitle ? root.localTitle.length : 0);
-                    if (len >= root.maxTitleLength) return Qt.alpha(Colours.palette.m3error, 0.22);
-                    if (len >= root.maxTitleLength - 30) return Qt.alpha(Colours.palette.m3tertiary, 0.22);
-                    return Colours.palette.m3surfaceContainerHigh;
+                    if (len >= root.maxTitleLength) return Qt.alpha(Colours.palette.error, 0.22);
+                    if (len >= root.maxTitleLength - 30) return Qt.alpha(Colours.palette.tertiary, 0.22);
+                    return Colours.palette.surfaceContainerHigh;
                 }
 
                 Behavior on color {
@@ -466,9 +467,9 @@ Item {
                     font: Tokens.font.label.small
                     color: {
                         const len = todoTextArea ? todoTextArea.length : (root.localTitle ? root.localTitle.length : 0);
-                        if (len >= root.maxTitleLength) return Colours.palette.m3error;
-                        if (len >= root.maxTitleLength - 30) return Colours.palette.m3tertiary;
-                        return Colours.palette.m3onSurfaceVariant;
+                        if (len >= root.maxTitleLength) return Colours.palette.error;
+                        if (len >= root.maxTitleLength - 30) return Colours.palette.tertiary;
+                        return Colours.palette.onSurfaceVariant;
                     }
 
                     Behavior on color {
@@ -482,7 +483,7 @@ Item {
         StyledRect {
             Layout.fillWidth: true
             implicitHeight: 1
-            color: Colours.palette.m3outlineVariant
+            color: Colours.palette.outlineVariant
             opacity: 0.35
         }
 
@@ -583,9 +584,9 @@ Item {
                     enabled: !root.calendarOpen
                     text: root.localTitle
                     placeholderText: qsTr("Task description…")
-                    placeholderTextColor: Colours.palette.m3onSurfaceVariant
+                    placeholderTextColor: Colours.palette.onSurfaceVariant
                     font: Tokens.font.body.medium
-                    color: root.localDone ? Colours.palette.m3onSurfaceVariant : Colours.palette.m3onSurface
+                    color: root.localDone ? Colours.palette.onSurfaceVariant : Colours.palette.onSurface
                     wrapMode: TextEdit.Wrap
                     background: null
                     padding: 0

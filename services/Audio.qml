@@ -3,7 +3,6 @@ pragma Singleton
 import QtQuick
 import QtMultimedia
 import Quickshell
-import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Caelestia
 import Caelestia.Config
@@ -273,7 +272,7 @@ Singleton {
         id: beatTracker
     }
 
-    IpcHandler {
+    InternalIpc.Handler {
         function cycleOutput(): void {
             root.cycleNextAudioOutput();
         }
@@ -380,5 +379,18 @@ Singleton {
         name: "volumeDown"
         description: "Decrease volume"
         onPressed: root.decrementVolume()
+    }
+
+    Connections {
+        target: Recorder
+        property bool wasRunning: Recorder.running
+
+        function onRunningChanged(): void {
+            if (Recorder.running && !wasRunning)
+                root.playVideoRecord();
+            else if (!Recorder.running && wasRunning)
+                root.playVideoStop();
+            wasRunning = Recorder.running;
+        }
     }
 }

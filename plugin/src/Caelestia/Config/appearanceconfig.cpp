@@ -1,6 +1,7 @@
 #include "appearanceconfig.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 #include "tokens.hpp"
 
@@ -8,14 +9,8 @@ namespace caelestia::shell::config {
 
 namespace {
 
-// Shell-wide scale, read from the owning AppearanceConfig and clamped so a bad value cannot
-// collapse the desktop.
-qreal shellScaleOf(const QObject* node) {
-    const auto* config = qobject_cast<const AppearanceConfig*>(node->parent());
-    if (!config)
-        return 1;
-
-    return std::clamp<qreal>(config->scale(), 0.5, 1.5);
+int scaledPositive(int raw, qreal eff) {
+    return (raw > 0 && eff > 0) ? std::max(1, static_cast<int>(std::lround(raw * eff))) : 0;
 }
 
 // Helper: connect all changed signals from a token object to a single valuesChanged signal,
@@ -43,36 +38,52 @@ void AppearanceRounding::bindTokens(RoundingTokens* tokens) {
     connectTokenSignals(tokens, this);
 }
 
+void AppearanceRounding::setParentScale(qreal scale) {
+    const qreal clamped = std::clamp(scale, 0.5, 2.0);
+    if (qFuzzyCompare(m_parentScale, clamped))
+        return;
+    m_parentScale = clamped;
+    emit valuesChanged();
+}
+
 int AppearanceRounding::extraSmall() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraSmall() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? static_cast<int>(std::lround(m_tokens->extraSmall() * eff)) : 0;
 }
 
 int AppearanceRounding::small() const {
-    return m_tokens ? static_cast<int>(m_tokens->small() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? static_cast<int>(std::lround(m_tokens->small() * eff)) : 0;
 }
 
 int AppearanceRounding::medium() const {
-    return m_tokens ? static_cast<int>(m_tokens->medium() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? static_cast<int>(std::lround(m_tokens->medium() * eff)) : 0;
 }
 
 int AppearanceRounding::large() const {
-    return m_tokens ? static_cast<int>(m_tokens->large() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? static_cast<int>(std::lround(m_tokens->large() * eff)) : 0;
 }
 
 int AppearanceRounding::largeIncreased() const {
-    return m_tokens ? static_cast<int>(m_tokens->largeIncreased() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? static_cast<int>(std::lround(m_tokens->largeIncreased() * eff)) : 0;
 }
 
 int AppearanceRounding::extraLarge() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraLarge() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? static_cast<int>(std::lround(m_tokens->extraLarge() * eff)) : 0;
 }
 
 int AppearanceRounding::extraLargeIncreased() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraLargeIncreased() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? static_cast<int>(std::lround(m_tokens->extraLargeIncreased() * eff)) : 0;
 }
 
 int AppearanceRounding::extraExtraLarge() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraExtraLarge() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? static_cast<int>(std::lround(m_tokens->extraExtraLarge() * eff)) : 0;
 }
 
 int AppearanceRounding::full() const {
@@ -86,36 +97,52 @@ void AppearanceSpacing::bindTokens(SpacingTokens* tokens) {
     connectTokenSignals(tokens, this);
 }
 
+void AppearanceSpacing::setParentScale(qreal scale) {
+    const qreal clamped = std::clamp(scale, 0.5, 2.0);
+    if (qFuzzyCompare(m_parentScale, clamped))
+        return;
+    m_parentScale = clamped;
+    emit valuesChanged();
+}
+
 int AppearanceSpacing::extraSmall() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraSmall() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? scaledPositive(m_tokens->extraSmall(), eff) : 0;
 }
 
 int AppearanceSpacing::small() const {
-    return m_tokens ? static_cast<int>(m_tokens->small() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? scaledPositive(m_tokens->small(), eff) : 0;
 }
 
 int AppearanceSpacing::medium() const {
-    return m_tokens ? static_cast<int>(m_tokens->medium() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? scaledPositive(m_tokens->medium(), eff) : 0;
 }
 
 int AppearanceSpacing::large() const {
-    return m_tokens ? static_cast<int>(m_tokens->large() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? scaledPositive(m_tokens->large(), eff) : 0;
 }
 
 int AppearanceSpacing::largeIncreased() const {
-    return m_tokens ? static_cast<int>(m_tokens->largeIncreased() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? scaledPositive(m_tokens->largeIncreased(), eff) : 0;
 }
 
 int AppearanceSpacing::extraLarge() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraLarge() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? scaledPositive(m_tokens->extraLarge(), eff) : 0;
 }
 
 int AppearanceSpacing::extraLargeIncreased() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraLargeIncreased() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? scaledPositive(m_tokens->extraLargeIncreased(), eff) : 0;
 }
 
 int AppearanceSpacing::extraExtraLarge() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraExtraLarge() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? scaledPositive(m_tokens->extraExtraLarge(), eff) : 0;
 }
 
 // AppearancePadding
@@ -125,36 +152,52 @@ void AppearancePadding::bindTokens(PaddingTokens* tokens) {
     connectTokenSignals(tokens, this);
 }
 
+void AppearancePadding::setParentScale(qreal scale) {
+    const qreal clamped = std::clamp(scale, 0.5, 2.0);
+    if (qFuzzyCompare(m_parentScale, clamped))
+        return;
+    m_parentScale = clamped;
+    emit valuesChanged();
+}
+
 int AppearancePadding::extraSmall() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraSmall() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? scaledPositive(m_tokens->extraSmall(), eff) : 0;
 }
 
 int AppearancePadding::small() const {
-    return m_tokens ? static_cast<int>(m_tokens->small() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? scaledPositive(m_tokens->small(), eff) : 0;
 }
 
 int AppearancePadding::medium() const {
-    return m_tokens ? static_cast<int>(m_tokens->medium() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? scaledPositive(m_tokens->medium(), eff) : 0;
 }
 
 int AppearancePadding::large() const {
-    return m_tokens ? static_cast<int>(m_tokens->large() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? scaledPositive(m_tokens->large(), eff) : 0;
 }
 
 int AppearancePadding::largeIncreased() const {
-    return m_tokens ? static_cast<int>(m_tokens->largeIncreased() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? scaledPositive(m_tokens->largeIncreased(), eff) : 0;
 }
 
 int AppearancePadding::extraLarge() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraLarge() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? scaledPositive(m_tokens->extraLarge(), eff) : 0;
 }
 
 int AppearancePadding::extraLargeIncreased() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraLargeIncreased() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? scaledPositive(m_tokens->extraLargeIncreased(), eff) : 0;
 }
 
 int AppearancePadding::extraExtraLarge() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraExtraLarge() * m_scale * shellScaleOf(this)) : 0;
+    const qreal eff = std::clamp(m_parentScale, 0.5, 2.0) * m_scale;
+    return m_tokens ? scaledPositive(m_tokens->extraExtraLarge(), eff) : 0;
 }
 
 // AnimDurations
@@ -165,43 +208,43 @@ void AnimDurations::bindTokens(AnimDurationTokens* tokens) {
 }
 
 int AnimDurations::small() const {
-    return m_tokens ? static_cast<int>(m_tokens->small() * m_scale * shellScaleOf(this)) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->small() * m_scale) : 0;
 }
 
 int AnimDurations::normal() const {
-    return m_tokens ? static_cast<int>(m_tokens->normal() * m_scale * shellScaleOf(this)) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->normal() * m_scale) : 0;
 }
 
 int AnimDurations::large() const {
-    return m_tokens ? static_cast<int>(m_tokens->large() * m_scale * shellScaleOf(this)) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->large() * m_scale) : 0;
 }
 
 int AnimDurations::extraLarge() const {
-    return m_tokens ? static_cast<int>(m_tokens->extraLarge() * m_scale * shellScaleOf(this)) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->extraLarge() * m_scale) : 0;
 }
 
 int AnimDurations::expressiveFastSpatial() const {
-    return m_tokens ? static_cast<int>(m_tokens->expressiveFastSpatial() * m_scale * shellScaleOf(this)) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->expressiveFastSpatial() * m_scale) : 0;
 }
 
 int AnimDurations::expressiveDefaultSpatial() const {
-    return m_tokens ? static_cast<int>(m_tokens->expressiveDefaultSpatial() * m_scale * shellScaleOf(this)) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->expressiveDefaultSpatial() * m_scale) : 0;
 }
 
 int AnimDurations::expressiveSlowSpatial() const {
-    return m_tokens ? static_cast<int>(m_tokens->expressiveSlowSpatial() * m_scale * shellScaleOf(this)) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->expressiveSlowSpatial() * m_scale) : 0;
 }
 
 int AnimDurations::expressiveFastEffects() const {
-    return m_tokens ? static_cast<int>(m_tokens->expressiveFastEffects() * m_scale * shellScaleOf(this)) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->expressiveFastEffects() * m_scale) : 0;
 }
 
 int AnimDurations::expressiveDefaultEffects() const {
-    return m_tokens ? static_cast<int>(m_tokens->expressiveDefaultEffects() * m_scale * shellScaleOf(this)) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->expressiveDefaultEffects() * m_scale) : 0;
 }
 
 int AnimDurations::expressiveSlowEffects() const {
-    return m_tokens ? static_cast<int>(m_tokens->expressiveSlowEffects() * m_scale * shellScaleOf(this)) : 0;
+    return m_tokens ? static_cast<int>(m_tokens->expressiveSlowEffects() * m_scale) : 0;
 }
 
 } // namespace caelestia::shell::config

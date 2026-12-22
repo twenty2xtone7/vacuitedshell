@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Caelestia.Blobs
 import Caelestia.Config
 import Caelestia.I18n
+import Caelestia.Scheme
 import Caelestia.Services
 import qs.components
 import qs.services
@@ -52,7 +53,7 @@ Item {
     BlobGroup {
         id: blobGroup
 
-        color: Colours.palette.m3surfaceContainerHighest
+        color: Colours.palette.surfaceContainerHighest
         smoothing: root.Tokens.rounding.medium
         cornerFill: false
 
@@ -198,7 +199,7 @@ Item {
                         Layout.fillWidth: true
                         text: qsTr("Lyrics source")
                         font: Tokens.font.label.builders.small.weight(Font.DemiBold).build()
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         elide: Text.ElideRight
                         animate: true
                     }
@@ -219,9 +220,9 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: Math.max(32, autoTextCol.implicitHeight + Tokens.padding.extraSmall + 2)
                     radius: Tokens.rounding.medium
-                    color: !Lyrics.manualSource ? Colours.palette.m3secondaryContainer : "transparent"
+                    color: !Lyrics.manualSource ? Colours.palette.secondaryContainer : "transparent"
                     border.width: !Lyrics.manualSource ? 1 : 0
-                    border.color: Colours.palette.m3secondary
+                    border.color: Colours.palette.secondary
 
                     RowLayout {
                         anchors.fill: parent
@@ -232,7 +233,7 @@ Item {
                         MaterialIcon {
                             text: "auto_awesome"
                             fontStyle: Tokens.font.icon.small
-                            color: !Lyrics.manualSource ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
+                            color: !Lyrics.manualSource ? Colours.palette.onSecondaryContainer : Colours.palette.onSurfaceVariant
                         }
 
                         ColumnLayout {
@@ -245,7 +246,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: qsTr("Automatic")
                                 font: Tokens.font.label.builders.small.weight(!Lyrics.manualSource ? Font.Bold : Font.Medium).build()
-                                color: !Lyrics.manualSource ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurface
+                                color: !Lyrics.manualSource ? Colours.palette.onSecondaryContainer : Colours.palette.onSurface
                                 elide: Text.ElideRight
                             }
 
@@ -256,7 +257,7 @@ Item {
                                     ? qsTr("Showing %1").arg(root.backendDisplayName(Lyrics.backend))
                                     : (Lyrics.loading ? qsTr("Waiting...") : qsTr("No lyrics found"))
                                 font: Tokens.font.label.builders.small.scale(0.85).build()
-                                color: !Lyrics.manualSource ? Colours.palette.m3onSecondaryContainer : Colours.palette.m3onSurfaceVariant
+                                color: !Lyrics.manualSource ? Colours.palette.onSecondaryContainer : Colours.palette.onSurfaceVariant
                                 opacity: 0.85
                                 elide: Text.ElideRight
                             }
@@ -266,7 +267,7 @@ Item {
                             visible: !Lyrics.manualSource
                             text: "check"
                             fontStyle: Tokens.font.icon.small
-                            color: Colours.palette.m3onSecondaryContainer
+                            color: Colours.palette.onSecondaryContainer
                         }
                     }
 
@@ -323,7 +324,7 @@ Item {
                                 Layout.fillWidth: true
                                 implicitHeight: Math.max(sublabelText !== "" ? 30 : 24, provTextCol.implicitHeight + root.Tokens.padding.extraSmall)
                                 radius: root.Tokens.rounding.small
-                                color: isSelected ? Colours.palette.m3primaryContainer : "transparent"
+                                color: isSelected ? Colours.palette.primaryContainer : "transparent"
 
                                 RowLayout {
                                     anchors.fill: parent
@@ -337,7 +338,7 @@ Item {
                                         radius: 6
                                         color: "transparent"
                                         border.width: 1.5
-                                        border.color: provRow.isDotActive ? Colours.palette.m3primary : Colours.palette.m3outline
+                                        border.color: provRow.isDotActive ? Colours.palette.primary : Colours.palette.outline
 
                                         Rectangle {
                                             anchors.centerIn: parent
@@ -345,7 +346,7 @@ Item {
                                             height: 6
                                             radius: 3
                                             visible: provRow.isDotActive
-                                            color: Colours.palette.m3primary
+                                            color: Colours.palette.primary
                                         }
                                     }
 
@@ -360,8 +361,8 @@ Item {
                                             text: String(provRow.modelData.label ?? "")
                                             font: root.Tokens.font.label.builders.small.weight(provRow.isDotActive ? Font.Bold : Font.Medium).build()
                                             color: provRow.isSelected
-                                                ? Colours.palette.m3onPrimaryContainer
-                                                : (provRow.isReady || provRow.isLoading ? Colours.palette.m3onSurface : Colours.palette.m3outline)
+                                                ? Colours.palette.onPrimaryContainer
+                                                : (provRow.isReady || provRow.isLoading ? Colours.palette.onSurface : Colours.palette.outline)
                                             elide: Text.ElideRight
                                         }
 
@@ -371,8 +372,8 @@ Item {
                                             text: provRow.sublabelText
                                             font: root.Tokens.font.label.builders.small.scale(0.82).build()
                                             color: provRow.isSelected
-                                                ? Colours.palette.m3onPrimaryContainer
-                                                : Colours.palette.m3onSurfaceVariant
+                                                ? Colours.palette.onPrimaryContainer
+                                                : Colours.palette.onSurfaceVariant
                                             opacity: provRow.isReady || provRow.isLoading ? 0.85 : 0.65
                                             elide: Text.ElideRight
                                         }
@@ -382,7 +383,7 @@ Item {
                                         visible: Boolean(provRow.modelData.hasTranslation || provRow.modelData.hasRomanization)
                                         text: "translate"
                                         fontStyle: root.Tokens.font.icon.small
-                                        color: provRow.isSelected ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurfaceVariant
+                                        color: provRow.isSelected ? Colours.palette.onPrimaryContainer : Colours.palette.onSurfaceVariant
                                     }
 
                                     StyledRect {
@@ -394,11 +395,11 @@ Item {
                                             if (!provRow.isReady)
                                                 return "transparent";
                                             return provRow.modelData.syncType === "word"
-                                                ? Colours.palette.m3primaryContainer
-                                                : Colours.palette.m3secondaryContainer;
+                                                ? Colours.palette.primaryContainer
+                                                : Colours.palette.secondaryContainer;
                                         }
                                         border.width: provRow.isSelected && provRow.isReady ? 1 : 0
-                                        border.color: Colours.palette.m3primary
+                                        border.color: Colours.palette.primary
 
                                         StyledText {
                                             id: badgeTxt
@@ -418,10 +419,10 @@ Item {
                                             font: root.Tokens.font.label.builders.small.scale(0.78).weight(provRow.isReady ? Font.Bold : Font.Normal).build()
                                             color: {
                                                 if (!provRow.isReady)
-                                                    return provRow.isSelected ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3outline;
+                                                    return provRow.isSelected ? Colours.palette.onPrimaryContainer : Colours.palette.outline;
                                                 return provRow.modelData.syncType === "word"
-                                                    ? Colours.palette.m3onPrimaryContainer
-                                                    : Colours.palette.m3onSecondaryContainer;
+                                                    ? Colours.palette.onPrimaryContainer
+                                                    : Colours.palette.onSecondaryContainer;
                                             }
                                         }
                                     }
@@ -447,7 +448,7 @@ Item {
                         Layout.fillWidth: true
                         text: qsTr("Offset: %1 ms").arg(Math.round(Lyrics.offset * 1000))
                         font: Tokens.font.label.small
-                        color: Colours.palette.m3onSurfaceVariant
+                        color: Colours.palette.onSurfaceVariant
                         elide: Text.ElideRight
                         animate: true
                     }
@@ -489,7 +490,7 @@ Item {
                     id: placeholderText
 
                     text: Lyrics.loading ? Tr.tr("Loading...") : Tr.tr("No track playing")
-                    color: Colours.palette.m3onSurfaceVariant
+                    color: Colours.palette.onSurfaceVariant
                     font: Tokens.font.body.medium
                     animate: true
                 }

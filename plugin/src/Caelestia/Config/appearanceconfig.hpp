@@ -5,7 +5,6 @@
 #include <qvariantmap.h>
 
 #include "settings/objectnode.hpp"
-#include "appearancesizes.hpp"
 #include "common.hpp"
 
 namespace caelestia::shell::config {
@@ -35,6 +34,7 @@ class AppearanceRounding : public settings::ObjectNode {
 
 public:
     void bindTokens(RoundingTokens* tokens);
+    void setParentScale(qreal scale);
 
     [[nodiscard]] int extraSmall() const;
     [[nodiscard]] int small() const;
@@ -51,6 +51,7 @@ signals:
 
 private:
     RoundingTokens* m_tokens = nullptr;
+    qreal m_parentScale = 1.0;
 };
 
 class AppearanceSpacing : public settings::ObjectNode {
@@ -69,6 +70,7 @@ class AppearanceSpacing : public settings::ObjectNode {
 
 public:
     void bindTokens(SpacingTokens* tokens);
+    void setParentScale(qreal scale);
 
     [[nodiscard]] int extraSmall() const;
     [[nodiscard]] int small() const;
@@ -84,6 +86,7 @@ signals:
 
 private:
     SpacingTokens* m_tokens = nullptr;
+    qreal m_parentScale = 1.0;
 };
 
 class AppearancePadding : public settings::ObjectNode {
@@ -102,6 +105,7 @@ class AppearancePadding : public settings::ObjectNode {
 
 public:
     void bindTokens(PaddingTokens* tokens);
+    void setParentScale(qreal scale);
 
     [[nodiscard]] int extraSmall() const;
     [[nodiscard]] int small() const;
@@ -117,6 +121,7 @@ signals:
 
 private:
     PaddingTokens* m_tokens = nullptr;
+    qreal m_parentScale = 1.0;
 };
 
 namespace detail {
@@ -223,7 +228,7 @@ class AppearanceFont : public settings::ObjectNode {
 class AnimDurations : public settings::ObjectNode {
     CONFIG_NODE(AnimDurations, settings::ObjectNode)
 
-    CONFIG_GLOBAL_PROPERTY(qreal, scale, 1)
+    CONFIG_PROPERTY(qreal, scale, 1)
 
     Q_PROPERTY(int small READ small NOTIFY valuesChanged)
     Q_PROPERTY(int normal READ normal NOTIFY valuesChanged)
@@ -266,27 +271,29 @@ class AppearanceAnim : public settings::ObjectNode {
 class AppearanceTransparency : public settings::ObjectNode {
     CONFIG_NODE(AppearanceTransparency, settings::ObjectNode)
 
-    CONFIG_GLOBAL_PROPERTY(bool, enabled, false)
-    CONFIG_GLOBAL_PROPERTY(qreal, base, 0.85)
-    CONFIG_GLOBAL_PROPERTY(qreal, layers, 0.4)
+    CONFIG_PROPERTY(bool, enabled, false)
+    CONFIG_PROPERTY(qreal, base, 0.85)
+    CONFIG_PROPERTY(qreal, layers, 0.4)
+    CONFIG_PROPERTY(bool, blurEnabled, true)
 };
 
 class AppearanceConfig : public settings::ObjectNode {
     CONFIG_NODE(AppearanceConfig, settings::ObjectNode)
 
-    // Shell-wide UI scale, the DPI-style knob (0.5 - 1.5, 1 = the token design size). It is
-    // per-monitor like every other appearance value, so each display can be tuned separately.
-    CONFIG_PROPERTY(qreal, scale, 1)
+    CONFIG_PROPERTY(qreal, scale, 1.0)
     CONFIG_PROPERTY(qreal, deformScale, 1)
     CONFIG_SUBOBJECT(AppearanceRounding, rounding)
     CONFIG_SUBOBJECT(AppearanceSpacing, spacing)
     CONFIG_SUBOBJECT(AppearancePadding, padding)
-    CONFIG_SUBOBJECT(AppearanceSizes, sizes)
     CONFIG_SUBOBJECT(AppearanceFont, font)
-    CONFIG_SUBOBJECT(AppearanceAnim, anim)
-    CONFIG_SUBOBJECT(AppearanceTransparency, transparency)
+    CONFIG_GLOBAL_SUBOBJECT(AppearanceAnim, anim)
+    CONFIG_GLOBAL_SUBOBJECT(AppearanceTransparency, transparency)
     CONFIG_GLOBAL_PROPERTY(bool, pitchBlack, false)
     CONFIG_GLOBAL_PROPERTY(bool, islands, false)
+    CONFIG_GLOBAL_PROPERTY(QString, islandMode, u"sections"_s)
+    CONFIG_GLOBAL_PROPERTY(int, islandGap, 8)
+    CONFIG_GLOBAL_PROPERTY(int, islandBarPadding, 4)
+    CONFIG_GLOBAL_PROPERTY(int, islandWidgetGap, 6)
     CONFIG_GLOBAL_PROPERTY(bool, shadow, true)
 };
 

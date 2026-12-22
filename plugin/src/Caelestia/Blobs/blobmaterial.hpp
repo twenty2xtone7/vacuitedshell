@@ -7,7 +7,7 @@
 namespace caelestia::shell::blobs {
 
 // Max rects the shader smins over; must match the loop bounds in blob.frag
-inline constexpr int k_maxRects = 16;
+inline constexpr int k_maxRects = 24;
 
 struct BlobRectData {
     float cx = 0, cy = 0, hw = 0, hh = 0;

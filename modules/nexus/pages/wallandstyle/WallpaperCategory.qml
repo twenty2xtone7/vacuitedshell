@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
 import Caelestia.Models
+import Caelestia.Scheme
 import qs.services
 import qs.utils
 import qs.modules.nexus.common
@@ -29,7 +30,7 @@ PageBase {
         Repeater {
             model: {
                 const category = root.nState ? root.nState.selectedWallpaperCategory : "";
-                let walls = Wallpapers.list.filter(w => Wallpapers.getCategoryFor(w) === category);
+                let walls = Wallpapers.model.entries.filter(w => WallpaperBridge.getCategoryFor(w) === category);
                 const filter = root.nState ? root.nState.wallpaperFilterType : "all";
 
                 walls = walls.filter(w => {
@@ -57,11 +58,11 @@ PageBase {
                 opacity: modelData ? 1 : 0
                 enabled: modelData
 
-                source: modelData ? Wallpapers.getThumbnailPath(modelData.path) : ""
+                source: modelData ? WallpaperBridge.getThumbnailPath(modelData.path) : ""
                 realPath: modelData ? modelData.path : ""
                 text: modelData?.name ?? ""
                 onClicked: {
-                    Wallpapers.setWallpaper(modelData.path);
+                    WallpaperBridge.setWallpaper(modelData.path);
                 }
             }
         }

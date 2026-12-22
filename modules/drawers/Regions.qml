@@ -14,13 +14,15 @@ Region {
 
     Config.screen: win.screen.name
 
+    readonly property bool islands: GlobalConfig.appearance.islands
+    readonly property int islandGap: islands ? Math.max(0, GlobalConfig.appearance.islandGap) : 0
     readonly property real borderThickness: win.contentItem.Config.border.thickness
     readonly property real clampedThickness: win.contentItem.Config.border.clampedThickness
 
-    readonly property real barLeftWidth: Config.bar.position === "left" ? bar.clampedThickness : clampedThickness
-    readonly property real barRightWidth: Config.bar.position === "right" ? bar.clampedThickness : clampedThickness
-    readonly property real barTopHeight: Config.bar.position === "top" ? bar.clampedThickness : clampedThickness
-    readonly property real barBottomHeight: Config.bar.position === "bottom" ? bar.clampedThickness : clampedThickness
+    readonly property real barLeftWidth: islands ? Config.border.minThickness : (Config.bar.position === "left" ? bar.clampedThickness : clampedThickness)
+    readonly property real barRightWidth: islands ? Config.border.minThickness : (Config.bar.position === "right" ? bar.clampedThickness : clampedThickness)
+    readonly property real barTopHeight: islands ? Config.border.minThickness : (Config.bar.position === "top" ? bar.clampedThickness : clampedThickness)
+    readonly property real barBottomHeight: islands ? Config.border.minThickness : (Config.bar.position === "bottom" ? bar.clampedThickness : clampedThickness)
 
     x: barLeftWidth + win.dragMaskPadding
     y: barTopHeight + win.dragMaskPadding
@@ -28,62 +30,70 @@ Region {
     height: win.height - barTopHeight - barBottomHeight - win.dragMaskPadding * 2
     intersection: Intersection.Xor
 
-    R {
+    regions: [
+        dashR,
+        notchR,
+        launcherR,
+        dynLyricsR,
+        sessionRegion,
+        workspaceOverviewRegion,
+        sidebarRegion,
+        expandedChatRegion,
+        osdRegion,
+        notifsR,
+        utilitiesR,
+        popoutsR
+    ].concat(root.win.barIslandMasks ?? [])
+
+    readonly property Region dashR: R {
         panel: root.panels.dashboard
         y: 0
-        height: panel.height * (1 - root.panels.dashboard.offsetScale) + root.borderThickness
+        height: panel.visible ? Math.max(0, panel.y + root.panels.topMargin + panel.height) : 0
     }
 
-    R {
+    readonly property Region notchR: R {
         panel: root.panels.notch
-        y: 0
-        height: panel.height * (1 - root.panels.notch.offsetScale) + root.borderThickness
+        y: root.islands ? (panel.y + root.panels.topMargin) : 0
+        height: panel.visible ? (root.islands ? panel.height : (panel.height * (1 - root.panels.notch.offsetScale) + root.panels.topMargin)) : 0
     }
 
-    R {
+    readonly property Region launcherR: R {
         panel: root.panels.launcher
         y: root.win.height - height
-        height: panel.height * (1 - root.panels.launcher.offsetScale) + root.borderThickness
+        height: panel.visible ? (panel.height * (1 - root.panels.launcher.offsetScale) + root.panels.bottomMargin) : 0
     }
 
     // The dyn-lyrics pill rides on the dashboard's bottom edge (see Panels.qml),
     // so it needs its own input region or clicks fall through. Only claim input
     // while it is actually shown; collapsed it is a transparent pill.
-    R {
+    readonly property Region dynLyricsR: R {
         panel: root.panels.dynLyrics
         width: panel.shown ? panel.width : 0
         height: panel.shown ? panel.height : 0
     }
 
-    R {
-        id: sessionRegion
-
+    readonly property Region sessionRegion: R {
         panel: root.panels.sessionWrapper
         x: root.Config.bar.position === "right" ? 0 : root.win.width - sessionRegion.width
-        width: panel.width * (1 - root.panels.session.offsetScale) + sidebarRegion.width
+        width: panel.visible ? (panel.width * (1 - root.panels.session.offsetScale) + Math.max(sidebarRegion.width, root.Config.bar.position === "right" ? root.panels.leftMargin : root.panels.rightMargin)) : 0
     }
 
-    R {
-        id: workspaceOverviewRegion
-
+    readonly property Region workspaceOverviewRegion: R {
         panel: root.panels.workspaceOverview
-        width: panel.width * (1 - root.panels.workspaceOverview.offsetScale) + root.borderThickness
+        x: root.Config.bar.position === "right" ? (root.win.width - width) : 0
+        width: panel.visible ? (panel.width * (1 - root.panels.workspaceOverview.offsetScale) + (root.Config.bar.position === "right" ? root.panels.rightMargin : root.panels.leftMargin)) : 0
     }
 
-    R {
-        id: sidebarRegion
-
+    readonly property Region sidebarRegion: R {
         panel: root.panels.sidebar
         x: root.Config.bar.position === "right" ? 0 : root.win.width - sidebarRegion.width
-        width: panel.width * (1 - root.panels.sidebar.offsetScale) + root.borderThickness
+        width: panel.visible ? (panel.width * (1 - root.panels.sidebar.offsetScale) + (root.Config.bar.position === "right" ? root.panels.leftMargin : root.panels.rightMargin)) : 0
     }
 
     // The expanded Horizon panel floats above the sidebar, so its box has to be
     // carved out of the click-through mask too. Without this the mask lets
     // clicks fall through to the desktop and the focus grab collapses the panel.
-    Region {
-        id: expandedChatRegion
-
+    readonly property Region expandedChatRegion: Region {
         x: root.panels.expandedChat.targetX + root.panels.leftMargin - 2
         y: root.panels.expandedChat.targetY + root.panels.topMargin - 2
         width: root.panels.expandedChat.surfaceActive ? root.panels.expandedChat.targetWidth + 4 : 0
@@ -91,29 +101,33 @@ Region {
         intersection: Intersection.Subtract
     }
 
-    R {
-        id: osdRegion
-
+    readonly property Region osdRegion: R {
         panel: root.panels.osdWrapper
         x: root.Config.bar.position === "right" ? 0 : root.win.width - osdRegion.width
-        width: panel.width * (1 - root.panels.osd.offsetScale) + sessionRegion.width
+        width: panel.visible ? (panel.width * (1 - root.panels.osd.offsetScale) + Math.max(sessionRegion.width, root.Config.bar.position === "right" ? root.panels.leftMargin : root.panels.rightMargin)) : 0
     }
 
-    R {
+    readonly property Region notifsR: R {
         panel: root.panels.notifications
+        x: Config.bar.position === "right" ? 0 : (panel.x + root.panels.leftMargin)
         y: Config.bar.position === "bottom" ? (panel.y + root.panels.topMargin) : 0
-        height: Config.bar.position === "bottom" ? (root.win.height - y) : (panel.height + panel.y + root.panels.topMargin)
+        width: panel.visible ? (panel.width + (Config.bar.position === "right" ? root.panels.leftMargin : root.panels.rightMargin)) : 0
+        height: panel.visible ? (Config.bar.position === "bottom" ? (root.win.height - y) : (panel.height + panel.y + root.panels.topMargin)) : 0
     }
 
-    R {
+    readonly property Region utilitiesR: R {
         panel: root.panels.utilities
         y: root.Config.bar.position === "bottom" ? 0 : root.win.height - height
-        height: panel.height * (1 - root.panels.utilities.offsetScale) + root.borderThickness
+        height: panel.visible ? (panel.height * (1 - root.panels.utilities.offsetScale) + (root.Config.bar.position === "bottom" ? root.panels.topMargin : root.panels.bottomMargin)) : 0
     }
 
-    R {
+    readonly property Region popoutsR: R {
         panel: root.panels.popoutsWrapper
-        width: panel.width * (1 - root.panels.popoutsWrapper.offsetScale)
+        readonly property int gapBridge: (root.islands && panel.visible && !root.panels.popouts.isDetached) ? root.islandGap : 0
+        x: panel.x + root.panels.leftMargin - (Config.bar.position === "left" ? gapBridge : 0)
+        y: panel.y + root.panels.topMargin - (Config.bar.position === "top" ? gapBridge : 0)
+        width: panel.visible ? (panel.width + ((Config.bar.position === "left" || Config.bar.position === "right") ? gapBridge : 0)) : 0
+        height: panel.visible ? (panel.height + ((Config.bar.position === "top" || Config.bar.position === "bottom") ? gapBridge : 0)) : 0
     }
 
     component R: Region {
@@ -125,8 +139,8 @@ Region {
 
         x: panel.x + root.panels.leftMargin
         y: panel.y + root.panels.topMargin
-        width: panel.width
-        height: panel.height
+        width: panel.visible ? panel.width : 0
+        height: panel.visible ? panel.height : 0
         intersection: Intersection.Subtract
     }
 }
