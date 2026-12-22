@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Caelestia
+import Caelestia.Components
 import Caelestia.Config
 import qs.components
 import qs.components.containers
@@ -774,39 +775,40 @@ Item {
             }
 
             // Responsive results grid
-            GridLayout {
+            LazyGridView {
                 id: resultsGrid
 
                 visible: resultsModel.count > 0
                 Layout.fillWidth: true
+                implicitHeight: contentHeight
                 columns: Math.max(2, Config.nexus.wallpapersPerRow > 0 ? Config.nexus.wallpapersPerRow : 3)
                 rowSpacing: Tokens.spacing.medium
                 columnSpacing: Tokens.spacing.medium
+                useCustomViewport: true
+                viewport: Qt.rect(0, mainFlickable.contentY - mapToItem(mainFlickable.contentItem, 0, 0).y, width, mainFlickable.height)
 
-                Repeater {
-                    model: resultsModel
+                model: resultsModel
 
-                    delegate: ClipRect {
-                        id: card
+                delegate: ClipRect {
+                    id: card
 
-                        required property string wallId
-                        required property string thumbLarge
-                        required property string thumbSmall
-                        required property string resolution
-                        required property string purity
-                        required property int resultIndex
+                    required property string wallId
+                    required property string thumbLarge
+                    required property string thumbSmall
+                    required property string resolution
+                    required property string purity
+                    required property int resultIndex
 
-                        readonly property bool isDownloaded: {
-                            const _nonce = WallhavenSearcher.downloadNonce;
-                            const items = WallhavenSearcher.results || [];
-                            const item = items[resultIndex];
-                            return item ? WallhavenSearcher.isDownloaded(item) : false;
-                        }
+                    readonly property bool isDownloaded: {
+                        const _nonce = WallhavenSearcher.downloadNonce;
+                        const items = WallhavenSearcher.results || [];
+                        const item = items[resultIndex];
+                        return item ? WallhavenSearcher.isDownloaded(item) : false;
+                    }
 
-                        Layout.fillWidth: true
-                        implicitHeight: Math.max(96, Math.round(width * 0.6))
-                        radius: root.Tokens.rounding.largeIncreased
-                        color: Colours.tPalette.surfaceContainer
+                    implicitHeight: Math.max(96, Math.round(width * 0.6))
+                    radius: root.Tokens.rounding.largeIncreased
+                    color: Colours.tPalette.surfaceContainer
 
                         Image {
                             id: thumbImg
@@ -869,13 +871,17 @@ Item {
                             }
                         }
 
-                        // StateLayer last so hover/ripple renders on top of thumbnail
-                        StateLayer {
-                            anchors.fill: parent
-                            radius: card.radius
-                            onClicked: root.selectWallpaper(card.resultIndex)
-                        }
+                    // StateLayer last so hover/ripple renders on top of thumbnail
+                    StateLayer {
+                        anchors.fill: parent
+                        radius: card.radius
+                        onClicked: root.selectWallpaper(card.resultIndex)
                     }
+                }
+
+                FrameAnimation {
+                    running: resultsGrid.animating
+                    onTriggered: resultsGrid.step(frameTime)
                 }
             }
 
