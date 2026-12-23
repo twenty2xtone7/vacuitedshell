@@ -299,7 +299,7 @@ Item {
         readonly property real glowBlend: hasGlowMode ? (root.isActive ? focusProgress : (root.lineExiting ? root.lineExitLit : 0.0)) : 0.0
         readonly property real effShadowOpacity: idleShadowOpacity * (1.0 - glowBlend) + targetGlowOpacity * glowBlend * Math.min(1.0, glowDecay * 8.0)
         readonly property real effShadowBlur: idleShadowBlur * (1.0 - glowBlend) + targetGlowBlur * glowBlend * glowDecay
-        readonly property color effShadowColor: root.mixColor(Colours.palette.shadow, root.glowColor, glowBlend)
+        readonly property color effShadowColor: root.mixColor("#000000", root.glowColor, glowBlend)
         readonly property real effShadowOffsetY: Math.round(2 * root.lyricsScale) * (1.0 - glowBlend)
         readonly property color blendedActiveColor: root.mixColor(root.inactiveColor, root.activeColor, focusProgress)
         readonly property color blendedUnsungColor: root.mixColor(root.inactiveColor, root.unsungColor, focusProgress)
