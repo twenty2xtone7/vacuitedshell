@@ -1022,11 +1022,12 @@ Item {
                                     return false;
                                 return true;
                             }
-                            readonly property bool visibleInSlot: exiting || (!exitDone && normalVisible)
+                            readonly property bool visibleInSlot: exiting || normalVisible
 
                             // Explicit outgoing transition: capture the handover time and
                             // keep the completed line on its last lit state while the slot
-                            // scrolls up and fades out completely. Cancelled on seek/track
+                            // scrolls up and settles into the resting past-line state
+                            // (single-line mode fades fully out). Cancelled on seek/track
                             // reset/becoming active again so rapid changes never leave stale
                             // exits running.
                             property bool exiting: false
@@ -1083,9 +1084,11 @@ Item {
                                 y: root.scrollOffsetFor(index)
                             }
                             opacity: {
-                                if (exiting)
-                                    return slotBaseOpacity * (1.0 - exitProgress);
-                                if (exitDone)
+                                if (exiting) {
+                                    const target = normalVisible ? slotBaseOpacity : 0.0;
+                                    return slotBaseOpacity + (target - slotBaseOpacity) * exitProgress;
+                                }
+                                if (exitDone && !normalVisible)
                                     return 0.0;
                                 return normalVisible ? slotBaseOpacity : 0.0;
                             }
@@ -1110,9 +1113,12 @@ Item {
                                 easing.type: Easing.InOutCubic
 
                                 onFinished: {
-                                    lineSlot.exiting = false;
+                                    // Mark done before dropping `exiting`; the opacity
+                                    // binding re-evaluates on `exiting` and must not
+                                    // flash back to 1 for one frame.
                                     lineSlot.exitDone = true;
                                     lineSlot.exitProgress = 1.0;
+                                    lineSlot.exiting = false;
                                 }
                             }
 
