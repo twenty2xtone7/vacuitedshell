@@ -293,7 +293,10 @@ Item {
         readonly property real glowDecay: root.activeGlowRadius > 0.0 ? Math.min(1.0, root.activeGlowRadius / 12.8) : 0.0
         readonly property real idleShadowOpacity: root.textShadowEnabled ? Math.min(0.65, root.textShadowOpacity * (root.weActive ? 0.25 : 0.65)) : 0.0
         readonly property real idleShadowBlur: root.textShadowEnabled ? Math.max(0.15, Math.min(0.75, root.textShadowBlur * 0.65)) : 0.0
-        readonly property real glowBlend: hasGlowMode ? focusProgress : 0.0
+        // While exiting, fade the glow-shadow blend with the lit-word fade
+        // (0.5 s EASE) instead of holding it at 1 and snapping to the idle
+        // shadow when the exit state clears.
+        readonly property real glowBlend: hasGlowMode ? (root.isActive ? focusProgress : (root.lineExiting ? root.lineExitLit : 0.0)) : 0.0
         readonly property real effShadowOpacity: idleShadowOpacity * (1.0 - glowBlend) + targetGlowOpacity * glowBlend * Math.min(1.0, glowDecay * 8.0)
         readonly property real effShadowBlur: idleShadowBlur * (1.0 - glowBlend) + targetGlowBlur * glowBlend * glowDecay
         readonly property color effShadowColor: root.mixColor(Colours.palette.shadow, root.glowColor, glowBlend)
