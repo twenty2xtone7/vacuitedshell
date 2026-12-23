@@ -13,7 +13,10 @@ Item {
     property real currentTime: 0
     property bool isLineActive: false
     property bool isLinePast: false
-    property real lineExitTime: 0
+    // True while the line is animating out after it stopped being active.
+    // lineExitAt is the playback time the line handed over to the next line.
+    property bool lineExiting: false
+    property real lineExitAt: -1
     property string fontFamily: "Sans Serif"
     property real fontPointSize: 16
     property int fontWeight: Font.Bold
@@ -106,24 +109,21 @@ Item {
         const k = Math.max(0.0, Math.min(1.0, t));
         return Qt.rgba(c1.r + (c2.r - c1.r) * k, c1.g + (c2.g - c1.g) * k, c1.b + (c2.b - c1.b) * k, c1.a + (c2.a - c1.a) * k);
     }
-    // Line exit: sung words fade back to dim over 0.5 s with `ease` (viewer
-    // `word_look` exit branch); words never reached stay dim.
-    readonly property real exitLit: {
-        if (!isLinePast || lineExitTime <= 0.0 || startTime > lineExitTime)
-            return 0.0;
-        const since = currentTime - lineExitTime;
-        if (since <= 0.0)
-            return 1.0;
-        return 1.0 - root.ease(Math.min(1.0, since / 0.5));
-    }
+    // Line exit: words that had already started when the line handed over keep
+    // their illuminated state; the line's own focus/opacity transition fades
+    // them out. Words never reached stay unsung, matching the viewer's exit
+    // branch (`exit_t < w.start` -> none). Snapshotting against the handover
+    // time, rather than the line's endTime, prevents a finished line from
+    // snapping to the unsung tone during the gap before the next line starts.
+    readonly property bool wasLitAtExit: lineExiting && lineExitAt >= 0.0 && startTime <= lineExitAt
     readonly property color currentColor: {
         if (isLineActive && elapsed >= 0.0) {
             if (lineSynced)
                 return mixColor(unsungColor, activeColor, litMix);
             return activeColor;
         }
-        if (isLinePast && exitLit > 0.0)
-            return mixColor(unsungColor, activeColor, exitLit);
+        if (wasLitAtExit)
+            return activeColor;
         return unsungColor;
     }
 

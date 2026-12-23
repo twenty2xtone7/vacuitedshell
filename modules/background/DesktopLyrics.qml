@@ -176,6 +176,12 @@ Item {
     property real previewPosition: 0
     property int _lastScrolledIndex: 0
     property bool _needsSnapScroll: true
+    // Outgoing fade runs on the viewer's slow-start scroll curve so the line
+    // stays fully illuminated while it begins moving up, then fades as it
+    // travels out of its slot. Match the outgoing scroll duration (rel -1):
+    // 750 ms + min(1, 6) * 20 ms.
+    readonly property int lineExitDurationMs: 770
+    property int _lineTransitionSerial: 0
     // Viewer scroll model: contentY jumps to the target and each line eases from
     // where it was with its own duration (scroll_duration) and SCROLL_EASE.
     property bool _scrollActive: false
@@ -552,6 +558,7 @@ Item {
             root._lastRawMprisPos = rawPos;
             root._behindCount = 0;
             root._needsSnapScroll = true;
+            root._lineTransitionSerial++;
             root.smoothPosition = rawPos;
             return;
         }
@@ -614,6 +621,7 @@ Item {
     }
 
     function scheduleSnapScroll(): void {
+        _lineTransitionSerial++;
         _needsSnapScroll = true;
         Qt.callLater(() => {
             linesCol.forceLayout();
@@ -1005,13 +1013,67 @@ Item {
                             readonly property bool isInst: Boolean(modelData?.isInstrumental ?? false)
                             readonly property int dist: index - root.activeDisplayIndex
                             readonly property int maxVisibleDist: root.effectiveLineCount >= 5 ? 2 : 1
-                            readonly property bool inRenderWindow: Math.abs(dist) <= (root.effectiveLineCount >= 5 ? 5 : 4)
-                            readonly property bool visibleInSlot: {
+                            readonly property bool inRenderWindow: Math.abs(dist) <= (root.effectiveLineCount >= 5 ? 5 : 4) || exiting
+                            readonly property real slotBaseOpacity: root.effectiveLineCount === 1 && root.activeDisplayIndex < 0 ? 0.60 : 1.0
+                            readonly property bool normalVisible: {
                                 if (root.effectiveLineCount === 1)
                                     return index === Math.max(0, root.activeDisplayIndex);
                                 if (!root.fadeEdges && Math.abs(dist) > maxVisibleDist)
                                     return false;
                                 return true;
+                            }
+                            readonly property bool visibleInSlot: exiting || (!exitDone && normalVisible)
+
+                            // Explicit outgoing transition: capture the handover time and
+                            // keep the completed line on its last lit state while the slot
+                            // scrolls up and fades out completely. Cancelled on seek/track
+                            // reset/becoming active again so rapid changes never leave stale
+                            // exits running.
+                            property bool exiting: false
+                            property bool exitDone: false
+                            property real exitProgress: 0.0
+                            property real exitSongAt: -1.0
+                            property bool wasActive: false
+                            property int resetSerial: root._lineTransitionSerial
+
+                            function cancelExit(): void {
+                                exitAnim.stop();
+                                exiting = false;
+                                exitProgress = 0.0;
+                                exitSongAt = -1.0;
+                                exitDone = false;
+                            }
+                            function beginExit(): void {
+                                if (GameMode.enabled || root._needsSnapScroll || root.activeDisplayIndex < 0)
+                                    return;
+                                exiting = true;
+                                exitProgress = 0.0;
+                                exitSongAt = root.effectiveTime;
+                                exitAnim.restart();
+                            }
+
+                            Component.onCompleted: wasActive = dist === 0
+                            onDistChanged: {
+                                const was = wasActive;
+                                if (dist === 0) {
+                                    cancelExit();
+                                } else if (was && dist < 0) {
+                                    if (dist === -1)
+                                        beginExit();
+                                    else
+                                        cancelExit();
+                                } else if (dist > 0) {
+                                    cancelExit();
+                                }
+                                wasActive = dist === 0;
+                            }
+                            onResetSerialChanged: {
+                                cancelExit();
+                                wasActive = dist === 0;
+                            }
+                            onModelDataChanged: {
+                                cancelExit();
+                                wasActive = dist === 0;
                             }
 
                             width: linesCol.width
@@ -1020,16 +1082,37 @@ Item {
                             transform: Translate {
                                 y: root.scrollOffsetFor(index)
                             }
-                            opacity: visibleInSlot
-                                ? (root.effectiveLineCount === 1 && root.activeDisplayIndex < 0 ? 0.60 : 1.0)
-                                : 0.0
+                            opacity: {
+                                if (exiting)
+                                    return slotBaseOpacity * (1.0 - exitProgress);
+                                if (exitDone)
+                                    return 0.0;
+                                return normalVisible ? slotBaseOpacity : 0.0;
+                            }
 
                             Behavior on opacity {
-                                enabled: !GameMode.enabled
+                                enabled: !GameMode.enabled && !lineSlot.exiting
 
                                 NumberAnimation {
-                                    duration: Tokens.anim.durations.expressiveDefaultEffects
-                                    easing: Tokens.anim.emphasizedDecel
+                                    duration: root.lineExitDurationMs
+                                    easing.type: Easing.InOutCubic
+                                }
+                            }
+
+                            NumberAnimation {
+                                id: exitAnim
+
+                                target: lineSlot
+                                property: "exitProgress"
+                                from: 0.0
+                                to: 1.0
+                                duration: GameMode.enabled ? 0 : root.lineExitDurationMs
+                                easing.type: Easing.InOutCubic
+
+                                onFinished: {
+                                    lineSlot.exiting = false;
+                                    lineSlot.exitDone = true;
+                                    lineSlot.exitProgress = 1.0;
                                 }
                             }
 
@@ -1046,6 +1129,8 @@ Item {
                                     lineData: lineSlot.modelData
                                     currentTime: root.effectiveTime
                                     distance: lineSlot.dist
+                                    lineExiting: lineSlot.exiting
+                                    lineExitAt: lineSlot.exiting ? lineSlot.exitSongAt : -1
                                     stylePreset: root.stylePreset
                                     alignment: root.alignment
                                     duetOppositeAlign: root.duetOppositeAlign

@@ -13,6 +13,8 @@ Item {
     property var lineData: ({})
     property real currentTime: 0
     property int distance: 0
+    property bool lineExiting: false
+    property real lineExitAt: -1
     property string stylePreset: "apple"
     property int alignment: 1
     property bool duetOppositeAlign: true
@@ -169,7 +171,7 @@ Item {
     }
     function ease(x: real): real { return easeBezier(x, 0.25, 0.1, 0.25, 1.0) }
     readonly property real activeGlowRadius: {
-        if (!isActive || GameMode.enabled)
+        if ((!isActive && !lineExiting) || GameMode.enabled)
             return 0.0;
         let best = 0.0;
         for (let i = 0; i < groups.length; i++) {
@@ -259,13 +261,13 @@ Item {
     Item {
         id: contentLayer
 
-        property real focusProgress: root.isActive ? 1.0 : 0.0
-        property real animatedDepthBlur: (root.depthBlur && root.stylePreset === "apple" && !root.isActive && !root.weActive && !GameMode.enabled)
+        property real focusProgress: (root.isActive || root.lineExiting) ? 1.0 : 0.0
+        property real animatedDepthBlur: (root.depthBlur && root.stylePreset === "apple" && !root.isActive && !root.lineExiting && !root.weActive && !GameMode.enabled)
             ? Math.min(0.42, 0.14 * Math.abs(root.distance))
             : 0.0
 
         readonly property real inactiveScale1: 0.95
-        readonly property real targetScale: root.isActive ? 1.0 : 0.95
+        readonly property real targetScale: (root.isActive || root.lineExiting) ? 1.0 : 0.95
         readonly property bool hasGlowMode: root.glowStrength > 0.05
         readonly property real targetGlowOpacity: hasGlowMode ? Math.min(0.95, root.glowStrength * (root.stylePreset === "neon" ? 0.90 : 0.65)) : 0.0
         readonly property real targetGlowBlur: hasGlowMode ? Math.min(0.92, 0.34 + root.glowStrength * 0.50) : 0.0
@@ -288,7 +290,7 @@ Item {
         height: implicitHeight
         scale: targetScale
         transformOrigin: root.effectiveAlignment === 0 ? Item.Left : (root.effectiveAlignment === 2 ? Item.Right : Item.Center)
-        opacity: root.lineOpacity
+        opacity: root.lineExiting ? 1.0 : root.lineOpacity
 
         layer.enabled: root.inRenderWindow && !GameMode.enabled && width > 0 && height > 0 && (animatedDepthBlur > 0.005 || effShadowOpacity > 0.005)
         layer.smooth: true
@@ -310,8 +312,8 @@ Item {
             enabled: !GameMode.enabled
 
             NumberAnimation {
-                duration: Tokens.anim.durations.expressiveDefaultSpatial
-                easing: Tokens.anim.emphasizedDecel
+                duration: Tokens.anim.durations.expressiveSlowSpatial
+                easing.type: Easing.InOutCubic
             }
         }
 
@@ -347,8 +349,8 @@ Item {
             enabled: !GameMode.enabled
 
             NumberAnimation {
-                duration: Tokens.anim.durations.normal
-                easing: Tokens.anim.emphasizedDecel
+                duration: Tokens.anim.durations.expressiveSlowSpatial
+                easing.type: Easing.InOutCubic
             }
         }
 
@@ -404,7 +406,8 @@ Item {
                                     currentTime: root.currentTime
                                     isLineActive: root.isActive
                                     isLinePast: root.isPast
-                                    lineExitTime: root.lineEndTime
+                                    lineExiting: root.lineExiting
+                                    lineExitAt: root.lineExitAt
                                     fontFamily: root.fontFamily
                                     fontPointSize: root.activePointSize
                                     fontWeight: root.fontWeight
@@ -529,7 +532,8 @@ Item {
                                     currentTime: root.currentTime
                                     isLineActive: root.isActive
                                     isLinePast: root.isPast
-                                    lineExitTime: root.lineEndTime
+                                    lineExiting: root.lineExiting
+                                    lineExitAt: root.lineExitAt
                                     fontFamily: root.fontFamily
                                     fontPointSize: root.bgPointSize
                                     fontWeight: root.fontWeight
