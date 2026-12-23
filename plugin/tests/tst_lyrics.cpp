@@ -1070,6 +1070,16 @@ void TestLyrics::capabilityMetadataChangeMarksEvidenceStale() {
     const auto a = c.assess(LyricSync::Line, prefs, settled);
     QVERIFY(!a.betterFound);
     QVERIFY(c.endpointsToProbe(LyricSync::Line, prefs, settled).contains(CapabilityEndpoint::Unison));
+
+    // An external token refresh makes Better Lyrics stream evidence stale too.
+    CapabilityIdentity refreshed = settled;
+    refreshed.tokenFingerprint = u"new-token-fingerprint"_s;
+    c.reset(settled);
+    finishEndpoint(c, CapabilityEndpoint::BetterLyricsStream, LyricSync::Line);
+    finishAllBetterEndpoints(c, { CapabilityEndpoint::BetterLyricsStream });
+    c.updateIdentity(refreshed);
+    QVERIFY(c.endpointsToProbe(LyricSync::Line, prefs, refreshed)
+                .contains(CapabilityEndpoint::BetterLyricsStream));
 }
 
 QTEST_GUILESS_MAIN(TestLyrics)

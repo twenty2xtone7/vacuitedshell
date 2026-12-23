@@ -17,15 +17,24 @@ namespace caelestia::shell::services {
               + QStringLiteral("/ytm-rs/app.ron"))
         , m_tokenPath(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
               + QStringLiteral("/ytm-rs/lyrics_jwt")) {
-        if (QFile::exists(m_sessionPath)) {
-            m_watcher->addPath(m_sessionPath);
-        }
-        connect(m_watcher, &QFileSystemWatcher::fileChanged, this, [this](const QString&) {
-            if (QFile::exists(m_sessionPath) && !m_watcher->files().contains(m_sessionPath)) {
-                m_watcher->addPath(m_sessionPath);
+        const auto ensureWatched = [this] {
+            for (const QString& path : { m_sessionPath, m_tokenPath }) {
+                if (QFile::exists(path) && !m_watcher->files().contains(path)) {
+                    m_watcher->addPath(path);
+                }
+                const QString dir = QFileInfo(path).absolutePath();
+                if (QDir(dir).exists() && !m_watcher->directories().contains(dir)) {
+                    m_watcher->addPath(dir);
+                }
             }
+        };
+        ensureWatched();
+        const auto changed = [this, ensureWatched](const QString&) {
+            ensureWatched();
             emit sessionChanged();
-        });
+        };
+        connect(m_watcher, &QFileSystemWatcher::fileChanged, this, changed);
+        connect(m_watcher, &QFileSystemWatcher::directoryChanged, this, changed);
     }
 
     bool YtmRsAdapter::available() const {

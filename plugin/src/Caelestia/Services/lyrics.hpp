@@ -182,6 +182,8 @@ private:
     void logCapabilityAssessment();
     void onTrackMetadataChanged();
     void onBetterLyricsTokenRefreshed(bool tokenStored);
+    void scheduleDiskStore();
+    void flushDiskStore();
 
     void maybeTranslate();
     void onExtras(qint64 id, const QStringList& roman, const QStringList& trans, bool complete,
@@ -232,8 +234,10 @@ private:
     QTimer* m_loadDebounce = nullptr;
     QTimer* m_autoGrace = nullptr;
     QTimer* m_capabilityRetry = nullptr;
+    QTimer* m_cacheStoreTimer = nullptr;
     LyricCapabilityChecker m_capability;
     bool m_capabilityCheckQueued = false;
+    bool m_preserveOnLoad = false;
     quint64 m_tokenGeneration = 0;
     QString m_lastCapabilityLog;
 

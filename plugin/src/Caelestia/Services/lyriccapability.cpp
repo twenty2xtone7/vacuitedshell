@@ -15,7 +15,8 @@ constexpr int kMaxAttempts = 3;
 bool sameIdentity(const CapabilityIdentity& a, const CapabilityIdentity& b) {
     return a.artist == b.artist && a.title == b.title && a.album == b.album
            && a.videoId == b.videoId && std::abs(a.duration - b.duration) < 0.01
-           && a.tokenGeneration == b.tokenGeneration;
+           && a.tokenGeneration == b.tokenGeneration
+           && a.tokenFingerprint == b.tokenFingerprint;
 }
 
 QString durKey(qreal duration) {
@@ -178,7 +179,7 @@ QString LyricCapabilityChecker::signature(
         return artist + sep + title;
     case CapabilityEndpoint::BetterLyricsStream:
         return id + sep + title + sep + artist + sep + dur + sep + album + sep
-               + QString::number(identity.tokenGeneration);
+               + QString::number(identity.tokenGeneration) + sep + identity.tokenFingerprint;
     case CapabilityEndpoint::BoiduDirect:
         return title + sep + artist + sep + dur + sep + album;
     case CapabilityEndpoint::Unison:

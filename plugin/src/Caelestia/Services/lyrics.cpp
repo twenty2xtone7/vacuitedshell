@@ -1,6 +1,7 @@
 #include "lyrics.hpp"
 #include "ytmrsadapter.hpp"
 
+#include <qcryptographichash.h>
 #include <qdatetime.h>
 #include <qdir.h>
 #include <qprocess.h>
@@ -14,6 +15,8 @@
 #include <qsavefile.h>
 #include <qstandardpaths.h>
 #include <qurlquery.h>
+
+#include <QtConcurrent/QtConcurrentRun>
 
 #include <algorithm>
 #include <cmath>
@@ -54,6 +57,40 @@ using Qt::StringLiterals::operator""_s;
 using Qt::StringLiterals::operator""_ba;
 
 namespace {
+
+[[nodiscard]] bool sameSyllables(const QVector<LyricSyllable>& a, const QVector<LyricSyllable>& b) {
+    if (a.size() != b.size()) {
+        return false;
+    }
+    for (qsizetype i = 0; i < a.size(); ++i) {
+        const auto& x = a.at(i);
+        const auto& y = b.at(i);
+        if (std::abs(x.start - y.start) > 1e-9 || std::abs(x.end - y.end) > 1e-9
+            || x.text != y.text || x.trailingSpace != y.trailingSpace || x.bg != y.bg) {
+            return false;
+        }
+    }
+    return true;
+}
+
+[[nodiscard]] bool sameLyrics(const QVector<LyricLine>& a, const QVector<LyricLine>& b) {
+    if (a.size() != b.size()) {
+        return false;
+    }
+    for (qsizetype i = 0; i < a.size(); ++i) {
+        const auto& x = a.at(i);
+        const auto& y = b.at(i);
+        if (std::abs(x.time - y.time) > 1e-9 || std::abs(x.endTime - y.endTime) > 1e-9
+            || x.text != y.text || x.bgText != y.bgText || x.translation != y.translation
+            || x.translations != y.translations || x.romanization != y.romanization
+            || x.agent != y.agent || x.oppositeTurn != y.oppositeTurn
+            || x.instrumental != y.instrumental || !sameSyllables(x.words, y.words)
+            || !sameSyllables(x.bgWords, y.bgWords) || !sameSyllables(x.timedRoman, y.timedRoman)) {
+            return false;
+        }
+    }
+    return true;
+}
 
 [[nodiscard]] LyricsBackend backendFor(LyricProvider p) {
     switch (p) {
@@ -228,6 +265,7 @@ Lyrics::Lyrics(QObject* parent)
     , m_loadDebounce(new QTimer(this))
     , m_autoGrace(new QTimer(this))
     , m_capabilityRetry(new QTimer(this))
+    , m_cacheStoreTimer(new QTimer(this))
     , m_translation(new LyricsTranslation(this)) {
     m_loadDebounce->setSingleShot(true);
     m_loadDebounce->setInterval(k_loadDebounceMs);
@@ -246,6 +284,10 @@ Lyrics::Lyrics(QObject* parent)
         maybeEnrichCapability(true);
         scheduleCapabilityRetry();
     });
+
+    m_cacheStoreTimer->setSingleShot(true);
+    m_cacheStoreTimer->setInterval(350);
+    connect(m_cacheStoreTimer, &QTimer::timeout, this, &Lyrics::flushDiskStore);
 
     connect(m_translation, &LyricsTranslation::ready, this, &Lyrics::onExtras);
 
@@ -800,6 +842,10 @@ void Lyrics::setTrack(const QString& artist, const QString& title, const QString
         if (m_capabilityRetry) {
             m_capabilityRetry->stop();
         }
+        if (m_cacheStoreTimer) {
+            m_cacheStoreTimer->stop();
+        }
+        m_preserveOnLoad = false;
         m_capabilityCheckQueued = false;
         m_capability.reset({});
         m_lastCapabilityLog.clear();
@@ -851,6 +897,10 @@ void Lyrics::clearTrack() {
     if (m_capabilityRetry) {
         m_capabilityRetry->stop();
     }
+    if (m_cacheStoreTimer) {
+        m_cacheStoreTimer->stop();
+    }
+    m_preserveOnLoad = false;
     m_capabilityCheckQueued = false;
     m_capability.reset({});
     m_lastCapabilityLog.clear();
@@ -869,6 +919,7 @@ void Lyrics::clearTrack() {
 }
 
 void Lyrics::refresh() {
+    m_preserveOnLoad = true;
     scheduleLoad();
 }
 
@@ -924,6 +975,20 @@ CapabilityIdentity Lyrics::capabilityIdentity() const {
     id.videoId = resolveVideoId();
     id.duration = m_duration;
     id.tokenGeneration = m_tokenGeneration;
+    QString token;
+    {
+        QFile f(stateDir() + u"/lyrics_jwt"_s);
+        if (f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            token = QString::fromUtf8(f.readAll()).trimmed();
+        }
+    }
+    if (token.isEmpty() && m_ytm) {
+        token = m_ytm->readSharedToken();
+    }
+    if (!token.isEmpty()) {
+        id.tokenFingerprint = QString::fromLatin1(
+            QCryptographicHash::hash(token.toUtf8(), QCryptographicHash::Sha1).toHex().left(16));
+    }
     return id;
 }
 
@@ -1036,10 +1101,16 @@ void Lyrics::maybeEnrichCapability(bool includeRetries) {
     if (m_loadedKey.isEmpty()) {
         return;
     }
-    // A user pin/manual selection is an explicit choice; do not fight it.
-    if (pinnedProvider()) {
-        logCapabilityAssessment();
-        return;
+    // A user pin is an explicit choice only while that provider is actually active and
+    // available. Stale pins to disabled/missing providers must not block enrichment.
+    const auto pin = pinnedProvider();
+    if (pin && m_hasLyrics && *pin == m_active) {
+        const auto it = std::ranges::find_if(
+            m_sources, [&pin](const LyricSource& s) { return s.provider == *pin; });
+        if (it != m_sources.end() && usable(*it) && m_prefs.available(m_sources).contains(*pin)) {
+            logCapabilityAssessment();
+            return;
+        }
     }
     const LyricSync active = activeSync();
     const auto endpoints = m_capability.endpointsToProbe(active, m_prefs, id, includeRetries);
@@ -1134,6 +1205,34 @@ void Lyrics::onBetterLyricsTokenRefreshed(bool tokenStored) {
     if (active < LyricSync::Syllable) {
         fetchStream(true);
     }
+}
+
+void Lyrics::scheduleDiskStore() {
+    if (m_cacheStoreTimer) {
+        m_cacheStoreTimer->start();
+    }
+}
+
+void Lyrics::flushDiskStore() {
+    if ((m_artist.isEmpty() && m_title.isEmpty()) || m_sources.isEmpty()) {
+        return;
+    }
+    const QString key = bestKey();
+    if (key.isEmpty()) {
+        return;
+    }
+    const QString title = m_title;
+    const QString artist = m_artist;
+    const qreal duration = m_duration;
+    const QVector<LyricSource> sources = m_sources;
+    const QString dir = m_disk.dir();
+    rememberTitle(key, title);
+    // Compression and the read-merge-write happen off the GUI thread; a refresh must
+    // never freeze the shell while provider results arrive.
+    (void)QtConcurrent::run([dir, key, title, artist, duration, sources] {
+        LyricsDiskCache cache(dir);
+        cache.store(key, title, artist, duration, QString(), sources);
+    });
 }
 
 void Lyrics::cancelInFlight() {
@@ -1283,12 +1382,6 @@ void Lyrics::applySource(LyricProvider provider, bool manual) {
         return;
     }
 
-    m_active = provider;
-    m_language = it->language;
-    qCInfo(lcLyrics) << "applied" << providerLabel(provider) << syncTypeString(it->sync)
-                     << it->lines.size() << "lines";
-    setBackend(backendFor(provider));
-
     QVector<LyricLine> lines = it->lines;
     for (auto& l : lines) {
         const QString shipped = shippedTranslation(l, m_prefs.target);
@@ -1296,6 +1389,63 @@ void Lyrics::applySource(LyricProvider provider, bool manual) {
             l.translation = shipped;
         }
     }
+
+    // Refresh/enrichment often re-applies the exact same result from the active source.
+    // Keep the existing QML lyric models untouched in that case; rebuilding them made
+    // the dashboard and desktop lyrics hitch on every provider reply.
+    if (!manual && provider == m_active && m_hasLyrics && m_language == it->language
+        && sameLyrics(m_lines, lines)) {
+        setBackend(backendFor(provider));
+        const auto pin = pinnedProvider();
+        setManualSource(pin && *pin == provider);
+        const bool anyWord = m_isWordSynced;
+        const bool anyTrans = m_hasTranslation;
+        const bool anyRoma = m_hasRomanization;
+        const qreal nextOffset = offsetFor(provider, anyWord);
+        if (!qFuzzyCompare(m_offset + 1.0, nextOffset + 1.0)) {
+            m_offset = nextOffset;
+            emit offsetChanged();
+        }
+        const LyricCandidate cand(backendFor(provider), providerKey(provider), m_title, m_artist,
+            m_album, m_duration, syncTypeString(it->sync), anyTrans, anyRoma,
+            providerLabel(provider));
+        if (cand != m_selected) {
+            m_selected = cand;
+            emit selectedCandidateChanged();
+        }
+        if (!m_wroteCache || (anyWord && !m_cachedWord) || m_writtenSources != m_sources.size()) {
+            m_wroteCache = true;
+            m_cachedWord = anyWord;
+            m_writtenSources = m_sources.size();
+            scheduleDiskStore();
+        }
+        QList<LyricCandidate> candidates;
+        for (const auto& s : std::as_const(m_sources)) {
+            if (!usable(s)) {
+                continue;
+            }
+            const bool tr = std::ranges::any_of(
+                s.lines, [](const LyricLine& l) { return !l.translations.isEmpty(); });
+            candidates.append(LyricCandidate(backendFor(s.provider), providerKey(s.provider),
+                m_title, m_artist, m_album, m_duration, syncTypeString(s.sync), tr,
+                std::ranges::any_of(s.lines, [](const LyricLine& l) { return !l.romanization.isEmpty(); }),
+                providerLabel(s.provider)));
+        }
+        if (m_candidates != candidates) {
+            m_candidates = std::move(candidates);
+            emit lyricCandidatesChanged();
+        }
+        setLoading(false);
+        maybeTranslate();
+        requestCapabilityCheck();
+        return;
+    }
+
+    m_active = provider;
+    m_language = it->language;
+    qCInfo(lcLyrics) << "applied" << providerLabel(provider) << syncTypeString(it->sync)
+                     << it->lines.size() << "lines";
+    setBackend(backendFor(provider));
 
     m_lines = std::move(lines);
     m_lyrics.clear();
@@ -1339,12 +1489,10 @@ void Lyrics::applySource(LyricProvider provider, bool manual) {
     }
 
     if (!m_wroteCache || (anyWord && !m_cachedWord) || m_writtenSources != m_sources.size()) {
-        const QString key = bestKey();
-        m_disk.store(key, m_title, m_artist, m_duration, QString(), m_sources);
-        rememberTitle(key, m_title);
         m_wroteCache = true;
         m_cachedWord = anyWord;
         m_writtenSources = m_sources.size();
+        scheduleDiskStore();
     }
 
     // Candidates: one per source, so the picker can offer everything that was found.
@@ -1445,6 +1593,11 @@ void Lyrics::doLoad() {
     if (m_capabilityRetry) {
         m_capabilityRetry->stop();
     }
+    if (m_cacheStoreTimer) {
+        m_cacheStoreTimer->stop();
+    }
+    const bool preserve = m_preserveOnLoad && m_hasLyrics;
+    m_preserveOnLoad = false;
     m_capabilityCheckQueued = false;
     m_graceDone = false;
     m_wroteCache = false;
@@ -1453,23 +1606,39 @@ void Lyrics::doLoad() {
     m_capability.reset(capabilityIdentity());
     m_lastCapabilityLog.clear();
 
-    // A different song must not keep the last one's lyrics while this one loads.
+    // A different song must not keep the last one's lyrics while this one loads. A manual
+    // refresh of the same song keeps the visible lyrics until an upgraded result arrives.
     const QString key = bestKey();
     if (key != m_loadedKey) {
         m_loadedKey = key;
-        clearLines();
+        if (!preserve) {
+            clearLines();
+        }
     }
 
-    m_sources.clear();
-    m_status.clear();
-    m_detail.clear();
-    m_candidates.clear();
-    m_selected = LyricCandidate();
-    setManualSource(false);
-    emit selectedCandidateChanged();
+    if (preserve) {
+        QVector<LyricSource> kept;
+        const auto activeIt = std::ranges::find_if(
+            m_sources, [this](const LyricSource& s) { return s.provider == m_active; });
+        if (activeIt != m_sources.end()) {
+            kept.append(*activeIt);
+        }
+        m_sources = std::move(kept);
+        m_status.clear();
+        m_detail.clear();
+        setManualSource(false);
+    } else {
+        m_sources.clear();
+        m_status.clear();
+        m_detail.clear();
+        m_candidates.clear();
+        m_selected = LyricCandidate();
+        setManualSource(false);
+        emit selectedCandidateChanged();
+        emit lyricCandidatesChanged();
+    }
 
     setLoading(true);
-    emit lyricCandidatesChanged();
 
     // Whatever the cache has applies at once; the network may still improve on it. An
     // entry written for another song is a stale key, not this song's lyrics.
@@ -1500,6 +1669,13 @@ void Lyrics::doLoad() {
     }
     if (loaded && !cached.isEmpty()) {
         addSources(cached);
+        if (preserve) {
+            m_wroteCache = true;
+            m_writtenSources = m_sources.size();
+            m_cachedWord = std::ranges::any_of(m_sources, [](const LyricSource& s) {
+                return std::ranges::any_of(s.lines, [](const LyricLine& l) { return !l.words.isEmpty(); });
+            });
+        }
     }
 
     fetchLocal();
@@ -1621,7 +1797,8 @@ void Lyrics::onYtmSessionChanged() {
     // line-synced answer means every provider is done.
     forgetResolved();
     m_capability.updateIdentity(capabilityIdentity());
-    if (!resolveVideoId().isEmpty()) {
+    const QString resolved = resolveVideoId();
+    if (!resolved.isEmpty() && resolved != m_lastStreamVideoId) {
         qCInfo(lcLyrics) << "ytm session changed - rechecking capability for" << m_title;
     }
     requestCapabilityCheck();

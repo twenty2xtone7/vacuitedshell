@@ -55,6 +55,8 @@ struct CapabilityIdentity {
     // Bumped whenever the Better Lyrics token is minted/refreshed; stream evidence
     // obtained before the refresh is stale.
     quint64 tokenGeneration = 0;
+    // Content fingerprint of the token file; notices an external ytm-rs refresh.
+    QString tokenFingerprint;
 };
 
 struct CapabilityAssessment {
