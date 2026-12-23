@@ -13,6 +13,7 @@ set(LYRICS_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../src/Caelestia/Services")
 add_executable(tst_lyrics
     tst_lyrics.cpp
     ${LYRICS_SRC}/lyricsmodel.cpp
+    ${LYRICS_SRC}/lyriccapability.cpp
     ${LYRICS_SRC}/lyricsparsers.cpp
     ${LYRICS_SRC}/lyricsfetch.cpp
     ${LYRICS_SRC}/lyricsprefs.cpp

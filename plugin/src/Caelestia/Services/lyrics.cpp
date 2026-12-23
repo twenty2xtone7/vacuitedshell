@@ -227,6 +227,7 @@ Lyrics::Lyrics(QObject* parent)
     , m_nam(new QNetworkAccessManager(this))
     , m_loadDebounce(new QTimer(this))
     , m_autoGrace(new QTimer(this))
+    , m_capabilityRetry(new QTimer(this))
     , m_translation(new LyricsTranslation(this)) {
     m_loadDebounce->setSingleShot(true);
     m_loadDebounce->setInterval(k_loadDebounceMs);
@@ -237,6 +238,13 @@ Lyrics::Lyrics(QObject* parent)
     connect(m_autoGrace, &QTimer::timeout, this, [this] {
         m_graceDone = true;
         evaluate();
+    });
+
+    m_capabilityRetry->setSingleShot(true);
+    m_capabilityRetry->setInterval(1200);
+    connect(m_capabilityRetry, &QTimer::timeout, this, [this] {
+        maybeEnrichCapability(true);
+        scheduleCapabilityRetry();
     });
 
     connect(m_translation, &LyricsTranslation::ready, this, &Lyrics::onExtras);
@@ -734,15 +742,14 @@ void Lyrics::setTrack(const QString& artist, const QString& title, const QString
         // mpris:length indefinitely; use a usable length only to settle a missing
         // or non-positive one. Never let that metadata jitter retrigger a lyric load
         // once a usable duration is known.
+        bool metadataChanged = false;
         if (duration >= 1.0 && std::abs(duration - m_duration) > 1.0) {
-            const bool hadUsable = m_duration >= 1.0;
             m_duration = duration;
-            if (!hadUsable && !m_hasLyrics && !m_loading && !m_title.isEmpty()) {
-                scheduleLoad();
-            }
+            metadataChanged = true;
         }
         if (album != m_album) {
             m_album = album;
+            metadataChanged = true;
         }
         if (!v.isEmpty() && v != m_videoId) {
             const QString cached = cachedTitleFor(v);
@@ -752,8 +759,14 @@ void Lyrics::setTrack(const QString& artist, const QString& title, const QString
                 m_resolvedArtist.clear();
                 m_resolvedId.clear();
                 m_lastStreamVideoId.clear();
-                scheduleLoad();
+                metadataChanged = true;
             }
+        }
+        // Metadata often arrives after the first line-synced answer. Mark the affected
+        // provider evidence stale and run only the specific lookups that can improve the
+        // current result instead of reloading everything from scratch.
+        if (metadataChanged) {
+            onTrackMetadataChanged();
         }
         return;
     }
@@ -784,6 +797,12 @@ void Lyrics::setTrack(const QString& artist, const QString& title, const QString
         m_wroteCache = false;
         m_writtenSources = 0;
         m_cachedWord = false;
+        if (m_capabilityRetry) {
+            m_capabilityRetry->stop();
+        }
+        m_capabilityCheckQueued = false;
+        m_capability.reset({});
+        m_lastCapabilityLog.clear();
         cancelInFlight();
         m_sources.clear();
         m_status.clear();
@@ -829,6 +848,12 @@ void Lyrics::clearTrack() {
     m_writtenSources = 0;
     m_cachedWord = false;
     m_loadedKey.clear();
+    if (m_capabilityRetry) {
+        m_capabilityRetry->stop();
+    }
+    m_capabilityCheckQueued = false;
+    m_capability.reset({});
+    m_lastCapabilityLog.clear();
     cancelInFlight();
     m_sources.clear();
     m_status.clear();
@@ -889,6 +914,226 @@ void Lyrics::clearLines() {
 
 void Lyrics::scheduleLoad() {
     m_loadDebounce->start();
+}
+
+CapabilityIdentity Lyrics::capabilityIdentity() const {
+    CapabilityIdentity id;
+    id.artist = m_artist;
+    id.title = m_title;
+    id.album = m_album;
+    id.videoId = resolveVideoId();
+    id.duration = m_duration;
+    id.tokenGeneration = m_tokenGeneration;
+    return id;
+}
+
+LyricSync Lyrics::activeSync() const {
+    if (!m_hasLyrics) {
+        return LyricSync::Unsynced;
+    }
+    const auto it = std::ranges::find_if(
+        m_sources, [this](const LyricSource& s) { return s.provider == m_active; });
+    return it == m_sources.end() ? LyricSync::Unsynced : it->sync;
+}
+
+quint64 Lyrics::beginCapability(CapabilityEndpoint endpoint) {
+    const auto id = capabilityIdentity();
+    m_capability.updateIdentity(id);
+    return m_capability.begin(endpoint);
+}
+
+void Lyrics::completeCapability(quint64 token, bool found, LyricSync sync) {
+    m_capability.complete(token, found, sync);
+    requestCapabilityCheck();
+}
+
+void Lyrics::failCapability(quint64 token, bool retryable) {
+    m_capability.fail(token, retryable);
+    requestCapabilityCheck();
+}
+
+void Lyrics::blockCapability(quint64 token, const QString& reason) {
+    m_capability.block(token, reason);
+    requestCapabilityCheck();
+}
+
+void Lyrics::requestCapabilityCheck() {
+    if (m_capabilityCheckQueued) {
+        return;
+    }
+    m_capabilityCheckQueued = true;
+    const qint64 req = m_req;
+    QTimer::singleShot(0, this, [this, req] {
+        if (req != m_req) {
+            return;
+        }
+        m_capabilityCheckQueued = false;
+        maybeEnrichCapability(false);
+        scheduleCapabilityRetry();
+    });
+}
+
+void Lyrics::scheduleCapabilityRetry() {
+    if ((m_artist.isEmpty() && m_title.isEmpty()) || m_authProc) {
+        m_capabilityRetry->stop();
+        return;
+    }
+    const auto id = capabilityIdentity();
+    m_capability.updateIdentity(id);
+    const auto retryable = m_capability.retryableEndpoints(activeSync(), m_prefs, id);
+    if (retryable.isEmpty()) {
+        m_capabilityRetry->stop();
+        return;
+    }
+    if (!m_capabilityRetry->isActive()) {
+        m_capabilityRetry->start();
+    }
+}
+
+void Lyrics::probeCapabilityEndpoint(CapabilityEndpoint endpoint) {
+    switch (endpoint) {
+    case CapabilityEndpoint::LocalFile:
+        fetchLocal();
+        break;
+    case CapabilityEndpoint::BetterLyricsStream:
+        fetchStream(false);
+        break;
+    case CapabilityEndpoint::BoiduDirect:
+        fetchBoiduDirect();
+        break;
+    case CapabilityEndpoint::Unison:
+        fetchUnison();
+        break;
+    case CapabilityEndpoint::LrclibSearch:
+        fetchLrclibSearch();
+        break;
+    case CapabilityEndpoint::Youtube:
+        fetchYoutube();
+        break;
+    case CapabilityEndpoint::LyricsPlus:
+        fetchLyricsPlus(0);
+        break;
+    case CapabilityEndpoint::PortatoDirect:
+        fetchPortatoDirect();
+        break;
+    case CapabilityEndpoint::Netease:
+        fetchNetease();
+        break;
+    case CapabilityEndpoint::Count:
+        break;
+    }
+}
+
+void Lyrics::maybeEnrichCapability(bool includeRetries) {
+    if (m_artist.isEmpty() && m_title.isEmpty()) {
+        return;
+    }
+    if (m_loadDebounce && m_loadDebounce->isActive()) {
+        return; // doLoad will reset the checker and start the fresh searches.
+    }
+    const auto id = capabilityIdentity();
+    m_capability.updateIdentity(id);
+    if (m_loadedKey.isEmpty()) {
+        return;
+    }
+    // A user pin/manual selection is an explicit choice; do not fight it.
+    if (pinnedProvider()) {
+        logCapabilityAssessment();
+        return;
+    }
+    const LyricSync active = activeSync();
+    const auto endpoints = m_capability.endpointsToProbe(active, m_prefs, id, includeRetries);
+    for (const auto endpoint : endpoints) {
+        probeCapabilityEndpoint(endpoint);
+    }
+    logCapabilityAssessment();
+}
+
+void Lyrics::logCapabilityAssessment() {
+    if (m_artist.isEmpty() && m_title.isEmpty()) {
+        return;
+    }
+    const auto id = capabilityIdentity();
+    const auto a = m_capability.assess(activeSync(), m_prefs, id);
+    const auto names = [](const QVector<CapabilityEndpoint>& endpoints) {
+        QStringList out;
+        for (const auto endpoint : endpoints) {
+            out.append(LyricCapabilityChecker::endpointKey(endpoint));
+        }
+        return out.join(u',');
+    };
+    const auto syncName = [](LyricSync s) {
+        switch (s) {
+        case LyricSync::Syllable:
+            return u"syllable"_s;
+        case LyricSync::Word:
+            return u"word"_s;
+        case LyricSync::Line:
+            return u"line"_s;
+        case LyricSync::Unsynced:
+            return u"none"_s;
+        }
+        return u"none"_s;
+    };
+    const QString summary = QStringLiteral("active=%1 best=%2 potential=%3 found=%4 better=%5 pending=%6 work=%7 retry=%8 blocked=%9 tempFailure=%10 permFailure=%11 exhausted=%12 reason=%13")
+                                .arg(syncName(a.activeSync))
+                                .arg(syncName(a.bestFoundSync))
+                                .arg(syncName(a.maxPotentialSync))
+                                .arg(a.found ? u"1"_s : u"0"_s)
+                                .arg(a.betterFound ? u"1"_s : u"0"_s)
+                                .arg(names(a.pendingEndpoints))
+                                .arg(names(a.workEndpoints))
+                                .arg(names(a.retryEndpoints))
+                                .arg(a.blocked ? u"1"_s : u"0"_s)
+                                .arg(a.temporaryFailure ? u"1"_s : u"0"_s)
+                                .arg(a.permanentFailure ? u"1"_s : u"0"_s)
+                                .arg(a.exhausted ? u"1"_s : u"0"_s)
+                                .arg(a.reason);
+    if (summary == m_lastCapabilityLog) {
+        return;
+    }
+    m_lastCapabilityLog = summary;
+    qCInfo(lcLyrics) << "capability" << summary;
+}
+
+void Lyrics::onTrackMetadataChanged() {
+    if (m_artist.isEmpty() && m_title.isEmpty()) {
+        return;
+    }
+    m_capability.updateIdentity(capabilityIdentity());
+    if (m_loadDebounce && m_loadDebounce->isActive()) {
+        return; // doLoad will reset the checker with the settled metadata.
+    }
+    if (m_loadedKey.isEmpty()) {
+        return;
+    }
+    requestCapabilityCheck();
+}
+
+void Lyrics::onBetterLyricsTokenRefreshed(bool tokenStored) {
+    if (tokenStored) {
+        ++m_tokenGeneration;
+        m_capability.updateIdentity(capabilityIdentity());
+    }
+    if (m_title.isEmpty() || (m_loadDebounce && m_loadDebounce->isActive())) {
+        return;
+    }
+    const auto id = capabilityIdentity();
+    const LyricSync active = activeSync();
+    if (tokenStored) {
+        if (m_capability.endpointNeedsProbe(
+                CapabilityEndpoint::BetterLyricsStream, active, m_prefs, id, false)) {
+            fetchStream(true);
+        } else {
+            requestCapabilityCheck();
+        }
+        return;
+    }
+    // Auth failed (no fresh token): retry the stream once with the existing token, the
+    // same bounded behaviour as before; the checker records any further temporary error.
+    if (active < LyricSync::Syllable) {
+        fetchStream(true);
+    }
 }
 
 void Lyrics::cancelInFlight() {
@@ -1118,6 +1363,7 @@ void Lyrics::applySource(LyricProvider provider, bool manual) {
     emit lyricCandidatesChanged();
 
     maybeTranslate();
+    requestCapabilityCheck();
 }
 
 void Lyrics::maybeTranslate() {
@@ -1196,10 +1442,16 @@ void Lyrics::doLoad() {
     if (m_autoGrace) {
         m_autoGrace->stop();
     }
+    if (m_capabilityRetry) {
+        m_capabilityRetry->stop();
+    }
+    m_capabilityCheckQueued = false;
     m_graceDone = false;
     m_wroteCache = false;
     m_writtenSources = 0;
     m_cachedWord = false;
+    m_capability.reset(capabilityIdentity());
+    m_lastCapabilityLog.clear();
 
     // A different song must not keep the last one's lyrics while this one loads.
     const QString key = bestKey();
@@ -1272,19 +1524,23 @@ void Lyrics::doLoad() {
         evaluate();
     }
     m_autoGrace->start();
+    requestCapabilityCheck();
 }
 
 void Lyrics::fetchLocal() {
     setStatus(LyricProvider::LocalFile, u"loading"_s);
+    const quint64 cap = beginCapability(CapabilityEndpoint::LocalFile);
     const QString path = findLocalLyricsFile(lyricsDir(), m_artist, m_title);
     if (path.isEmpty()) {
         setStatus(LyricProvider::LocalFile, u"not_found"_s);
+        completeCapability(cap, false);
         return;
     }
     const QFileInfo info(path);
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly)) {
         setStatus(LyricProvider::LocalFile, u"error"_s, u"unreadable"_s);
+        failCapability(cap, false);
         return;
     }
     const QString text = QString::fromUtf8(f.readAll());
@@ -1300,6 +1556,7 @@ void Lyrics::fetchLocal() {
     }
     if (lines.isEmpty()) {
         setStatus(LyricProvider::LocalFile, u"error"_s, u"empty file"_s);
+        failCapability(cap, false);
         return;
     }
     LyricSource s;
@@ -1308,6 +1565,7 @@ void Lyrics::fetchLocal() {
     s.sync = deriveSync(lines);
     addSource(s);
     setStatus(LyricProvider::LocalFile, u"ready"_s, info.fileName());
+    completeCapability(cap, true, s.sync);
     if (m_sources.size() == 1) {
         evaluate();
     }
@@ -1358,47 +1616,23 @@ void Lyrics::onYtmSessionChanged() {
         return;
     }
     // The session just moved: whatever id was resolved before belongs to the previous
-    // entry, so drop it and resolve again from the new session.
+    // entry, so drop it and resolve again from the new session. The checker marks
+    // video-id-dependent lookups stale and only repeats those, instead of assuming a
+    // line-synced answer means every provider is done.
     forgetResolved();
-    // Only matters while the selected result is missing or coarser than word timing.
-    if (m_hasLyrics) {
-        const auto active = std::ranges::find_if(
-            m_sources, [this](const LyricSource& s) { return s.provider == m_active; });
-        if (active != m_sources.end() && static_cast<int>(active->sync) >= static_cast<int>(LyricSync::Word)) {
-            return;
-        }
+    m_capability.updateIdentity(capabilityIdentity());
+    if (!resolveVideoId().isEmpty()) {
+        qCInfo(lcLyrics) << "ytm session changed - rechecking capability for" << m_title;
     }
-    const QString id = resolveVideoId();
-    if (id.isEmpty()) {
-        return;
-    }
-    if (id == m_lastStreamVideoId) {
-        // The stream was already asked for this id; still worth retrying Unison, which
-        // is keyed on the id it received at load time.
-        if (std::ranges::any_of(m_prefs.order, [](const auto& p) {
-                return providerIsUnison(p.first) && p.second;
-            })) {
-            fetchUnison();
-        }
-        return;
-    }
-    qCInfo(lcLyrics) << "ytm session resolved video id" << id << "- retrying providers for" << m_title;
-    if (std::ranges::any_of(m_prefs.order, [](const auto& p) {
-            return p.first == LyricProvider::BLyricsRich && p.second;
-        })) {
-        fetchStream(false);
-    }
-    if (std::ranges::any_of(m_prefs.order, [](const auto& p) {
-            return providerIsUnison(p.first) && p.second;
-        })) {
-        fetchUnison();
-    }
+    requestCapabilityCheck();
 }
 
 void Lyrics::fetchStream(bool retried) {
+    const quint64 cap = beginCapability(CapabilityEndpoint::BetterLyricsStream);
     const QString videoId = resolveVideoId();
     if (videoId.isEmpty()) {
         setStatus(LyricProvider::BLyricsRich, u"not_found"_s, u"no video id"_s);
+        blockCapability(cap, u"no video id"_s);
         return;
     }
     m_lastStreamVideoId = videoId;
@@ -1446,7 +1680,7 @@ void Lyrics::fetchStream(bool retried) {
     const qint64 req = m_req;
     auto* reply = m_nam->post(request, form.toString(QUrl::FullyEncoded).toUtf8());
     m_inflight.insert(reply);
-    connect(reply, &QNetworkReply::finished, this, [this, reply, req, retried] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, req, retried, cap] {
         dropReply(reply);
         if (req != m_req) {
             return;
@@ -1456,10 +1690,12 @@ void Lyrics::fetchStream(bool retried) {
             // fresh JWT into lyrics_jwt, then retry with it.
             const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
             if (!retried && (status == 403 || status == 401)) {
+                failCapability(cap, true);
                 mintBetterLyricsToken();
                 return;
             }
             setStatus(LyricProvider::BLyricsRich, u"error"_s, reply->errorString());
+            failCapability(cap, true);
             return;
         }
         const QString body = QString::fromUtf8(reply->readAll());
@@ -1474,12 +1710,22 @@ void Lyrics::fetchStream(bool retried) {
         if (sources.isEmpty()) {
             setStatus(LyricProvider::BLyricsRich, clean ? u"not_found"_s : u"error"_s,
                 clean ? u"no lyrics"_s : u"unclean answer"_s);
+            if (clean) {
+                completeCapability(cap, false);
+            } else {
+                failCapability(cap, true);
+            }
         } else {
+            LyricSync best = LyricSync::Unsynced;
             for (const auto& s : sources) {
                 addSource(s);
                 setStatus(s.provider, u"ready"_s, providerLabel(s.provider), syncTypeString(s.sync));
+                if (static_cast<int>(s.sync) > static_cast<int>(best)) {
+                    best = s.sync;
+                }
             }
             emit lyricCandidatesChanged();
+            completeCapability(cap, true, best);
         }
         if (!clean && !body.isEmpty()) {
             qCInfo(lcLyrics) << "better lyrics: unclean answer" << body.left(160);
@@ -1575,9 +1821,7 @@ void Lyrics::mintBetterLyricsToken() {
     if (tool.isEmpty()) {
         if (minter == config::LyricsTokenMinter::Standalone) {
             qCWarning(lcLyrics) << "better-lyrics-token not installed (token minter is Standalone)";
-            if (!m_title.isEmpty()) {
-                fetchStream(true);
-            }
+            onBetterLyricsTokenRefreshed(false);
             return;
         }
         mintWithYtmRs();
@@ -1617,18 +1861,14 @@ void Lyrics::mintBetterLyricsToken() {
             qCWarning(lcLyrics) << "better-lyrics-token failed" << code << out.trimmed()
                                 << err.trimmed().right(1500);
             if (minter == config::LyricsTokenMinter::Standalone) {
-                if (!m_title.isEmpty()) {
-                    fetchStream(true);
-                }
+                onBetterLyricsTokenRefreshed(false);
                 return;
             }
             mintWithYtmRs();
             return;
         }
         storeBetterLyricsJwt(jwt);
-        if (!m_title.isEmpty()) {
-            fetchStream(true);
-        }
+        onBetterLyricsTokenRefreshed(true);
     });
     timer->start();
     m_authProc->start(tool, {profile});
@@ -1641,9 +1881,7 @@ void Lyrics::mintWithYtmRs() {
     const QString exe = m_ytm ? m_ytm->executable() : QString();
     if (exe.isEmpty()) {
         qCWarning(lcLyrics) << "no Better Lyrics token minter available";
-        if (!m_title.isEmpty()) {
-            fetchStream(true);
-        }
+        onBetterLyricsTokenRefreshed(false);
         return;
     }
     const QString profile = m_ytm->webviewProfilePath();
@@ -1672,9 +1910,7 @@ void Lyrics::mintWithYtmRs() {
         }
         if (code != 0 || token.isEmpty()) {
             qCWarning(lcLyrics) << "turnstile failed" << code << out.trimmed() << err.trimmed();
-            if (!m_title.isEmpty()) {
-                fetchStream(true);
-            }
+            onBetterLyricsTokenRefreshed(false);
             return;
         }
         QNetworkRequest request(QUrl(QStringLiteral("https://lyrics.api.dacubeking.com/verify-turnstile")));
@@ -1688,14 +1924,14 @@ void Lyrics::mintWithYtmRs() {
             const QString body = QString::fromUtf8(reply->readAll());
             const QJsonDocument doc = QJsonDocument::fromJson(body.toUtf8());
             const QString jwt = doc.object().value(u"jwt"_s).toString();
+            bool stored = false;
             if (reply->error() != QNetworkReply::NoError || jwt.isEmpty()) {
                 qCWarning(lcLyrics) << "verify-turnstile failed" << reply->error() << body.left(120);
             } else {
                 storeBetterLyricsJwt(jwt);
+                stored = true;
             }
-            if (!m_title.isEmpty()) {
-                fetchStream(true);
-            }
+            onBetterLyricsTokenRefreshed(stored);
         });
     });
     timer->start();
@@ -1703,7 +1939,9 @@ void Lyrics::mintWithYtmRs() {
 }
 
 void Lyrics::fetchUnison() {
+    const quint64 cap = beginCapability(CapabilityEndpoint::Unison);
     if (m_artist.isEmpty() || m_title.isEmpty()) {
+        blockCapability(cap, u"missing artist/title"_s);
         return;
     }
     QUrl url(kUnisonApi);
@@ -1722,17 +1960,19 @@ void Lyrics::fetchUnison() {
     setStatus(LyricProvider::UnisonSynced, u"loading"_s);
     const qint64 req = m_req;
     auto* reply = get(url);
-    connect(reply, &QNetworkReply::finished, this, [this, reply, req] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, req, cap] {
         dropReply(reply);
         if (req != m_req) {
             return;
         }
         if (reply->error() == QNetworkReply::ContentNotFoundError) {
             setStatus(LyricProvider::UnisonSynced, u"not_found"_s);
+            completeCapability(cap, false);
             return;
         }
         if (reply->error() != QNetworkReply::NoError) {
             setStatus(LyricProvider::UnisonSynced, u"error"_s, reply->errorString());
+            failCapability(cap, true);
             return;
         }
         // The API wraps its payload: {"success":true,"data":{...}} (and
@@ -1740,19 +1980,26 @@ void Lyrics::fetchUnison() {
         const QJsonObject root = QJsonDocument::fromJson(reply->readAll()).object();
         if (root.contains(u"error"_s) || !root.value(u"success"_s).toBool(true)) {
             setStatus(LyricProvider::UnisonSynced, u"not_found"_s, root.value(u"error"_s).toString());
+            completeCapability(cap, false);
             return;
         }
         const QJsonObject data = root.value(u"data"_s).toObject();
         const QVector<LyricSource> sources = sourcesFromUnison(data, resolveVideoId(), m_duration);
         if (sources.isEmpty()) {
             setStatus(LyricProvider::UnisonSynced, u"not_found"_s);
+            completeCapability(cap, false);
             return;
         }
+        LyricSync best = LyricSync::Unsynced;
         for (const auto& s : sources) {
             addSource(s);
             setStatus(s.provider, u"ready"_s, providerLabel(s.provider), syncTypeString(s.sync));
+            if (static_cast<int>(s.sync) > static_cast<int>(best)) {
+                best = s.sync;
+            }
         }
         emit lyricCandidatesChanged();
+        completeCapability(cap, true, best);
         if (!anyLoading()) {
             m_graceDone = true;
         }
@@ -1761,7 +2008,9 @@ void Lyrics::fetchUnison() {
 }
 
 void Lyrics::fetchLrclibSearch() {
+    const quint64 cap = beginCapability(CapabilityEndpoint::LrclibSearch);
     if (m_artist.isEmpty() || m_title.isEmpty()) {
+        blockCapability(cap, u"missing artist/title"_s);
         return;
     }
     QUrl url(kLrclibApi + u"/search"_s);
@@ -1775,20 +2024,27 @@ void Lyrics::fetchLrclibSearch() {
     const QVector<QPair<QByteArray, QByteArray>> headers
         = { { "User-Agent"_ba, "caelestia-shell/lyrics"_ba } };
     auto* reply = get(url, headers);
-    connect(reply, &QNetworkReply::finished, this, [this, reply, req, headers] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, req, headers, cap] {
         dropReply(reply);
         if (req != m_req) {
             return;
         }
         if (reply->error() != QNetworkReply::NoError) {
             setStatus(LyricProvider::LrclibSynced, u"error"_s, reply->errorString());
+            failCapability(cap, true);
             return;
         }
         const QJsonArray hits = QJsonDocument::fromJson(reply->readAll()).array();
         const QVector<LyricSource> sources = sourcesFromLrclib(hits, m_duration);
+        LyricSync best = LyricSync::Unsynced;
+        bool found = false;
         for (const auto& s : sources) {
             addSource(s);
             setStatus(s.provider, u"ready"_s, providerLabel(s.provider), syncTypeString(s.sync));
+            found = true;
+            if (static_cast<int>(s.sync) > static_cast<int>(best)) {
+                best = s.sync;
+            }
         }
         if (sources.isEmpty()) {
             setStatus(LyricProvider::LrclibSynced, u"not_found"_s);
@@ -1799,9 +2055,13 @@ void Lyrics::fetchLrclibSearch() {
             const QVector<LyricSource> retimed
                 = sourcesFromLrclibOriginal(hits, m_title, normaliseArtist(m_artist), m_duration);
             if (!retimed.isEmpty()) {
+                found = true;
                 for (const auto& s : retimed) {
                     addSource(s);
                     setStatus(s.provider, u"ready"_s, u"retimed from the original"_s);
+                    if (static_cast<int>(s.sync) > static_cast<int>(best)) {
+                        best = s.sync;
+                    }
                 }
                 if (!anyLoading()) {
                     m_graceDone = true;
@@ -1809,18 +2069,23 @@ void Lyrics::fetchLrclibSearch() {
                 evaluate();
             }
         }
-        if (!sources.isEmpty()) {
+        if (found) {
+            completeCapability(cap, true, best);
             emit lyricCandidatesChanged();
             if (!anyLoading()) {
                 m_graceDone = true;
             }
             evaluate();
+        } else {
+            completeCapability(cap, false);
         }
     });
 }
 
 void Lyrics::fetchBoiduDirect() {
+    const quint64 cap = beginCapability(CapabilityEndpoint::BoiduDirect);
     if (m_artist.isEmpty() || m_title.isEmpty()) {
+        blockCapability(cap, u"missing artist/title"_s);
         return;
     }
     QUrl url(kBoiduApi + u"/getLyrics"_s);
@@ -1837,13 +2102,22 @@ void Lyrics::fetchBoiduDirect() {
 
     const qint64 req = m_req;
     auto* reply = get(url);
-    connect(reply, &QNetworkReply::finished, this, [this, reply, req] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, req, cap] {
         dropReply(reply);
-        if (req != m_req || reply->error() != QNetworkReply::NoError) {
+        if (req != m_req) {
+            return;
+        }
+        if (reply->error() != QNetworkReply::NoError) {
+            if (reply->error() == QNetworkReply::ContentNotFoundError) {
+                completeCapability(cap, false);
+            } else {
+                failCapability(cap, true);
+            }
             return;
         }
         const TtmlResult t = parseTtml(QString::fromUtf8(reply->readAll()), m_duration);
         if (t.lines.isEmpty()) {
+            completeCapability(cap, false);
             return;
         }
         LyricSource s;
@@ -1854,6 +2128,7 @@ void Lyrics::fetchBoiduDirect() {
         s.songwriters = t.songwriters;
         addSource(s);
         setStatus(s.provider, u"ready"_s, providerLabel(s.provider), syncTypeString(s.sync));
+        completeCapability(cap, true, s.sync);
         emit lyricCandidatesChanged();
         if (!anyLoading()) {
             m_graceDone = true;
@@ -1863,7 +2138,9 @@ void Lyrics::fetchBoiduDirect() {
 }
 
 void Lyrics::fetchPortatoDirect() {
+    const quint64 cap = beginCapability(CapabilityEndpoint::PortatoDirect);
     if (m_artist.isEmpty() || m_title.isEmpty()) {
+        blockCapability(cap, u"missing artist/title"_s);
         return;
     }
     QUrl url(kBoiduApi + u"/qq/getLyrics"_s);
@@ -1878,7 +2155,7 @@ void Lyrics::fetchPortatoDirect() {
     setStatus(LyricProvider::PortatoRich, u"loading"_s);
     const qint64 req = m_req;
     auto* reply = get(url);
-    connect(reply, &QNetworkReply::finished, this, [this, reply, req] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, req, cap] {
         dropReply(reply);
         if (req != m_req) {
             return;
@@ -1889,8 +2166,10 @@ void Lyrics::fetchPortatoDirect() {
             const int code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
             if (code == 401 || code == 403) {
                 setStatus(LyricProvider::PortatoRich, u"not_found"_s, u"needs Better Lyrics sign-in"_s);
+                completeCapability(cap, false);
             } else {
                 setStatus(LyricProvider::PortatoRich, u"error"_s, reply->errorString());
+                failCapability(cap, true);
             }
             return;
         }
@@ -1906,6 +2185,7 @@ void Lyrics::fetchPortatoDirect() {
         const auto lines = parseQrc(text, m_duration, m_title, m_artist);
         if (lines.isEmpty()) {
             setStatus(LyricProvider::PortatoRich, u"not_found"_s);
+            completeCapability(cap, false);
             return;
         }
         LyricSource s;
@@ -1915,6 +2195,7 @@ void Lyrics::fetchPortatoDirect() {
         s.songwriters = qrcSongwriters(text);
         addSource(s);
         setStatus(s.provider, u"ready"_s, providerLabel(s.provider), syncTypeString(s.sync));
+        completeCapability(cap, true, s.sync);
         emit lyricCandidatesChanged();
         if (!anyLoading()) {
             m_graceDone = true;
@@ -1926,7 +2207,13 @@ void Lyrics::fetchPortatoDirect() {
 void Lyrics::fetchLyricsPlus(int mirror) {
     static const QStringList k_mirrors = { u"https://lyricsplus.prjktla.my.id"_s,
         u"https://lyricsplus.binimum.org"_s };
+    const quint64 cap = beginCapability(CapabilityEndpoint::LyricsPlus);
     if (mirror < 0 || mirror >= k_mirrors.size()) {
+        failCapability(cap, false);
+        return;
+    }
+    if (m_artist.isEmpty() || m_title.isEmpty()) {
+        blockCapability(cap, u"missing artist/title"_s);
         return;
     }
     QUrl url(k_mirrors.at(mirror) + u"/v2/lyrics/get"_s);
@@ -1944,7 +2231,7 @@ void Lyrics::fetchLyricsPlus(int mirror) {
     setStatus(LyricProvider::LyricsPlusSynced, u"loading"_s);
     const qint64 req = m_req;
     auto* reply = get(url);
-    connect(reply, &QNetworkReply::finished, this, [this, reply, req, mirror] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, req, mirror, cap] {
         dropReply(reply);
         if (req != m_req) {
             return;
@@ -1954,6 +2241,7 @@ void Lyrics::fetchLyricsPlus(int mirror) {
                 fetchLyricsPlus(1);
             } else {
                 setStatus(LyricProvider::LyricsPlusSynced, u"error"_s, reply->errorString());
+                failCapability(cap, true);
             }
             return;
         }
@@ -1962,6 +2250,7 @@ void Lyrics::fetchLyricsPlus(int mirror) {
         const QJsonObject inner = data.isEmpty() ? o : data;
         if (inner.isEmpty()) {
             setStatus(LyricProvider::LyricsPlusSynced, u"not_found"_s);
+            completeCapability(cap, false);
             return;
         }
 
@@ -1987,6 +2276,7 @@ void Lyrics::fetchLyricsPlus(int mirror) {
         }
         if (lines.isEmpty()) {
             setStatus(LyricProvider::LyricsPlusSynced, u"not_found"_s);
+            completeCapability(cap, false);
             return;
         }
         LyricSource s;
@@ -1999,6 +2289,7 @@ void Lyrics::fetchLyricsPlus(int mirror) {
         setStatus(s.provider, u"ready"_s,
             source.isEmpty() ? providerLabel(s.provider) : source,
             syncType.isEmpty() ? syncTypeString(sync) : syncType);
+        completeCapability(cap, true, sync);
         emit lyricCandidatesChanged();
         if (!anyLoading()) {
             m_graceDone = true;
@@ -2008,7 +2299,9 @@ void Lyrics::fetchLyricsPlus(int mirror) {
 }
 
 void Lyrics::fetchNetease() {
+    const quint64 cap = beginCapability(CapabilityEndpoint::Netease);
     if (m_artist.isEmpty() || m_title.isEmpty()) {
+        blockCapability(cap, u"missing artist/title"_s);
         return;
     }
     QUrl url(kNetEaseApi + u"/api/cloudsearch/pc"_s);
@@ -2021,13 +2314,14 @@ void Lyrics::fetchNetease() {
     setStatus(LyricProvider::NeteaseSynced, u"loading"_s);
     const qint64 req = m_req;
     auto* reply = get(url, netEaseHeaders());
-    connect(reply, &QNetworkReply::finished, this, [this, reply, req] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, req, cap] {
         dropReply(reply);
         if (req != m_req) {
             return;
         }
         if (reply->error() != QNetworkReply::NoError) {
             setStatus(LyricProvider::NeteaseSynced, u"error"_s, reply->errorString());
+            failCapability(cap, true);
             return;
         }
         const QJsonObject root = QJsonDocument::fromJson(reply->readAll()).object();
@@ -2036,13 +2330,14 @@ void Lyrics::fetchNetease() {
             = neteaseMatches(songs, m_title, normaliseArtist(m_artist), m_duration);
         if (ids.isEmpty()) {
             setStatus(LyricProvider::NeteaseSynced, u"not_found"_s);
+            completeCapability(cap, false);
             return;
         }
-        fetchNeteaseLyrics(ids.first());
+        fetchNeteaseLyrics(ids.first(), cap);
     });
 }
 
-void Lyrics::fetchNeteaseLyrics(qint64 id) {
+void Lyrics::fetchNeteaseLyrics(qint64 id, quint64 capabilityToken) {
     QUrl url(kNetEaseApi + u"/api/song/lyric/v1"_s);
     QUrlQuery q;
     q.addQueryItem(u"id"_s, QString::number(id));
@@ -2054,25 +2349,32 @@ void Lyrics::fetchNeteaseLyrics(qint64 id) {
 
     const qint64 req = m_req;
     auto* reply = get(url, netEaseHeaders());
-    connect(reply, &QNetworkReply::finished, this, [this, reply, req] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, req, capabilityToken] {
         dropReply(reply);
         if (req != m_req) {
             return;
         }
         if (reply->error() != QNetworkReply::NoError) {
             setStatus(LyricProvider::NeteaseSynced, u"error"_s, reply->errorString());
+            failCapability(capabilityToken, true);
             return;
         }
         const QJsonObject o = QJsonDocument::fromJson(reply->readAll()).object();
         const QVector<LyricSource> sources = sourcesFromNetease(o, m_duration);
         if (sources.isEmpty()) {
             setStatus(LyricProvider::NeteaseSynced, u"not_found"_s);
+            completeCapability(capabilityToken, false);
             return;
         }
+        LyricSync best = LyricSync::Unsynced;
         for (const auto& s : sources) {
             addSource(s);
             setStatus(s.provider, u"ready"_s, providerLabel(s.provider), syncTypeString(s.sync));
+            if (static_cast<int>(s.sync) > static_cast<int>(best)) {
+                best = s.sync;
+            }
         }
+        completeCapability(capabilityToken, true, best);
         emit lyricCandidatesChanged();
         if (!anyLoading()) {
             m_graceDone = true;
@@ -2082,9 +2384,11 @@ void Lyrics::fetchNeteaseLyrics(qint64 id) {
 }
 
 void Lyrics::fetchYoutube() {
+    const quint64 cap = beginCapability(CapabilityEndpoint::Youtube);
     const QString videoId = resolveVideoId();
     if (videoId.isEmpty()) {
         setStatus(LyricProvider::YoutubePlain, u"not_found"_s, u"no video id"_s);
+        blockCapability(cap, u"no video id"_s);
         return;
     }
     QUrl url(kYtMusicApi + u"next"_s);
@@ -2101,13 +2405,14 @@ void Lyrics::fetchYoutube() {
     const qint64 req = m_req;
     auto* reply = post(url, QJsonDocument(body).toJson(QJsonDocument::Compact),
         { { "Content-Type"_ba, "application/json"_ba } });
-    connect(reply, &QNetworkReply::finished, this, [this, reply, req] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, req, cap] {
         dropReply(reply);
         if (req != m_req) {
             return;
         }
         if (reply->error() != QNetworkReply::NoError) {
             setStatus(LyricProvider::YoutubePlain, u"error"_s, reply->errorString());
+            failCapability(cap, true);
             return;
         }
         const QJsonObject root = QJsonDocument::fromJson(reply->readAll()).object();
@@ -2135,6 +2440,7 @@ void Lyrics::fetchYoutube() {
         walk(root);
         if (browseId.isEmpty()) {
             setStatus(LyricProvider::YoutubePlain, u"not_found"_s);
+            completeCapability(cap, false);
             return;
         }
 
@@ -2150,9 +2456,14 @@ void Lyrics::fetchYoutube() {
         const qint64 inner = m_req;
         auto* r2 = post(b, QJsonDocument(body2).toJson(QJsonDocument::Compact),
             { { "Content-Type"_ba, "application/json"_ba } });
-        connect(r2, &QNetworkReply::finished, this, [this, r2, inner] {
+        connect(r2, &QNetworkReply::finished, this, [this, r2, inner, cap] {
             dropReply(r2);
-            if (inner != m_req || r2->error() != QNetworkReply::NoError) {
+            if (inner != m_req) {
+                return;
+            }
+            if (r2->error() != QNetworkReply::NoError) {
+                setStatus(LyricProvider::YoutubePlain, u"error"_s, r2->errorString());
+                failCapability(cap, true);
                 return;
             }
             const QJsonObject page = QJsonDocument::fromJson(r2->readAll()).object();
@@ -2180,6 +2491,7 @@ void Lyrics::fetchYoutube() {
             gather(page);
             if (text.trimmed().isEmpty()) {
                 setStatus(LyricProvider::YoutubePlain, u"not_found"_s);
+                completeCapability(cap, false);
                 return;
             }
             LyricSource s;
@@ -2188,6 +2500,7 @@ void Lyrics::fetchYoutube() {
             s.sync = LyricSync::Unsynced;
             addSource(s);
             setStatus(s.provider, u"ready"_s, providerLabel(s.provider), u"none"_s);
+            completeCapability(cap, true, s.sync);
             emit lyricCandidatesChanged();
             if (!anyLoading()) {
                 m_graceDone = true;

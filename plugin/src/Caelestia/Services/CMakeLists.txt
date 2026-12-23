@@ -16,6 +16,7 @@ qml_module(caelestia-services
         storage.cpp
         lyriccandidate.cpp
         lyrics.cpp
+        lyriccapability.cpp
         ytmrsadapter.cpp
         lyricstranslate.cpp
         lyricsmodel.cpp

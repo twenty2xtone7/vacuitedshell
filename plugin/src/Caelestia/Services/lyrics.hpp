@@ -17,6 +17,7 @@
 #include <optional>
 
 #include "lyriccandidate.hpp"
+#include "lyriccapability.hpp"
 #include "lyricscache.hpp"
 #include "lyricsmodel.hpp"
 #include "lyricsprefs.hpp"
@@ -159,11 +160,28 @@ private:
     void fetchUnison();
     void fetchLrclibSearch();
     void fetchNetease();
-    void fetchNeteaseLyrics(qint64 id);
+    void fetchNeteaseLyrics(qint64 id, quint64 capabilityToken);
     void fetchYoutube();
     void fetchLyricsPlus(int mirror = 0);
     void fetchBoiduDirect();
     void fetchPortatoDirect();
+
+    // Capability discovery lifecycle: independent from parsing/rendering. Each fetch
+    // starts a checker probe and reports its outcome; when metadata settles or a
+    // provider fails temporarily the checker decides which specific lookups to repeat.
+    [[nodiscard]] CapabilityIdentity capabilityIdentity() const;
+    [[nodiscard]] LyricSync activeSync() const;
+    [[nodiscard]] quint64 beginCapability(CapabilityEndpoint endpoint);
+    void completeCapability(quint64 token, bool found, LyricSync sync = LyricSync::Unsynced);
+    void failCapability(quint64 token, bool retryable = true);
+    void blockCapability(quint64 token, const QString& reason);
+    void requestCapabilityCheck();
+    void maybeEnrichCapability(bool includeRetries = false);
+    void scheduleCapabilityRetry();
+    void probeCapabilityEndpoint(CapabilityEndpoint endpoint);
+    void logCapabilityAssessment();
+    void onTrackMetadataChanged();
+    void onBetterLyricsTokenRefreshed(bool tokenStored);
 
     void maybeTranslate();
     void onExtras(qint64 id, const QStringList& roman, const QStringList& trans, bool complete,
@@ -213,6 +231,11 @@ private:
     QString m_lastStreamVideoId;
     QTimer* m_loadDebounce = nullptr;
     QTimer* m_autoGrace = nullptr;
+    QTimer* m_capabilityRetry = nullptr;
+    LyricCapabilityChecker m_capability;
+    bool m_capabilityCheckQueued = false;
+    quint64 m_tokenGeneration = 0;
+    QString m_lastCapabilityLog;
 
     QVector<LyricLine> m_lines;
     QStringList m_lyrics;

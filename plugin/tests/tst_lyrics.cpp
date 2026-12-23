@@ -9,6 +9,7 @@
 #include <qstandardpaths.h>
 #include <qtemporarydir.h>
 
+#include "lyriccapability.hpp"
 #include "lyricscache.hpp"
 #include "lyricsfetch.hpp"
 #include "lyricsmodel.hpp"
@@ -87,6 +88,16 @@ private slots:
     void scriptDetection();
     void nonLatinSeesCjk();
     void romanizationLanguagePrefersTheScript();
+
+    // ---- capability checker
+    void capabilityInitialLineThenWordUpgrade();
+    void capabilityInitialLineThenSyllableUpgrade();
+    void capabilityExhaustedWhenNoProviderBetter();
+    void capabilityTemporaryFailureRetriesBounded();
+    void capabilityNewTrackInvalidatesOldProbe();
+    void capabilityCachedLineStillProbesRemote();
+    void capabilityMultipleGranularities();
+    void capabilityMetadataChangeMarksEvidenceStale();
 };
 
 // ------------------------------------------------------------------ helpers
@@ -815,6 +826,250 @@ void TestLyrics::romanizationLanguagePrefersTheScript() {
     QCOMPARE(romanizationLanguage(u"ja"_s, { u"こんにちは"_s }), u"ja"_s);
     QCOMPARE(romanizationLanguage(QString(), { u"こんにちは"_s, u"안녕"_s, u"さようなら"_s }), u"ja"_s);
     QCOMPARE(romanizationLanguage(QString(), { u"hello"_s }), u"auto"_s);
+}
+
+// ------------------------------------------------------------------ capability checker
+
+namespace {
+
+LyricsPrefs capabilityPrefs() {
+    LyricsPrefs prefs;
+    prefs.order = LyricsPrefs::mergeOrder(QString());
+    return prefs;
+}
+
+CapabilityIdentity capabilityId(const QString& videoId = u"vid-1"_s, qreal duration = 200.0) {
+    CapabilityIdentity id;
+    id.artist = u"Artist"_s;
+    id.title = u"Song"_s;
+    id.album = u"Album"_s;
+    id.videoId = videoId;
+    id.duration = duration;
+    return id;
+}
+
+void finishEndpoint(LyricCapabilityChecker& c, CapabilityEndpoint e, LyricSync sync) {
+    const quint64 token = c.begin(e);
+    c.complete(token, true, sync);
+}
+
+void finishEndpointNotFound(LyricCapabilityChecker& c, CapabilityEndpoint e) {
+    const quint64 token = c.begin(e);
+    c.completeNotFound(token);
+}
+
+void finishAllBetterEndpoints(LyricCapabilityChecker& c, const QVector<CapabilityEndpoint>& skip = {}) {
+    for (int i = 0; i < kCapabilityEndpointCount; ++i) {
+        const auto e = static_cast<CapabilityEndpoint>(i);
+        if (skip.contains(e)) {
+            continue;
+        }
+        if (LyricCapabilityChecker::maxSync(e) > LyricSync::Line
+            || e == CapabilityEndpoint::LrclibSearch || e == CapabilityEndpoint::Youtube
+            || e == CapabilityEndpoint::LocalFile) {
+            finishEndpointNotFound(c, e);
+        }
+    }
+}
+
+} // namespace
+
+void TestLyrics::capabilityInitialLineThenWordUpgrade() {
+    const LyricsPrefs prefs = capabilityPrefs();
+    const CapabilityIdentity id = capabilityId();
+    LyricCapabilityChecker c;
+    c.reset(id);
+
+    // Initial stream returns line-synced only; other better-sync providers still pending.
+    finishEndpoint(c, CapabilityEndpoint::BetterLyricsStream, LyricSync::Line);
+    const quint64 unison = c.begin(CapabilityEndpoint::Unison);
+    const quint64 boidu = c.begin(CapabilityEndpoint::BoiduDirect);
+
+    auto a = c.assess(LyricSync::Line, prefs, id);
+    QVERIFY(a.pending);
+    QVERIFY(!a.exhausted);
+    QVERIFY(!a.betterFound);
+    QVERIFY(a.pendingEndpoints.contains(CapabilityEndpoint::Unison));
+
+    c.complete(unison, true, LyricSync::Word);
+    c.completeNotFound(boidu);
+    finishEndpointNotFound(c, CapabilityEndpoint::LyricsPlus);
+    finishEndpointNotFound(c, CapabilityEndpoint::PortatoDirect);
+
+    a = c.assess(LyricSync::Line, prefs, id);
+    QVERIFY(a.betterFound);
+    QVERIFY(!a.exhausted);
+    QCOMPARE(a.bestFoundSync, LyricSync::Word);
+    // The service applies the word source; the same evidence is then exhausted for line.
+    a = c.assess(LyricSync::Word, prefs, id);
+    QVERIFY(a.exhausted);
+    QVERIFY(!a.betterFound);
+}
+
+void TestLyrics::capabilityInitialLineThenSyllableUpgrade() {
+    const LyricsPrefs prefs = capabilityPrefs();
+    const CapabilityIdentity id = capabilityId();
+    LyricCapabilityChecker c;
+    c.reset(id);
+
+    finishEndpoint(c, CapabilityEndpoint::LrclibSearch, LyricSync::Line);
+    const quint64 stream = c.begin(CapabilityEndpoint::BetterLyricsStream);
+    finishAllBetterEndpoints(c, { CapabilityEndpoint::BetterLyricsStream });
+
+    auto a = c.assess(LyricSync::Line, prefs, id);
+    QVERIFY(a.pending);
+    QVERIFY(!a.exhausted);
+
+    c.complete(stream, true, LyricSync::Syllable);
+    a = c.assess(LyricSync::Line, prefs, id);
+    QVERIFY(a.betterFound);
+    QCOMPARE(a.bestFoundSync, LyricSync::Syllable);
+    QVERIFY(!a.exhausted);
+}
+
+void TestLyrics::capabilityExhaustedWhenNoProviderBetter() {
+    const LyricsPrefs prefs = capabilityPrefs();
+    const CapabilityIdentity id = capabilityId();
+    LyricCapabilityChecker c;
+    c.reset(id);
+    finishEndpoint(c, CapabilityEndpoint::BetterLyricsStream, LyricSync::Line);
+    finishAllBetterEndpoints(c, { CapabilityEndpoint::BetterLyricsStream });
+
+    const auto a = c.assess(LyricSync::Line, prefs, id);
+    QVERIFY(a.found);
+    QVERIFY(a.exhausted);
+    QVERIFY(!a.incomplete);
+    QVERIFY(!a.pending);
+    QVERIFY(!a.temporaryFailure);
+    QVERIFY(!a.betterFound);
+    QVERIFY(c.endpointsToProbe(LyricSync::Line, prefs, id).isEmpty());
+}
+
+void TestLyrics::capabilityTemporaryFailureRetriesBounded() {
+    const LyricsPrefs prefs = capabilityPrefs();
+    const CapabilityIdentity id = capabilityId();
+    LyricCapabilityChecker c;
+    c.reset(id);
+    finishEndpoint(c, CapabilityEndpoint::BetterLyricsStream, LyricSync::Line);
+    finishAllBetterEndpoints(c, { CapabilityEndpoint::Unison });
+
+    quint64 token = c.begin(CapabilityEndpoint::Unison);
+    c.fail(token, true);
+    auto a = c.assess(LyricSync::Line, prefs, id);
+    QVERIFY(a.temporaryFailure);
+    QVERIFY(a.incomplete);
+    QVERIFY(!a.exhausted);
+    QVERIFY(a.retryEndpoints.contains(CapabilityEndpoint::Unison));
+    QVERIFY(c.endpointsToProbe(LyricSync::Line, prefs, id, false).isEmpty());
+    QVERIFY(c.endpointsToProbe(LyricSync::Line, prefs, id, true).contains(CapabilityEndpoint::Unison));
+
+    // Initial attempt + two retries; after the last failure it is terminal, not a loop.
+    token = c.begin(CapabilityEndpoint::Unison);
+    c.fail(token, true);
+    token = c.begin(CapabilityEndpoint::Unison);
+    c.fail(token, true);
+    a = c.assess(LyricSync::Line, prefs, id);
+    QVERIFY(!a.temporaryFailure);
+    QVERIFY(a.permanentFailure);
+    QVERIFY(a.exhausted);
+    QVERIFY(a.failedEndpoints.contains(CapabilityEndpoint::Unison));
+    QVERIFY(c.endpointsToProbe(LyricSync::Line, prefs, id, true).isEmpty());
+}
+
+void TestLyrics::capabilityNewTrackInvalidatesOldProbe() {
+    const LyricsPrefs prefs = capabilityPrefs();
+    const CapabilityIdentity oldId = capabilityId(u"old-vid"_s);
+    const CapabilityIdentity newId = capabilityId(u"new-vid"_s);
+    LyricCapabilityChecker c;
+    c.reset(oldId);
+    const quint64 oldToken = c.begin(CapabilityEndpoint::Unison);
+    finishEndpoint(c, CapabilityEndpoint::BetterLyricsStream, LyricSync::Line);
+
+    c.reset(newId);
+    // Late reply from the old track must not complete the new track's probe.
+    c.complete(oldToken, true, LyricSync::Word);
+    const auto a = c.assess(LyricSync::Line, prefs, newId);
+    QVERIFY(!a.betterFound);
+    QCOMPARE(a.bestFoundSync, LyricSync::Line);
+    QVERIFY(c.endpointsToProbe(LyricSync::Line, prefs, newId).contains(CapabilityEndpoint::Unison));
+}
+
+void TestLyrics::capabilityCachedLineStillProbesRemote() {
+    const LyricsPrefs prefs = capabilityPrefs();
+    const CapabilityIdentity id = capabilityId();
+    LyricCapabilityChecker c;
+    c.reset(id);
+
+    // A cached line-synced source is active, but no provider evidence exists yet: the
+    // cache must not be treated as an exhausted capability search.
+    auto a = c.assess(LyricSync::Line, prefs, id);
+    QVERIFY(a.incomplete);
+    QVERIFY(!a.exhausted);
+    const auto work = c.endpointsToProbe(LyricSync::Line, prefs, id);
+    QVERIFY(work.contains(CapabilityEndpoint::BetterLyricsStream));
+    QVERIFY(work.contains(CapabilityEndpoint::Unison));
+
+    finishEndpoint(c, CapabilityEndpoint::Unison, LyricSync::Word);
+    a = c.assess(LyricSync::Line, prefs, id);
+    QVERIFY(a.betterFound);
+    QCOMPARE(a.bestFoundSync, LyricSync::Word);
+}
+
+void TestLyrics::capabilityMultipleGranularities() {
+    const LyricsPrefs prefs = capabilityPrefs();
+    const CapabilityIdentity id = capabilityId();
+    LyricCapabilityChecker c;
+    c.reset(id);
+    finishEndpoint(c, CapabilityEndpoint::LrclibSearch, LyricSync::Line);
+    finishEndpoint(c, CapabilityEndpoint::BetterLyricsStream, LyricSync::Line);
+    finishEndpoint(c, CapabilityEndpoint::Unison, LyricSync::Word);
+    finishEndpoint(c, CapabilityEndpoint::BoiduDirect, LyricSync::Syllable);
+    finishEndpointNotFound(c, CapabilityEndpoint::LyricsPlus);
+    finishEndpointNotFound(c, CapabilityEndpoint::PortatoDirect);
+
+    auto a = c.assess(LyricSync::Line, prefs, id);
+    QVERIFY(a.betterFound);
+    QCOMPARE(a.bestFoundSync, LyricSync::Syllable);
+    QCOMPARE(a.maxPotentialSync, LyricSync::Syllable);
+    QVERIFY(c.endpointsToProbe(LyricSync::Line, prefs, id).isEmpty());
+
+    a = c.assess(LyricSync::Word, prefs, id);
+    QVERIFY(a.betterFound);
+    QVERIFY(!a.exhausted);
+    a = c.assess(LyricSync::Syllable, prefs, id);
+    QVERIFY(a.exhausted);
+    QVERIFY(!a.betterFound);
+}
+
+void TestLyrics::capabilityMetadataChangeMarksEvidenceStale() {
+    const LyricsPrefs prefs = capabilityPrefs();
+    const CapabilityIdentity settled = capabilityId(u"vid-1"_s, 200.0);
+    const CapabilityIdentity early = capabilityId(QString(), 200.0);
+    LyricCapabilityChecker c;
+    c.reset(early);
+    finishEndpoint(c, CapabilityEndpoint::Unison, LyricSync::Line);
+    finishAllBetterEndpoints(c, { CapabilityEndpoint::Unison });
+    QVERIFY(c.assess(LyricSync::Line, prefs, early).exhausted);
+
+    // The resolved video id arriving later makes video-id-dependent evidence stale;
+    // providers that never used the id stay terminal and are not re-queried.
+    c.updateIdentity(settled);
+    auto work = c.endpointsToProbe(LyricSync::Line, prefs, settled);
+    QVERIFY(work.contains(CapabilityEndpoint::Unison));
+    QVERIFY(work.contains(CapabilityEndpoint::BetterLyricsStream));
+    // YouTube is plain-only, so it cannot improve an active line-synced source.
+    QVERIFY(!work.contains(CapabilityEndpoint::Youtube));
+    QVERIFY(!work.contains(CapabilityEndpoint::BoiduDirect));
+    QVERIFY(!work.contains(CapabilityEndpoint::LyricsPlus));
+
+    // An in-flight reply for old metadata must not complete the new evidence.
+    c.reset(early);
+    const quint64 oldToken = c.begin(CapabilityEndpoint::Unison);
+    c.updateIdentity(settled);
+    c.complete(oldToken, true, LyricSync::Word);
+    const auto a = c.assess(LyricSync::Line, prefs, settled);
+    QVERIFY(!a.betterFound);
+    QVERIFY(c.endpointsToProbe(LyricSync::Line, prefs, settled).contains(CapabilityEndpoint::Unison));
 }
 
 QTEST_GUILESS_MAIN(TestLyrics)
