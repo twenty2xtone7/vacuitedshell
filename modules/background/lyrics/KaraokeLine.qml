@@ -15,6 +15,9 @@ Item {
     property int distance: 0
     property bool lineExiting: false
     property real lineExitAt: -1
+    // Linear 0..1 over the reference FADE_OUT (0.5 s); each exit component
+    // applies the viewer's EASE curve and its own duration below.
+    property real lineExitProgress: 0
     property string stylePreset: "apple"
     property int alignment: 1
     property bool duetOppositeAlign: true
@@ -92,7 +95,16 @@ Item {
     readonly property real mainGapPx: Math.max(3, wordMetrics.advanceWidth(" "))
     readonly property real bgGapPx: Math.max(2, bgMetrics.advanceWidth(" "))
 
-    readonly property real lineOpacity: {
+    // Reference viewer line exit (LineState.exit): lit words fade over
+    // exit_fade 0.5 s with EASE, line scale returns 1 → 0.95 over 166 ms,
+    // and the line's own opacity transitions over opacity_transition 0.2 s.
+    readonly property real lineExitElapsedSec: lineExitProgress * 0.5
+    readonly property real lineExitFade: ease(Math.min(1.0, lineExitProgress))
+    readonly property real lineExitLit: Math.max(0.0, 1.0 - lineExitFade)
+    readonly property real lineExitScale: ease(Math.min(1.0, lineExitElapsedSec / 0.166))
+    readonly property real lineExitOpacity: ease(Math.min(1.0, lineExitElapsedSec / 0.2))
+
+    readonly property real restLineOpacity: {
         if (isActive)
             return 1.0;
         const absDist = Math.abs(distance);
@@ -101,6 +113,13 @@ Item {
         if (stylePreset === "minimal")
             return absDist === 1 ? 0.50 : 0.25;
         return absDist === 1 ? 0.68 : Math.max(0.24, 0.54 - 0.14 * (absDist - 1));
+    }
+    readonly property real lineOpacity: {
+        if (isActive)
+            return 1.0;
+        if (lineExiting)
+            return 1.0 + (restLineOpacity - 1.0) * lineExitOpacity;
+        return restLineOpacity;
     }
 
     readonly property real lineSweepProgress: {
@@ -261,7 +280,7 @@ Item {
     Item {
         id: contentLayer
 
-        property real focusProgress: root.isActive ? 1.0 : 0.0
+        property real focusProgress: (root.isActive || root.lineExiting) ? 1.0 : 0.0
         property real animatedDepthBlur: (root.depthBlur && root.stylePreset === "apple" && !root.isActive && !root.lineExiting && !root.weActive && !GameMode.enabled)
             ? Math.min(0.42, 0.14 * Math.abs(root.distance))
             : 0.0
@@ -288,7 +307,7 @@ Item {
         width: parent.width
         implicitHeight: lineCol.implicitHeight
         height: implicitHeight
-        scale: targetScale
+        scale: root.lineExiting ? 1.0 - 0.05 * root.lineExitScale : targetScale
         transformOrigin: root.effectiveAlignment === 0 ? Item.Left : (root.effectiveAlignment === 2 ? Item.Right : Item.Center)
         opacity: root.lineOpacity
 
@@ -312,8 +331,9 @@ Item {
             enabled: !GameMode.enabled
 
             NumberAnimation {
-                duration: Tokens.anim.durations.expressiveSlowSpatial
-                easing.type: Easing.InOutCubic
+                duration: 200
+                easing.type: Easing.Bezier
+                easing.bezierCurve: [0.25, 0.1, 0.25, 1.0]
             }
         }
 
@@ -327,7 +347,7 @@ Item {
         }
 
         Behavior on scale {
-            enabled: !GameMode.enabled
+            enabled: !GameMode.enabled && !root.lineExiting
 
             NumberAnimation {
                 duration: 166
@@ -346,11 +366,12 @@ Item {
         }
 
         Behavior on opacity {
-            enabled: !GameMode.enabled
+            enabled: !GameMode.enabled && !root.lineExiting
 
             NumberAnimation {
-                duration: Tokens.anim.durations.expressiveSlowSpatial
-                easing.type: Easing.InOutCubic
+                duration: 200
+                easing.type: Easing.Bezier
+                easing.bezierCurve: [0.25, 0.1, 0.25, 1.0]
             }
         }
 
@@ -408,6 +429,7 @@ Item {
                                     isLinePast: root.isPast
                                     lineExiting: root.lineExiting
                                     lineExitAt: root.lineExitAt
+                                    lineExitLit: root.lineExitLit
                                     fontFamily: root.fontFamily
                                     fontPointSize: root.activePointSize
                                     fontWeight: root.fontWeight
@@ -457,6 +479,10 @@ Item {
                     color: {
                         if (root.lineShaderActive)
                             return "white";
+                        if (root.lineExiting)
+                            return root.mixColor(contentLayer.blendedUnsungColor, contentLayer.blendedActiveColor, root.lineExitLit);
+                        if (root.isPast)
+                            return contentLayer.blendedUnsungColor;
                         if (root.lineSyncedSweep && !GameMode.enabled && root.isActive && root.lineSweepProgress < 0.998)
                             return contentLayer.blendedUnsungColor;
                         return contentLayer.blendedActiveColor;
@@ -534,6 +560,7 @@ Item {
                                     isLinePast: root.isPast
                                     lineExiting: root.lineExiting
                                     lineExitAt: root.lineExitAt
+                                    lineExitLit: root.lineExitLit
                                     fontFamily: root.fontFamily
                                     fontPointSize: root.bgPointSize
                                     fontWeight: root.fontWeight
@@ -569,7 +596,9 @@ Item {
                 font.weight: root.fontWeight
                 font.italic: true
                 font.variableAxes: ({})
-                color: contentLayer.blendedActiveColor
+                color: root.lineExiting
+                    ? root.mixColor(contentLayer.blendedUnsungColor, contentLayer.blendedActiveColor, root.lineExitLit)
+                    : (root.isPast ? contentLayer.blendedUnsungColor : contentLayer.blendedActiveColor)
 
                 Behavior on color {
                     enabled: false

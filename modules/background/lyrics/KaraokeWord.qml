@@ -17,6 +17,7 @@ Item {
     // lineExitAt is the playback time the line handed over to the next line.
     property bool lineExiting: false
     property real lineExitAt: -1
+    property real lineExitLit: 1.0
     property string fontFamily: "Sans Serif"
     property real fontPointSize: 16
     property int fontWeight: Font.Bold
@@ -110,11 +111,12 @@ Item {
         return Qt.rgba(c1.r + (c2.r - c1.r) * k, c1.g + (c2.g - c1.g) * k, c1.b + (c2.b - c1.b) * k, c1.a + (c2.a - c1.a) * k);
     }
     // Line exit: words that had already started when the line handed over keep
-    // their illuminated state; the line's own focus/opacity transition fades
-    // them out. Words never reached stay unsung, matching the viewer's exit
-    // branch (`exit_t < w.start` -> none). Snapshotting against the handover
-    // time, rather than the line's endTime, prevents a finished line from
-    // snapping to the unsung tone during the gap before the next line starts.
+    // their illuminated state; the lit layer fades over 0.5 s with the viewer's
+    // EASE curve (`lineExitLit`) while the resting unsung layer stays beneath.
+    // Words never reached stay unsung, matching the viewer's exit branch
+    // (`exit_t < w.start` -> none). Snapshotting against the handover time,
+    // rather than the line's endTime, prevents a finished line from snapping
+    // to the unsung tone during the gap before the next line starts.
     readonly property bool wasLitAtExit: lineExiting && lineExitAt >= 0.0 && startTime <= lineExitAt
     readonly property color currentColor: {
         if (isLineActive && elapsed >= 0.0) {
@@ -123,7 +125,7 @@ Item {
             return activeColor;
         }
         if (wasLitAtExit)
-            return activeColor;
+            return mixColor(unsungColor, activeColor, lineExitLit);
         return unsungColor;
     }
 

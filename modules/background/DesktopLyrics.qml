@@ -176,11 +176,11 @@ Item {
     property real previewPosition: 0
     property int _lastScrolledIndex: 0
     property bool _needsSnapScroll: true
-    // Outgoing fade runs on the viewer's slow-start scroll curve so the line
-    // stays fully illuminated while it begins moving up, then fades as it
-    // travels out of its slot. Match the outgoing scroll duration (rel -1):
-    // 750 ms + min(1, 6) * 20 ms.
-    readonly property int lineExitDurationMs: 770
+    // Reference viewer: scroll leads the song by scroll_offset (0.5 s), so the
+    // outgoing line is moving upward while still fully illuminated; the exit
+    // fade then starts at the line handover for FADE_OUT (0.5 s, EASE).
+    readonly property real scrollLeadSec: 0.5
+    readonly property int lineExitDurationMs: 500
     property int _lineTransitionSerial: 0
     // Viewer scroll model: contentY jumps to the target and each line eases from
     // where it was with its own duration (scroll_duration) and SCROLL_EASE.
@@ -226,6 +226,42 @@ Item {
             t = (lo + hi) * 0.5;
         }
         return curve(t, 0.0, 1.0);
+    }
+    // Reference EASE: cubic-bezier(0.25, 0.1, 0.25, 1.0).
+    function easeExit(x: real): real {
+        if (x <= 0.0)
+            return 0.0;
+        if (x >= 1.0)
+            return 1.0;
+        function curve(t: real, a: real, b: real): real {
+            const u = 1.0 - t;
+            return 3.0 * u * u * t * a + 3.0 * u * t * t * b + t * t * t;
+        }
+        let t = x;
+        for (let i = 0; i < 8; i++) {
+            const e = curve(t, 0.25, 0.25) - x;
+            if (Math.abs(e) < 1e-6)
+                return curve(t, 0.1, 1.0);
+            const u = 1.0 - t;
+            const d = 3.0 * u * u * 0.25 + 6.0 * u * t * (0.25 - 0.25) + 3.0 * t * t * (1.0 - 0.25);
+            if (Math.abs(d) < 1e-6)
+                break;
+            t = Math.max(0.0, Math.min(1.0, t - e / d));
+        }
+        let lo = 0.0;
+        let hi = 1.0;
+        t = x;
+        for (let i = 0; i < 40; i++) {
+            const v = curve(t, 0.25, 0.25);
+            if (Math.abs(v - x) < 1e-6)
+                break;
+            if (v < x)
+                lo = t;
+            else
+                hi = t;
+            t = (lo + hi) * 0.5;
+        }
+        return curve(t, 0.1, 1.0);
     }
     function scrollDurationMs(rel: int): real {
         const i = Math.abs(rel);
@@ -331,6 +367,9 @@ Item {
     readonly property var displayLines: buildDisplayLines(sourceLines, showInstrumentalDots)
     readonly property bool hasDisplayContent: displayLines.length > 0
     readonly property int activeDisplayIndex: findIndexForTime(displayLines, effectiveTime)
+    // Reference viewer scrolls ahead by scroll_offset; the highlighted line
+    // still changes at the exact lyric timestamp.
+    readonly property int scrollDisplayIndex: findIndexForTime(displayLines, effectiveTime + scrollLeadSec)
 
     readonly property int padH: Math.round((bgEnabled ? 28 : 26) * lyricsScale)
     readonly property int padV: Math.round((bgEnabled ? 16 : 12) * lyricsScale)
@@ -595,7 +634,7 @@ Item {
         if (!lyricsFlick || lineRepeater.count <= 0 || lyricsFlick.height <= 0)
             return;
 
-        const targetIdx = Math.max(0, Math.min(lineRepeater.count - 1, root.activeDisplayIndex));
+        const targetIdx = Math.max(0, Math.min(lineRepeater.count - 1, root.scrollDisplayIndex));
         const desiredY = computeTargetContentY(targetIdx);
         const snapNow = GameMode.enabled || root._needsSnapScroll || Math.abs(targetIdx - root._lastScrolledIndex) > 4;
 
@@ -647,6 +686,11 @@ Item {
     })
 
     onActiveDisplayIndexChanged: {
+        if (lineRepeater.count > 0)
+            root.updateScrollPosition();
+    }
+
+    onScrollDisplayIndexChanged: {
         if (lineRepeater.count > 0)
             root.updateScrollPosition();
     }
@@ -1086,7 +1130,7 @@ Item {
                             opacity: {
                                 if (exiting) {
                                     const target = normalVisible ? slotBaseOpacity : 0.0;
-                                    return slotBaseOpacity + (target - slotBaseOpacity) * exitProgress;
+                                    return slotBaseOpacity + (target - slotBaseOpacity) * root.easeExit(exitProgress);
                                 }
                                 if (exitDone && !normalVisible)
                                     return 0.0;
@@ -1098,7 +1142,8 @@ Item {
 
                                 NumberAnimation {
                                     duration: root.lineExitDurationMs
-                                    easing.type: Easing.InOutCubic
+                                    easing.type: Easing.Bezier
+                                    easing.bezierCurve: [0.25, 0.1, 0.25, 1.0]
                                 }
                             }
 
@@ -1110,7 +1155,7 @@ Item {
                                 from: 0.0
                                 to: 1.0
                                 duration: GameMode.enabled ? 0 : root.lineExitDurationMs
-                                easing.type: Easing.InOutCubic
+                                easing.type: Easing.Linear
 
                                 onFinished: {
                                     // Mark done before dropping `exiting`; the opacity
@@ -1137,6 +1182,7 @@ Item {
                                     distance: lineSlot.dist
                                     lineExiting: lineSlot.exiting
                                     lineExitAt: lineSlot.exiting ? lineSlot.exitSongAt : -1
+                                    lineExitProgress: lineSlot.exiting ? lineSlot.exitProgress : 0
                                     stylePreset: root.stylePreset
                                     alignment: root.alignment
                                     duetOppositeAlign: root.duetOppositeAlign
