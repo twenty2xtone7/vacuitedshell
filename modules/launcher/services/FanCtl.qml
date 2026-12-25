@@ -18,16 +18,22 @@ Singleton {
     readonly property string speedPath: `${ctlDir}/speed`
     readonly property string thermalConfPath: "/etc/cmdline.d/90-cpu-thermal.conf"
     readonly property string thermalParamPath: "/sys/module/processor/parameters/ignore_ppc"
+    readonly property string thermalRuntimePath: "/sys/devices/system/cpu/cpufreq/policy0/therm_ignore"
 
-    // CPU thermal/BIOS throttling toggle (cpu-thermal-toggle). Off means the
-    // custom kernel ignores _PPC/_TPC and thermael zones are disabled; kernel
-    // module params are read at boot, so rebooot after changing.
+    // CPU thermal/BIOS throttling toggle (cpu-thermal-toggle).
+    // New kernel: policyN/therm_ignore takes effect live.
+    // Old kernel: module params read at bootonly -> reboot needed.
     property bool thermalOff: false
     property bool thermalApplied: false
 
     readonly property bool thermalPending: thermalOff !== thermalApplied
 
     function syncThermal(): void {
+        if (CUtils.fileExists(root.thermalRuntimePath)) {
+            thermalOff = CUtils.readFile(root.thermalRuntimePath).trim() === "1";
+            thermalApplied = thermalOff;
+            return;
+        }
         thermalOff = CUtils.fileExists(root.thermalConfPath) &&
             CUtils.readFile(root.thermalConfPath).includes("ignore_ppc=1");
         thermalApplied = CUtils.fileExists(root.thermalParamPath) &&
