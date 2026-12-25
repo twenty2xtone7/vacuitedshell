@@ -36,10 +36,9 @@ Item {
         closeRequested();
     }
 
-    readonly property string thermalSubtext: {
-        if (FanCtl.thermalPending)
-            return FanCtl.thermalOff ? Tr.tr("Reboot to apply") : Tr.tr("Reboot to reenable");
-        return FanCtl.thermalOff ? Tr.tr("Disabled · CPU uncapped") : Tr.tr("Enabled");
+    readonly property string thermalStateText: {
+        const state = FanCtl.thermalOff ? Tr.tr("Off") : Tr.tr("On");
+        return FanCtl.thermalPending ? `${state} · ${Tr.tr("reboot")}` : state;
     }
 
     function handleWheel(angleY: real): void {
@@ -208,15 +207,13 @@ Item {
             }
         }
 
-        // CPU thermal throttling card: disables the BIOS _PPC/_TPC cap and
+        // CPU thermal throttling toggle: disables the BIOS _PPC/_TPC cap and
         // thermael zones. Kernel module params are read at boot, so reboot
         // is needed for the frequency cap to change.
         StyledRect {
             Layout.fillWidth: true
             radius: Tokens.rounding.large
-            color: FanCtl.thermalOff ? Colours.layer(Colours.palette.primaryContainer, 1) : Colours.layer(Colours.palette.surfaceContainerHigh, 1)
-            border.width: FanCtl.thermalOff ? 1 : 0
-            border.color: Colours.palette.primary
+            color: Colours.layer(Colours.palette.surfaceContainerHigh, 1)
             implicitHeight: thermaelRow.implicitHeight + Tokens.padding.medium * 2
 
             RowLayout {
@@ -237,29 +234,23 @@ Item {
                     Layout.alignment: Qt.AlignVCenter
                 }
 
-                ColumnLayout {
+                StyledText {
+                    text: Tr.tr("Thermal throttling")
+                    font: Tokens.font.body.medium
                     Layout.fillWidth: true
-                    spacing: Tokens.spacing.extraSmall / 3
+                    elide: Text.ElideRight
+                }
 
-                    StyledText {
-                        text: Tr.tr("Thermal throttling")
-                        font: Tokens.font.body.medium
-                        Layout.fillWidth: true
-                        elide: Text.ElideRight
-                    }
-
-                    StyledText {
-                        text: root.thermalSubtext
-                        font: Tokens.font.label.small
-                        color: FanCtl.thermalOff ? Colours.palette.primary : Colours.palette.outline
-                        Layout.fillWidth: true
-                        elide: Text.ElideRight
-                    }
+                StyledText {
+                    text: root.thermalStateText
+                    font: Tokens.font.label.small
+                    color: FanCtl.thermalOff ? Colours.palette.primary : Colours.palette.outline
+                    Layout.alignment: Qt.AlignVCenter
                 }
 
                 StyledSwitch {
                     checked: !FanCtl.thermalOff
-                    onToggled: state => FanCtl.setThermal(state)
+                    onToggled: FanCtl.setThermal(checked)
                     Layout.alignment: Qt.AlignVCenter
                 }
             }
