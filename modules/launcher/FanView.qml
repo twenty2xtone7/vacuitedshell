@@ -226,9 +226,10 @@ Item {
             color: Colours.layer(Colours.palette.surfaceContainerHigh, 1)
             implicitHeight: thermaelRow.implicitHeight + Tokens.padding.medium * 2
 
-            MouseArea {
+            StateLayer {
                 anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
+                radius: parent.radius
+                color: "transparent"
                 onClicked: FanCtl.setThermal(!FanCtl.thermalOff)
             }
 
