@@ -3,9 +3,11 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
 import qs.services
+import qs.utils
 
 Singleton {
     id: root
@@ -14,6 +16,28 @@ Singleton {
     readonly property string levelPath: `${ctlDir}/level`
     readonly property string tempPath: `${ctlDir}/temp`
     readonly property string speedPath: `${ctlDir}/speed`
+    readonly property string thermalConfPath: "/etc/cmdline.d/90-cpu-thermal.conf"
+    readonly property string thermalParamPath: "/sys/module/processor/parameters/ignore_ppc"
+
+    // CPU thermal/BIOS throttling toggle (cpu-thermal-toggle). Off means the
+    // custom kernel ignores _PPC/_TPC and thermael zones are disabled; kernel
+    // module params are read at boot, so rebooot after changing.
+    property bool thermalOff: false
+    property bool thermalApplied: false
+
+    readonly property bool thermalPending: thermalOff !== thermalApplied
+
+    function syncThermal(): void {
+        thermalOff = CUtils.fileExists(root.thermalConfPath) &&
+            CUtils.readFile(root.thermalConfPath).includes("ignore_ppc=1");
+        thermalApplied = CUtils.fileExists(root.thermalParamPath) &&
+            CUtils.readFile(root.thermalParamPath).trim() === "1";
+    }
+
+    function setThermal(enabled: bool): void {
+        thermalOff = !enabled;
+        Quickshell.execDetached(["/usr/local/bin/cpu-thermal-toggle", enabled ? "on" : "off"]);
+    }
 
     property bool thinkpadAvailable: false
 
@@ -130,6 +154,7 @@ Singleton {
     }
 
     function reload(): void {
+        syncThermal();
         if (Hardware.isSupported) {
             Hardware.refreshStatus();
             syncSliderFromBackend();

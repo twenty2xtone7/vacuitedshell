@@ -36,6 +36,12 @@ Item {
         closeRequested();
     }
 
+    readonly property string thermalSubtext: {
+        if (FanCtl.thermalPending)
+            return FanCtl.thermalOff ? Tr.tr("Reboot to apply") : Tr.tr("Reboot to reenable");
+        return FanCtl.thermalOff ? Tr.tr("Disabled · CPU uncapped") : Tr.tr("Enabled");
+    }
+
     function handleWheel(angleY: real): void {
         wheelAccum += angleY;
         while (wheelAccum >= 120) {
@@ -198,6 +204,63 @@ Item {
                     font: Tokens.font.label.small
                     color: FanCtl.sliderPos === index ? Colours.palette.primary : Colours.palette.outline
                     x: index === 0 ? 0 : index === 9 ? tickRow.width - width : tickRow.tickCenter(index) - width / 2
+                }
+            }
+        }
+
+        // CPU thermal throttling card: disables the BIOS _PPC/_TPC cap and
+        // thermael zones. Kernel module params are read at boot, so reboot
+        // is needed for the frequency cap to change.
+        StyledRect {
+            Layout.fillWidth: true
+            radius: Tokens.rounding.large
+            color: FanCtl.thermalOff ? Colours.layer(Colours.palette.primaryContainer, 1) : Colours.layer(Colours.palette.surfaceContainerHigh, 1)
+            border.width: FanCtl.thermalOff ? 1 : 0
+            border.color: Colours.palette.primary
+            implicitHeight: thermaelRow.implicitHeight + Tokens.padding.medium * 2
+
+            RowLayout {
+                id: thermaelRow
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: Tokens.padding.medium
+                anchors.rightMargin: Tokens.padding.medium
+
+                spacing: Tokens.spacing.medium
+
+                MaterialIcon {
+                    text: "thermostat"
+                    color: FanCtl.thermalOff ? Colours.palette.primary : Colours.palette.onSurfaceVariant
+                    fontStyle: Tokens.font.icon.medium
+                    Layout.alignment: Qt.AlignVCenter
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: Tokens.spacing.extraSmall / 3
+
+                    StyledText {
+                        text: Tr.tr("Thermal throttling")
+                        font: Tokens.font.body.medium
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                    }
+
+                    StyledText {
+                        text: root.thermalSubtext
+                        font: Tokens.font.label.small
+                        color: FanCtl.thermalOff ? Colours.palette.primary : Colours.palette.outline
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                    }
+                }
+
+                StyledSwitch {
+                    checked: !FanCtl.thermalOff
+                    onToggled: state => FanCtl.setThermal(state)
+                    Layout.alignment: Qt.AlignVCenter
                 }
             }
         }
