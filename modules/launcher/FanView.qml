@@ -181,7 +181,16 @@ Item {
             id: tickRow
 
             Layout.fillWidth: true
-            implicitHeight: labelRepeater.implicitHeight
+            implicitHeight: tickMetric.implicitHeight
+
+            // Repeater has no implicitHeight; measure one label to give the
+            // row real height so the next item cannot overlap the tick text.
+            StyledText {
+                id: tickMetric
+                visible: false
+                text: "Max"
+                font: Tokens.font.label.small
+            }
 
             // Mirror StyledSlider's handle geometry: handle left = filledWidth
             // + extraSmall, handle width 4, filledWidth = (w - 4 - m) * pos.
@@ -213,6 +222,7 @@ Item {
         // is needed for the frequency cap to change.
         StyledRect {
             Layout.fillWidth: true
+            Layout.topMargin: Tokens.spacing.small
             radius: Tokens.rounding.large
             color: Colours.layer(Colours.palette.surfaceContainerHigh, 1)
             implicitHeight: thermaelRow.implicitHeight + Tokens.padding.medium * 2
