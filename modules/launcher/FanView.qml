@@ -203,7 +203,7 @@ Item {
             Repeater {
                 id: labelRepeater
 
-                model: ["Auto", "0", "1", "2", "3", "4", "5", "6", "7", "Max"]
+                model: ["Auto", "Max"]
 
                 StyledText {
                     required property string modelData
@@ -211,21 +211,26 @@ Item {
 
                     text: modelData
                     font: Tokens.font.label.small
-                    color: FanCtl.sliderPos === index ? Colours.palette.primary : Colours.palette.outline
-                    x: index === 0 ? 0 : index === 9 ? tickRow.width - width : tickRow.tickCenter(index) - width / 2
+                    color: FanCtl.sliderPos === (index === 0 ? 0 : 9) ? Colours.palette.primary : Colours.palette.outline
+                    x: index === 0 ? 0 : tickRow.width - width
                 }
             }
         }
 
         // CPU thermal throttling toggle: disables the BIOS _PPC/_TPC cap and
-        // thermael zones. Kernel module params are read at boot, so reboot
-        // is needed for the frequency cap to change.
+        // thermael zones. Whole card toggles, not only the switch.
         StyledRect {
             Layout.fillWidth: true
             Layout.topMargin: Tokens.spacing.small
             radius: Tokens.rounding.large
             color: Colours.layer(Colours.palette.surfaceContainerHigh, 1)
             implicitHeight: thermaelRow.implicitHeight + Tokens.padding.medium * 2
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: FanCtl.setThermal(!FanCtl.thermalOff)
+            }
 
             RowLayout {
                 id: thermaelRow
