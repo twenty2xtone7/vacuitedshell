@@ -37,8 +37,9 @@ Item {
     }
 
     readonly property string thermalStateText: {
-        const state = FanCtl.thermalOff ? Tr.tr("Off") : Tr.tr("On");
-        return FanCtl.thermalPending ? `${state} · ${Tr.tr("reboot")}` : state;
+        if (FanCtl.thermalPending)
+            return Tr.tr("Reboot");
+        return FanCtl.thermalOff ? Tr.tr("Off") : Tr.tr("On");
     }
 
     function handleWheel(angleY: real): void {
